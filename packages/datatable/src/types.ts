@@ -23,6 +23,7 @@ import type {
   ColumnPinningState,
   HeaderContext,
   PaginationState,
+  ReactTable,
   Row,
   RowSelectionState,
   SortFnOption,
@@ -1342,7 +1343,7 @@ export interface TableEditingContextValue<TData extends RowData> {
 }
 
 export interface DataTableContextValue<TData extends RowData> extends TableEditingContextValue<TData> {
-  readonly table: Table<DataTableFeatures, TData>;
+  readonly table: ReactTable<DataTableFeatures, TData>;
   readonly density: TableDensity;
   readonly setDensity: (density: TableDensity) => void;
   readonly isMobile: boolean;
@@ -1474,7 +1475,7 @@ export interface UseColumnOrderingReturn {
 /** Props for filter components */
 export interface FilterComponentProps<TData extends RowData = RowData> {
   readonly column: Column<DataTableFeatures, TData>;
-  readonly table: Table<DataTableFeatures, TData>;
+  readonly table: ReactTable<DataTableFeatures, TData>;
 }
 
 /** Props for cell components */

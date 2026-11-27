@@ -10,7 +10,7 @@ import {readFileSync} from 'node:fs';
 import {dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-import type {CellContext, Table} from '@tanstack/react-table';
+import type {CellContext, ReactTable} from '@tanstack/react-table';
 import type {ReactNode} from 'react';
 import {describe, expect, expectTypeOf, it} from 'vitest';
 
@@ -98,7 +98,7 @@ describe('public types', () => {
 
   it('hands custom cells a table typed with the exported feature set', () => {
     expectTypeOf<ReturnType<typeof dataTable.useTableCore<RowData>>['table']>().toEqualTypeOf<
-      Table<DataTableFeatures, RowData>
+      ReactTable<DataTableFeatures, RowData>
     >();
   });
 

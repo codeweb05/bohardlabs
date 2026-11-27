@@ -1,4 +1,4 @@
-import type {ColumnPinningState, Row, Table} from '@tanstack/react-table';
+import type {ColumnPinningState, ReactTable, Row} from '@tanstack/react-table';
 import {useCallback, useMemo, useState} from 'react';
 
 import type {DataTableFeatures} from './core/features';
@@ -14,7 +14,7 @@ import type {RowData, TableDensity} from './types';
 /** Props for DataTableProvider */
 interface DataTableProviderProps<TData extends RowData> {
   readonly children: React.ReactNode;
-  readonly table: Table<DataTableFeatures, TData>;
+  readonly table: ReactTable<DataTableFeatures, TData>;
   readonly density: TableDensity;
   readonly setDensity: (density: TableDensity) => void;
   readonly isMobile?: boolean;

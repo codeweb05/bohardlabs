@@ -7,7 +7,7 @@ The table now runs on `@tanstack/react-table` 9 and requires it: upgrade your ow
 ### Breaking changes
 
 - The peer is `@tanstack/react-table` ^9.3.1, and react-table 9 needs Node 20 or later.
-- The `table` from `useTableCore()`, `useDataTable()` and `FilterComponentProps` is a react-table 9 table. Read state from `table.state` (there is no `getState()`), use `getStart*` and `getEnd*` in place of `getLeft*` and `getRight*`, and `getPrePaginatedRowModel()` in place of `getPrePaginationRowModel()`.
+- The `table` from `useTableCore()`, `useDataTable()` and `FilterComponentProps` is a react-table 9 table, typed `ReactTable<DataTableFeatures, TData>`. Read state from `table.state` (there is no `getState()`), use `getStart*` and `getEnd*` in place of `getLeft*` and `getRight*`, and `getPrePaginatedRowModel()` in place of `getPrePaginationRowModel()`.
 - Rows, columns, headers and cells keep their methods on a prototype. Call them on the object: `const {getValue} = row` and `{...column}` lose them, at runtime and with no type error.
 - That `table` object now changes identity whenever an option or a slice of state changes. An effect or memo of yours that lists `table` as a dependency runs again on each of those changes.
 - `Row`, `Column`, `Cell`, `CellContext` and `HeaderContext` in every callback are react-table 9 types, with the package's feature set as the first type argument. Import `DataTableFeatures` to type a renderer written outside the column array: `CellContext<DataTableFeatures, Order, string>`.
