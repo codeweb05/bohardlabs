@@ -27,7 +27,7 @@ pnpm add react react-dom @mui/material @mui/icons-material @emotion/react @emoti
 | `react` ^19, `react-dom` ^19                 | yes      | everything                                        |
 | `@mui/material` ^7, `@mui/icons-material` ^7 | yes      | the shell: table, toolbar, dialogs, icons         |
 | `@emotion/react` ^11, `@emotion/styled` ^11  | yes      | MUI's styling engine                              |
-| `@tanstack/react-table` ^8.21                | yes      | the table engine                                  |
+| `@tanstack/react-table` ^9.3.1               | yes      | the table engine                                  |
 | `@mui/x-date-pickers` ^8, `dayjs` ^1.11      | yes      | the date filter, imported statically by the panel |
 | `@tanstack/react-query` ^5                   | optional | only `useServerSidePagination`                    |
 | `write-excel-file` ^4                        | optional | only `xlsx` export                                |
@@ -38,7 +38,7 @@ Only the last two are marked `optional` in `peerDependenciesMeta`, and only they
 `filterConfig: {type: 'date'}`. The export path is the one that genuinely defers: it reaches
 `write-excel-file` through `await import()`, so nothing loads until someone clicks export.
 
-ESM only.
+ESM only, on Node 20 or later (react-table 9 sets that floor).
 
 ## Providers
 

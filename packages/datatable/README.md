@@ -32,7 +32,7 @@ pnpm add react react-dom @mui/material @mui/icons-material @emotion/react @emoti
 | `react` ^19, `react-dom` ^19                 | yes      | everything                                           |
 | `@mui/material` ^7, `@mui/icons-material` ^7 | yes      | the entire shell: table, toolbar, dialogs, icons     |
 | `@emotion/react` ^11, `@emotion/styled` ^11  | yes      | MUI's styling engine                                 |
-| `@tanstack/react-table` ^8.21                | yes      | the table engine (rows, columns, sorting model)      |
+| `@tanstack/react-table` ^9.3.1               | yes      | the table engine (rows, columns, sorting model)      |
 | `@mui/x-date-pickers` ^8, `dayjs` ^1.11      | yes      | the date filter, imported statically by the panel    |
 | `@tanstack/react-query` ^5                   | optional | only `useServerSidePagination`, behind its own entry |
 | `write-excel-file` ^4                        | optional | only `xlsx` export, and only when a user clicks it   |
@@ -45,6 +45,7 @@ because the export path reaches it through `await import()`; nothing loads until
 is pressed.
 
 ESM only. React 19 and MUI v7 already require a modern toolchain, so there is no CJS build.
+It needs Node 20 or later, because react-table 9 does.
 
 ## Setup
 
@@ -321,6 +322,115 @@ No colour, font or radius is hardcoded. The table reads `primary.main`, `divider
 host app's look through `createTheme` alone. A table that looks different in two apps is
 usually those apps' `MuiTableCell` and `MuiTableRow` overrides, not this package.
 
+## Upgrading from 1.x
+
+2.0 moves the table onto `@tanstack/react-table` 9. Upgrade your own copy in the same change,
+to ^9.3.1, and run Node 20 or later. With react-table 8 still installed, the two majors'
+types do not match, and the errors point at your columns rather than at the version.
+
+Saved preferences carry over. Pins saved by 1.x load in the new shape, and the stored entry
+is rewritten once on first load. Going back to 1.x after that keeps the order, the sizes and
+the visibility, but drops the pins.
+
+**Pinning is `{start, end}`.** `{left, right}` still works in `initialColumnPinning` until
+3.0, with one warning in development. The pinning in the context value is `{start, end}` only.
+
+```tsx
+// 1.x
+<DataTable initialColumnPinning={{left: ['name'], right: ['actions']}} … />
+// 2.0
+<DataTable initialColumnPinning={{start: ['name'], end: ['actions']}} … />
+```
+
+**`sortingFn` is `sortFn`.** `sortingFn` still works until 3.0, with one warning per column in
+development. A string `filterFn` or `sortFn` must be a name the package registers. That is
+every name react-table 8 resolved: `includesString`, `includesStringSensitive`,
+`equalsString`, `arrIncludes`, `arrIncludesSome`, `arrIncludesAll`, `equals`, `weakEquals`,
+`inNumberRange` and `inDateRange` for filters, and `alphanumeric`, `alphanumericCaseSensitive`,
+`text`, `textCaseSensitive`, `datetime`, `basic` and `'auto'` for sorting. Anything else goes
+in as a function.
+
+```ts
+// 1.x
+{accessorKey: 'name', header: 'Name', sortingFn: 'alphanumeric'}
+// 2.0
+{accessorKey: 'name', header: 'Name', sortFn: 'alphanumeric'}
+```
+
+**A column with no `sortFn` may sort differently.** It picks its sort from its first 10 rows.
+On 1.x a table of 10 rows or fewer always got the basic order, a react-table 8 bug, so
+`'item 10'` came before `'item 2'`. It now sorts alphanumerically, as longer tables already
+did. `sortFn: 'basic'` keeps the old order.
+
+**The `table` you get back is a react-table 9 table.** That covers `useTableCore()`,
+`useDataTable()` and the `table` in `FilterComponentProps`. State is on `table.state`, the
+pinned-side methods are `getStart*` and `getEnd*`, and `getPrePaginationRowModel()` is
+`getPrePaginatedRowModel()`.
+
+```ts
+// 1.x
+const sorting = table.getState().sorting;
+const pinned = table.getLeftLeafColumns();
+// 2.0
+const sorting = table.state.sorting;
+const pinned = table.getStartLeafColumns();
+```
+
+The object also changes identity whenever an option or a slice of state changes, so an effect
+or memo that lists `table` as a dependency runs again each time. Rows, columns, headers and
+cells keep their methods on a prototype: `const {getValue} = row` or `{...column}` loses them
+at runtime, with no type error. Call the methods on the object.
+
+**Callback types take the feature set first.** `Row`, `Column`, `Cell`, `CellContext` and
+`HeaderContext` are react-table 9 types. Import `DataTableFeatures` to type a renderer written
+outside the column array:
+
+```ts
+import type {CellContext} from '@tanstack/react-table';
+import type {DataTableFeatures} from '@vt-labs/datatable';
+
+// 1.x: (ctx: CellContext<Order, string>) => …
+const renderTotal = (ctx: CellContext<DataTableFeatures, Order, string>) => ctx.getValue();
+```
+
+**A shared filter renderer must be generic.** Columns are now exact about their row type, so
+a `renderFilter` typed against plain `CustomFilterProps` no longer fits a column of `Order`.
+`CustomFilterProps`, `ColumnEditConfig`, `EditCellProps`, `CellEventHandlers`,
+`TableEventHandlers` and `UseInlineEditReturn` also require their row type to extend
+`RowData`.
+
+```ts
+// 1.x
+const renderFilter = (props: CustomFilterProps) => …;
+// 2.0
+const renderFilter = <T extends RowData>(props: CustomFilterProps<T>) => …;
+```
+
+**A `ColumnMeta` augmentation takes three type parameters.** The react-table 8 version no
+longer compiles.
+
+```ts
+// 1.x
+declare module '@tanstack/react-table' {
+  interface ColumnMeta<TData extends RowData, TValue> {
+    align?: 'left' | 'right';
+  }
+}
+// 2.0
+declare module '@tanstack/react-table' {
+  interface ColumnMeta<TFeatures extends TableFeatures, TData extends RowData, TValue> {
+    align?: 'left' | 'right';
+  }
+}
+```
+
+**`VisibilityState` is `ColumnVisibilityState`** in react-table 9, if you import it to type
+`initialColumnVisibility` or `onColumnVisibilityChange`. The shape is the same.
+
+**On a phone, a card tap opens the row when `onRowClick` is set.** `cardTapAction` defaults to
+`'open'` then, and stays `'select'` without `onRowClick`. Pass `cardTapAction: 'select'` to
+keep the 1.x behaviour.
+
 ## Public surface
 
 `DataTable` is the product. Its parts (headers, cells, toolbar, pager) are deliberately not
@@ -336,6 +446,7 @@ rather than a part of its composition.
 | `DEFAULT_LABELS`, `DataTableLabels`                 | strings and their type                           |
 | `getTableStateStorageKey`, `DEFAULT_STORAGE_PREFIX` | persistence keys, for migrating an app           |
 | `useDataTable`, `useTableUI`, `useTableCore`, …     | context, for custom cells that need table state  |
+| `DataTableFeatures`                                 | the feature set, for typing a renderer by hand   |
 | `DEFAULT_PAGE_SIZE`, `DENSITY_CONFIG`, …            | the defaults, so an app can match them           |
 | `useInlineEdit`                                     | inline row editing; `onSave` is your own write   |
 | `slots`, `dateFormats`                              | swap in the app's confirm dialog and date format |
