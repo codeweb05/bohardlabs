@@ -17,7 +17,7 @@ The table now runs on `@tanstack/react-table` 9 and requires it: upgrade your ow
 - A `ColumnMeta` module augmentation needs react-table 9's three type parameters: `interface ColumnMeta<TFeatures extends TableFeatures, TData extends RowData, TValue>`. The two-parameter version from react-table 8 no longer compiles.
 - `VisibilityState` is now `ColumnVisibilityState` in react-table, for anyone importing it to type `initialColumnVisibility` or `onColumnVisibilityChange`. The shape is the same.
 - A column with no `sortFn` now picks its sort from its first 10 rows. On 1.x a table of 10 rows or fewer always got the basic order, a react-table 8 bug, so `'item 10'` sorted before `'item 2'`. It now sorts alphanumerically, as longer tables already did. Set `sortFn: 'basic'` to keep the old order.
-- On a phone, a tap on a card now opens the row whenever `onRowClick` is set: `cardTapAction` defaults to `'open'` in that case, and stays `'select'` without `onRowClick`. Selection moves to the card's checkbox and expansion to its chevron. Set `cardTapAction: 'select'` to keep the 1.x behaviour.
+- On a phone, a tap on a card now opens the row whenever `onRowClick` is set: `cardTapAction` defaults to `'open'` in that case, and stays `'select'` without `onRowClick`. Selection moves to the card's checkbox and expansion to its chevron. Tables that already pass `cardTapAction` are unaffected; pass `'select'` to keep the 1.x behaviour.
 
 ### New
 
@@ -30,4 +30,4 @@ The table now runs on `@tanstack/react-table` 9 and requires it: upgrade your ow
 
 ### Saved preferences
 
-Saved preferences from 1.x carry over: pinned columns saved as `{left, right}` load as `{start, end}`, and the stored layout is rewritten in the 2.0 format on first load. Going back to 1.x afterwards keeps the order, sizes and visibility but drops the pins.
+Saved preferences from 1.0 and 1.1 carry over: pinned columns saved as `{left, right}` load as `{start, end}`, and the stored layout is rewritten in the 2.0 format on first load. Going back to 1.x afterwards keeps the order, sizes and visibility but drops the pins.
