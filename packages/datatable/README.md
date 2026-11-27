@@ -345,8 +345,8 @@ the visibility, but drops the pins.
 **`sortingFn` is `sortFn`.** `sortingFn` still works until 3.0, with one warning per column in
 development. A string `filterFn` or `sortFn` must be a name the package registers. That is
 every name react-table 8 resolved: `includesString`, `includesStringSensitive`,
-`equalsString`, `arrIncludes`, `arrIncludesSome`, `arrIncludesAll`, `equals`, `weakEquals`,
-`inNumberRange` and `inDateRange` for filters, and `alphanumeric`, `alphanumericCaseSensitive`,
+`equalsString`, `arrIncludes`, `arrIncludesSome`, `arrIncludesAll`, `equals`, `weakEquals`
+and `inNumberRange` for filters, plus react-table 9's `inDateRange`, and `alphanumeric`, `alphanumericCaseSensitive`,
 `text`, `textCaseSensitive`, `datetime`, `basic` and `'auto'` for sorting. Anything else goes
 in as a function.
 
