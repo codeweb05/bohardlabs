@@ -4,12 +4,13 @@ import type {RowSelectionState, Table} from '@tanstack/react-table';
 import {useState} from 'react';
 
 import {ConfirmSlot} from '../config/ConfigContext';
+import type {DataTableFeatures} from '../core/features';
 import {useLabels} from '../i18n';
 import type {BulkAction, BulkActionResult, RowData} from '../types';
 import {performBulkAction, selectionKey} from './performBulkAction';
 
 interface BulkActionsProps<TData extends RowData> {
-  readonly table: Table<TData>;
+  readonly table: Table<DataTableFeatures, TData>;
   readonly actions: readonly BulkAction<TData>[];
   /** Passed in so a change of selection re-renders the bar; `table` itself never changes. */
   readonly rowSelection?: RowSelectionState;
@@ -33,7 +34,7 @@ interface Notice {
 export function BulkActions<TData extends RowData>({
   table,
   actions,
-  rowSelection = table.getState().rowSelection,
+  rowSelection = table.atoms.rowSelection.get(),
   onResult,
   position = 'inline',
   matchingCount,
@@ -50,7 +51,7 @@ export function BulkActions<TData extends RowData>({
   // The message is about the rows left selected. Once the user picks others, it is not.
   if (notice && notice.selection !== selectionKey(rowSelection)) setNotice(null);
 
-  const {columnFilters, globalFilter} = table.getState();
+  const {columnFilters, globalFilter} = table.store.state;
   const matchKey = JSON.stringify([selectionKey(rowSelection), columnFilters, globalFilter]);
   if (allMatchingFor && allMatchingFor.key !== matchKey) setAllMatchingFor(null);
 

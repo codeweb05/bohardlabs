@@ -9,6 +9,7 @@ import type {SxSlot} from '../hooks/useColumnPinning';
 import {EMPTY_SX} from '../hooks/useColumnPinning';
 import type {CellOverflowMode, DataTableColumnDef, RowData} from '../types';
 import {DENSITY_CONFIG} from '../types';
+import type {DataTableFeatures} from './features';
 import {scheduleMeasure} from './scheduleMeasure';
 
 /**
@@ -43,9 +44,9 @@ function computeOverflowStyles(
 }
 
 interface TableCellProps<TData extends RowData> {
-  readonly cell: Cell<TData, unknown>;
-  readonly row: Row<TData>;
-  readonly table: Table<TData>;
+  readonly cell: Cell<DataTableFeatures, TData, unknown>;
+  readonly row: Row<DataTableFeatures, TData>;
+  readonly table: Table<DataTableFeatures, TData>;
   readonly align?: 'left' | 'center' | 'right';
   readonly truncate?: boolean;
   readonly maxWidth?: number;

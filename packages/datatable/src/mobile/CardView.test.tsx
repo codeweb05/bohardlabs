@@ -13,16 +13,18 @@
  */
 import {ThemeProvider, createTheme} from '@mui/material';
 import type {ColumnDef} from '@tanstack/react-table';
-import {getCoreRowModel, getExpandedRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
+import type {DataTableFeatures} from '../core/features';
+import {dataTableFeatures} from '../core/features';
 import {DataTable} from '../DataTable';
 import {DataTableProvider} from '../DataTableContext';
 import {DataTableLabelsProvider, DEFAULT_LABELS} from '../i18n';
 import type {TestRole} from '../test/test-utils';
-import {generateTestRoles, render, screen} from '../test/test-utils';
+import {generateTestRoles, render, screen, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import type {DataTableColumnDef, RowAction} from '../types';
 import {CardItem} from './CardItem';
 import {CardView} from './CardView';
@@ -612,21 +614,22 @@ describe('Regression — an expanded card must open under a custom row id', () =
 // `<DataTable>`, because that is the only way to hand the context those two shapes.
 // ===========================================================================
 describe('CardView — expanded state shapes', () => {
-  const expandedTestColumns = testColumns as ColumnDef<TestRole>[];
+  const expandedTestColumns = testColumns as ColumnDef<DataTableFeatures, TestRole>[];
 
   function renderCardView(props: Readonly<{contextExpanded?: Record<string, boolean> | boolean}>) {
     function Harness() {
       // React Compiler would otherwise cache this against the stable table reference.
       'use no memo';
-      const table = useReactTable({
+      const table = useTable({
+        features: dataTableFeatures,
+        ...CORE_ROW_MODEL_ONLY,
+        manualExpanding: false,
         data: testData,
         columns: expandedTestColumns,
         state: {expanded: {'role-1': true}},
         getRowId: (row) => String(row.id),
         onExpandedChange: () => {},
         getRowCanExpand: () => true,
-        getCoreRowModel: getCoreRowModel(),
-        getExpandedRowModel: getExpandedRowModel(),
       });
 
       return (
@@ -751,15 +754,16 @@ describe('CardItem, fields on a card', () => {
 // `DataTable` hands `CardView` and `CardItem` every flag and never mounts the list for an
 // empty table, so what they do with only the required props is visible only from here.
 describe('CardView and CardItem, with only the required props', () => {
-  const plainColumns = testColumns as ColumnDef<TestRole>[];
+  const plainColumns = testColumns as ColumnDef<DataTableFeatures, TestRole>[];
 
   function Direct({data = testData, ariaLabel}: Readonly<{data?: TestRole[]; ariaLabel?: string}>) {
     'use no memo';
-    const table = useReactTable({
+    const table = useTable({
+      features: dataTableFeatures,
+      ...CORE_ROW_MODEL_ONLY,
       data,
       columns: plainColumns,
       getRowId: (row) => String(row.id),
-      getCoreRowModel: getCoreRowModel(),
     });
 
     return (
@@ -771,11 +775,12 @@ describe('CardView and CardItem, with only the required props', () => {
 
   function SingleCard({index = 0}: Readonly<{index?: number}>) {
     'use no memo';
-    const table = useReactTable({
+    const table = useTable({
+      features: dataTableFeatures,
+      ...CORE_ROW_MODEL_ONLY,
       data: testData,
       columns: plainColumns,
       getRowId: (row) => String(row.id),
-      getCoreRowModel: getCoreRowModel(),
     });
 
     return <CardItem row={table.getRowModel().rows[index]} table={table} />;

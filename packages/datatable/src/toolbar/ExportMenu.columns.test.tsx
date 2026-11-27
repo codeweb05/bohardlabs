@@ -7,14 +7,15 @@
  * no file is written: a file of blank lines reads as corruption, not as "you hid
  * everything".
  */
-import {getCoreRowModel, useReactTable} from '@tanstack/react-table';
-import type {ColumnOrderState, VisibilityState} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
+import type {ColumnOrderState, ColumnVisibilityState} from '@tanstack/react-table';
 import {screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
+import {dataTableFeatures} from '../core/features';
 import {DEFAULT_LABELS} from '../i18n';
-import {render} from '../test/test-utils';
+import {render, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import type {DataTableColumnDef, ExportFormat, RowData} from '../types';
 import {ExportMenu} from './ExportMenu';
 
@@ -73,7 +74,7 @@ function setupDownloadMocks() {
 interface HarnessProps {
   readonly tableColumns?: DataTableColumnDef<Payout>[];
   readonly columnOrder?: ColumnOrderState;
-  readonly columnVisibility?: VisibilityState;
+  readonly columnVisibility?: ColumnVisibilityState;
   readonly formats?: ExportFormat[];
   readonly onExportComplete?: (format: ExportFormat, success: boolean) => void;
 }
@@ -86,11 +87,12 @@ function Harness({
   onExportComplete,
 }: Readonly<HarnessProps>) {
   'use no memo';
-  const table = useReactTable({
+  const table = useTable({
+    features: dataTableFeatures,
+    ...CORE_ROW_MODEL_ONLY,
     data: payouts,
     columns: tableColumns,
     initialState: {columnOrder, columnVisibility},
-    getCoreRowModel: getCoreRowModel(),
   });
   return <ExportMenu table={table} formats={formats} onExportComplete={onExportComplete} />;
 }
@@ -198,11 +200,12 @@ describe('ExportMenu, the columns in the file', () => {
     // What is exportable is read when the menu opens, not cached from the first render.
     function Toggle() {
       'use no memo';
-      const table = useReactTable({
+      const table = useTable({
+        features: dataTableFeatures,
+        ...CORE_ROW_MODEL_ONLY,
         data: payouts,
         columns,
         initialState: {columnVisibility: {reference: false, customer: false, total: false, payout_status: false}},
-        getCoreRowModel: getCoreRowModel(),
       });
       return (
         <>

@@ -13,16 +13,18 @@
  */
 import {ThemeProvider, createTheme} from '@mui/material';
 import type {ColumnDef, ColumnOrderState, ColumnPinningState} from '@tanstack/react-table';
-import {getCoreRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {fireEvent, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {useState} from 'react';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
+import type {DataTableFeatures} from '../core/features';
+import {dataTableFeatures} from '../core/features';
 import {DEFAULT_LABELS} from '../i18n';
 import {DataTableLabelsProvider} from '../i18n';
 import type {DataTableLabels} from '../i18n';
-import {render} from '../test/test-utils';
+import {render, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import {ColumnOrdering} from './ColumnOrdering';
 
 interface Item {
@@ -34,7 +36,7 @@ interface Item {
 
 const data: Item[] = [{id: 'row-1', name: 'Detergent', quantity: 2}];
 
-const baseColumns: ColumnDef<Item>[] = [
+const baseColumns: ColumnDef<DataTableFeatures, Item>[] = [
   {id: 'select', header: () => <span>select</span>, cell: () => null},
   {id: 'name', accessorKey: 'name', header: 'Name'},
   {id: 'quantity', accessorKey: 'quantity', header: 'Quantity'},
@@ -44,7 +46,7 @@ const baseColumns: ColumnDef<Item>[] = [
 const onOrderChange = vi.fn();
 
 interface HarnessOptions {
-  readonly columns?: ColumnDef<Item>[];
+  readonly columns?: ColumnDef<DataTableFeatures, Item>[];
   readonly initialOrder?: ColumnOrderState;
   readonly pinning?: ColumnPinningState;
   readonly labels?: Partial<DataTableLabels>;
@@ -58,15 +60,16 @@ interface HarnessOptions {
 function renderColumnOrdering(options: HarnessOptions = {}) {
   function Harness() {
     const [columnOrder, setColumnOrder] = useState<ColumnOrderState>(options.initialOrder ?? []);
-    const [columnPinning, setColumnPinning] = useState<ColumnPinningState>(options.pinning ?? {left: [], right: []});
-    const table = useReactTable({
+    const [columnPinning, setColumnPinning] = useState<ColumnPinningState>(options.pinning ?? {start: [], end: []});
+    const table = useTable({
+      features: dataTableFeatures,
+      ...CORE_ROW_MODEL_ONLY,
       data,
       columns: options.columns ?? baseColumns,
       state: {columnOrder, columnPinning},
       onColumnOrderChange: setColumnOrder,
       onColumnPinningChange: setColumnPinning,
       getRowId: (row) => row.id,
-      getCoreRowModel: getCoreRowModel(),
     });
     return (
       <DataTableLabelsProvider labels={options.labels}>
@@ -312,13 +315,13 @@ describe('every string in the reorder dialog comes from `labels`', () => {
 //      the middle of the table, between two data columns.
 //   2. `orderWithPinned` is never called, so applying any order drops frozen columns out
 //      of the pinned block at the front of the row. The header keeps painting them from
-//      `columnPinning.left`, so the frozen header cells end up over the wrong body cells.
+//      `columnPinning.start`, so the frozen header cells end up over the wrong body cells.
 //
 // Failed when written; passes now that `expand` is treated as a system column and the
 // order goes through `orderWithPinned`.
 // ===========================================================================
 describe('Regression — applying an order must respect system columns and pinning', () => {
-  const withExpand: ColumnDef<Item>[] = [
+  const withExpand: ColumnDef<DataTableFeatures, Item>[] = [
     {id: 'select', header: () => <span>select</span>, cell: () => null},
     {id: 'expand', header: () => <span>expand</span>, cell: () => null},
     {id: 'name', accessorKey: 'name', header: 'Name'},
@@ -342,7 +345,7 @@ describe('Regression — applying an order must respect system columns and pinni
   });
 
   it('keeps a pinned column inside the frozen block', async () => {
-    await openDialog({pinning: {left: ['quantity'], right: []}});
+    await openDialog({pinning: {start: ['quantity'], end: []}});
 
     await userEvent.click(screen.getByRole('button', {name: 'Apply'}));
 
@@ -360,11 +363,12 @@ describe('ColumnOrdering, outside the usual harness', () => {
 
   function Standalone({onOrderChange: report, dark = false}: Readonly<StandaloneProps>) {
     'use no memo';
-    const table = useReactTable({
+    const table = useTable({
+      features: dataTableFeatures,
+      ...CORE_ROW_MODEL_ONLY,
       data,
       columns: baseColumns,
       getRowId: (row) => row.id,
-      getCoreRowModel: getCoreRowModel(),
     });
     return (
       <ThemeProvider theme={createTheme({palette: {mode: dark ? 'dark' : 'light'}})}>
@@ -393,17 +397,5 @@ describe('ColumnOrdering, outside the usual harness', () => {
     const [row] = within(screen.getByRole('dialog')).getAllByRole('listitem');
 
     expect(row).toHaveStyle({borderBottom: '1px solid rgba(255, 255, 255, 0.05)'});
-  });
-});
-
-describe('ColumnOrdering, a pinning state with no left block', () => {
-  it('applies the order as if nothing were pinned', async () => {
-    // `{}` is a valid `ColumnPinningState`, and what a table that never pinned anything holds.
-    await openDialog({pinning: {}});
-    dragRow(0, 1);
-
-    await userEvent.click(screen.getByRole('button', {name: DEFAULT_LABELS.apply}));
-
-    expect(screen.getByText('order: select,quantity,name,actions')).toBeInTheDocument();
   });
 });

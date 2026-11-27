@@ -1,6 +1,7 @@
 import type {ColumnPinningState, Table} from '@tanstack/react-table';
 import {createContext, useContext, useMemo} from 'react';
 
+import type {DataTableFeatures} from './core/features';
 import type {DataTableContextValue, RowData, TableDensity, TableEditingContextValue} from './types';
 
 // ============================================================================
@@ -9,7 +10,7 @@ import type {DataTableContextValue, RowData, TableDensity, TableEditingContextVa
 
 /** Core table context — stable references that rarely change */
 export interface TableCoreContextValue<TData extends RowData> {
-  readonly table: Table<TData>;
+  readonly table: Table<DataTableFeatures, TData>;
   readonly isMobile: boolean;
   readonly dataVersion?: number;
   /**
@@ -98,7 +99,7 @@ export function useDataTableContext<TData extends RowData>(): DataTableContextVa
 }
 
 /** Hook to access just the table instance */
-export function useDataTable<TData extends RowData>(): Table<TData> {
+export function useDataTable<TData extends RowData>(): Table<DataTableFeatures, TData> {
   const {table} = useTableCore<TData>();
   return table;
 }

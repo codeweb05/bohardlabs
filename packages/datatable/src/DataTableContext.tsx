@@ -1,6 +1,7 @@
 import type {ColumnPinningState, Row, Table} from '@tanstack/react-table';
 import {useCallback, useMemo, useState} from 'react';
 
+import type {DataTableFeatures} from './core/features';
 import type {TableCoreContextValue, TableEditingContextValue, TableUIContextValue} from './DataTableContext.hooks';
 import {TableCoreContext, TableEditingContext, TableUIContext} from './DataTableContext.hooks';
 import {useLabels} from './i18n';
@@ -13,7 +14,7 @@ import type {RowData, TableDensity} from './types';
 /** Props for DataTableProvider */
 interface DataTableProviderProps<TData extends RowData> {
   readonly children: React.ReactNode;
-  readonly table: Table<TData>;
+  readonly table: Table<DataTableFeatures, TData>;
   readonly density: TableDensity;
   readonly setDensity: (density: TableDensity) => void;
   readonly isMobile?: boolean;
@@ -60,7 +61,7 @@ export function DataTableProvider<TData extends RowData>({
 
   const isEditing = useCallback((rowId: string) => editingRowId === rowId, [editingRowId]);
 
-  const startEdit = useCallback((row: Row<TData>) => {
+  const startEdit = useCallback((row: Row<DataTableFeatures, TData>) => {
     setEditingRowId(String(row.original.id));
     setOriginalData(row.original);
     setEditingData({...row.original});

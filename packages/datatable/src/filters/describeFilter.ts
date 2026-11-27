@@ -3,7 +3,7 @@ import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat.js';
 
 import type {DataTableLabels} from '../i18n';
-import type {ColumnFilterConfig, DataTableDateFormats} from '../types';
+import type {ColumnFilterConfig, DataTableDateFormats, RowData} from '../types';
 import {filterOperator} from './filterOperator';
 
 // A stored date is parsed in the format it was written in, which needs this plugin.
@@ -15,7 +15,11 @@ interface DescribeContext {
 }
 
 /** One value as a person reads it, or `null` when there is nothing to show. */
-function formatValue(value: unknown, config: ColumnFilterConfig | undefined, context: DescribeContext): string | null {
+function formatValue<TData extends RowData>(
+  value: unknown,
+  config: ColumnFilterConfig<TData> | undefined,
+  context: DescribeContext,
+): string | null {
   if (value === null || value === undefined || value === '') return null;
   if (Array.isArray(value)) {
     const parts = value.map((item) => formatValue(item, config, context)).filter((part) => part !== null);
@@ -41,10 +45,10 @@ function rangeEnds(value: unknown): {readonly from: unknown; readonly to: unknow
 }
 
 /** A range as words: both ends, or the one that is set. */
-function describeRange(
+function describeRange<TData extends RowData>(
   column: string,
   ends: NonNullable<ReturnType<typeof rangeEnds>>,
-  config: ColumnFilterConfig | undefined,
+  config: ColumnFilterConfig<TData> | undefined,
   context: DescribeContext,
 ): string | null {
   const {labels} = context;
@@ -63,10 +67,10 @@ function describeRange(
  * is not Cancelled", "Total between 10 and 50". `null` for a filter that narrows nothing,
  * such as an empty range, which gets no chip.
  */
-export function describeFilter(
+export function describeFilter<TData extends RowData>(
   filter: ColumnFilter,
   column: string,
-  config: ColumnFilterConfig | undefined,
+  config: ColumnFilterConfig<TData> | undefined,
   context: DescribeContext,
 ): string | null {
   const operator = filterOperator(filter.value, config);

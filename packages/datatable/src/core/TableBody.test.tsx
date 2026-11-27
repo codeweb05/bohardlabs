@@ -7,15 +7,16 @@
  * keep its checkboxes in step with the selection all the same.
  */
 import type {RowSelectionState} from '@tanstack/react-table';
-import {getCoreRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {useState} from 'react';
 import {describe, expect, it} from 'vitest';
 
 import {DataTableProvider} from '../DataTableContext';
-import {render, screen} from '../test/test-utils';
+import {render, screen, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import type {DataTableColumnDef, RowData} from '../types';
+import {dataTableFeatures} from './features';
 import {TableBody} from './TableBody';
 
 interface Item extends RowData {
@@ -36,13 +37,14 @@ const columns: DataTableColumnDef<Item>[] = [
 function Harness() {
   'use no memo';
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
-  const table = useReactTable({
+  const table = useTable({
+    features: dataTableFeatures,
+    ...CORE_ROW_MODEL_ONLY,
     data,
     columns,
     state: {rowSelection},
     onRowSelectionChange: setRowSelection,
     enableRowSelection: true,
-    getCoreRowModel: getCoreRowModel(),
   });
 
   return (

@@ -2,13 +2,14 @@ import ClearIcon from '@mui/icons-material/Clear';
 import {Box, IconButton} from '@mui/material';
 import type {PickersActionBarAction} from '@mui/x-date-pickers';
 import {DatePicker} from '@mui/x-date-pickers';
-import type {Column} from '@tanstack/react-table';
+import type {Column, RowData} from '@tanstack/react-table';
 import type {Dayjs} from 'dayjs';
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat.js';
 import {useState} from 'react';
 
 import {useDateFormats} from '../config/ConfigContext';
+import type {DataTableFeatures} from '../core/features';
 import {useLabels} from '../i18n';
 import {useDebouncedCommit} from './useDebouncedCommit';
 
@@ -17,8 +18,8 @@ import {useDebouncedCommit} from './useDebouncedCommit';
 // that the pickers' own adapter loads it too.
 dayjs.extend(customParseFormat);
 
-interface DateFilterProps<TData> {
-  readonly column: Column<TData>;
+interface DateFilterProps<TData extends RowData> {
+  readonly column: Column<DataTableFeatures, TData>;
   /** The column's name, which is what a screen reader calls the control. */
   readonly label?: string;
   readonly placeholder?: string;
@@ -76,12 +77,17 @@ function ClearButton({visible, onClear}: Readonly<{visible: boolean; onClear: ()
 // Single date filter
 // ---------------------------------------------------------------------------
 
-function SingleDateFilter<TData>({
+function SingleDateFilter<TData extends RowData>({
   column,
   label,
   filterValue,
   debounceMs,
-}: Readonly<{column: Column<TData>; label?: string; filterValue: string | undefined; debounceMs: number}>) {
+}: Readonly<{
+  column: Column<DataTableFeatures, TData>;
+  label?: string;
+  filterValue: string | undefined;
+  debounceMs: number;
+}>) {
   const formats = useDateFormats();
   const [local, setLocal] = useState<Dayjs | null>(toDayjs(filterValue, formats.value));
 
@@ -126,12 +132,17 @@ function SingleDateFilter<TData>({
 // Range date filter
 // ---------------------------------------------------------------------------
 
-function RangeDateFilter<TData>({
+function RangeDateFilter<TData extends RowData>({
   column,
   label,
   filterValue,
   debounceMs,
-}: Readonly<{column: Column<TData>; label?: string; filterValue: DateRangeValue | undefined; debounceMs: number}>) {
+}: Readonly<{
+  column: Column<DataTableFeatures, TData>;
+  label?: string;
+  filterValue: DateRangeValue | undefined;
+  debounceMs: number;
+}>) {
   const labels = useLabels();
   const formats = useDateFormats();
   const [localFrom, setLocalFrom] = useState<Dayjs | null>(toDayjs(filterValue?.from, formats.value));
@@ -217,7 +228,7 @@ function RangeDateFilter<TData>({
 // Public component — delegates to Single or Range
 // ---------------------------------------------------------------------------
 
-export function DateFilter<TData>({
+export function DateFilter<TData extends RowData>({
   column,
   label,
   showRange = true,

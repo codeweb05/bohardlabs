@@ -11,14 +11,15 @@
  * jsdom attaches no `DataTransfer` to a synthetic drag event, so one is supplied.
  */
 import {ThemeProvider, createTheme} from '@mui/material';
-import {getCoreRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {describe, expect, it, vi} from 'vitest';
 
+import {dataTableFeatures} from '../core/features';
 import {DataTableProvider} from '../DataTableContext';
 import {DEFAULT_LABELS} from '../i18n';
-import {fireEvent, parentOf, render, screen, waitFor} from '../test/test-utils';
+import {fireEvent, parentOf, render, screen, waitFor, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import type {DataTableColumnDef, RowData} from '../types';
 import {ColumnVisibility} from './ColumnVisibility';
 
@@ -75,7 +76,12 @@ const darkTheme = themeFor('dark');
 
 function Harness({enableReordering, dark = false, grouped = false, onReset}: Readonly<HarnessProps>) {
   'use no memo';
-  const table = useReactTable({data, columns: grouped ? groupedColumns : columns, getCoreRowModel: getCoreRowModel()});
+  const table = useTable({
+    features: dataTableFeatures,
+    ...CORE_ROW_MODEL_ONLY,
+    data,
+    columns: grouped ? groupedColumns : columns,
+  });
 
   return (
     <ThemeProvider theme={dark ? darkTheme : lightTheme}>
@@ -84,8 +90,8 @@ function Harness({enableReordering, dark = false, grouped = false, onReset}: Rea
         table={table}
         density="comfortable"
         setDensity={() => {}}
-        columnVisibility={table.getState().columnVisibility}
-        columnOrder={table.getState().columnOrder}
+        columnVisibility={table.atoms.columnVisibility.get()}
+        columnOrder={table.atoms.columnOrder.get()}
       >
         <ColumnVisibility table={table} enableReordering={enableReordering} onReset={onReset} />
       </DataTableProvider>

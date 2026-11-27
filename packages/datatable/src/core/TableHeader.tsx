@@ -14,6 +14,7 @@ import {useColumnResize} from '../hooks/useColumnResize';
 import {useLabels} from '../i18n';
 import type {CellOverflowMode, DataTableColumnDef, DensityConfig, HeaderCase, RowData} from '../types';
 import {DEFAULT_HEADER_CASE, DENSITY_CONFIG} from '../types';
+import type {DataTableFeatures} from './features';
 import {ResizeHandle} from './ResizeHandle';
 
 /** The width a column can be dragged or nudged between, unless it sets its own. */
@@ -151,7 +152,7 @@ function expansionKey(expanded: Record<string, boolean> | boolean | undefined): 
 }
 
 interface TableHeaderProps<TData extends RowData> {
-  readonly table: Table<TData>;
+  readonly table: Table<DataTableFeatures, TData>;
   readonly enableColumnResizing?: boolean;
   readonly enableColumnOrdering?: boolean;
   readonly columnStyles?: Record<string, React.CSSProperties>;
@@ -263,8 +264,8 @@ export function TableHeader<TData extends RowData>({
 }
 
 interface HeaderCellProps<TData extends RowData> {
-  readonly header: Header<TData, unknown>;
-  readonly table: Table<TData>;
+  readonly header: Header<DataTableFeatures, TData, unknown>;
+  readonly table: Table<DataTableFeatures, TData>;
   readonly enableColumnResizing?: boolean;
   readonly enableColumnOrdering?: boolean;
   readonly columnStyle?: React.CSSProperties;
@@ -378,7 +379,7 @@ function SelectHeaderCell<TData extends RowData>({
   selectionSignature,
   pinnedSx,
 }: Readonly<{
-  table: Table<TData>;
+  table: Table<DataTableFeatures, TData>;
   densityConfig: DensityConfig;
   stickyHeader: boolean;
   pageIndex: number;
@@ -400,17 +401,18 @@ function SelectHeaderCell<TData extends RowData>({
   const {isAllSelected, isIndeterminate} = useMemo(() => {
     const selection = rowSelection ?? {};
     // Compute page rows manually from the pre-pagination row model. table.getRowModel()
-    // and table.getPaginationRowModel() can both return stale rows on the same render
+    // and table.getPaginatedRowModel() can both return stale rows on the same render
     // immediately after a pageSize change due to TanStack's internal memoization, but
-    // getPrePaginationRowModel() reflects the post-filter/sort row set correctly. We
+    // getPrePaginatedRowModel() reflects the post-filter/sort row set correctly. We
     // slice with the current pageIndex/pageSize props (which the parent sources from
     // context) so the result is always in sync with the visible page.
-    const allRows = table.getPrePaginationRowModel().rows;
+    const allRows = table.getPrePaginatedRowModel().rows;
     // A server-driven table holds one page and a table that does not page shows every
-    // row, so in both the rows it has are the page. Neither has a pagination row model,
-    // and slicing from `pageIndex * pageSize` would leave the wrong rows or none.
+    // row, so in both the rows it has are the page. `useTableInstance` sets
+    // `manualPagination` for both, and slicing from `pageIndex * pageSize` would leave the
+    // wrong rows or none.
     const start = pageIndex * pageSize;
-    const holdsOnePage = !table.options.getPaginationRowModel || pageSize <= 0;
+    const holdsOnePage = table.options.manualPagination === true || pageSize <= 0;
     const pageRows = holdsOnePage ? allRows : allRows.slice(start, start + pageSize);
     const selectableRows = pageRows.filter((row) => row.getCanSelect());
     const selectedOnPage = selectableRows.filter((row) => selection[row.id]).length;
@@ -474,7 +476,7 @@ function ExpandHeaderCell<TData extends RowData>({
   expansionSignature,
   pinnedSx,
 }: Readonly<{
-  table: Table<TData>;
+  table: Table<DataTableFeatures, TData>;
   densityConfig: DensityConfig;
   stickyHeader: boolean;
   expansionSignature: string;

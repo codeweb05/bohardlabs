@@ -1,9 +1,10 @@
 import ClearIcon from '@mui/icons-material/Clear';
 import type {SelectChangeEvent} from '@mui/material';
 import {Box, Chip, FormControl, IconButton, InputAdornment, MenuItem, Select} from '@mui/material';
-import type {Column} from '@tanstack/react-table';
+import type {Column, RowData} from '@tanstack/react-table';
 import {useState} from 'react';
 
+import type {DataTableFeatures} from '../core/features';
 import {useLabels} from '../i18n';
 import type {FilterOption} from '../types';
 import {optionMenuItems} from './optionMenuItems';
@@ -11,8 +12,8 @@ import {useDebouncedCommit} from './useDebouncedCommit';
 
 type SelectFilterValue = string | number | (string | number)[];
 
-interface SelectFilterProps<TData> {
-  readonly column: Column<TData>;
+interface SelectFilterProps<TData extends RowData> {
+  readonly column: Column<DataTableFeatures, TData>;
   readonly options: readonly FilterOption[];
   /** The column's name, which is what a screen reader calls the control. */
   readonly label?: string;
@@ -21,7 +22,7 @@ interface SelectFilterProps<TData> {
   readonly debounceMs?: number;
 }
 
-export function SelectFilter<TData>({
+export function SelectFilter<TData extends RowData>({
   column,
   options,
   label,

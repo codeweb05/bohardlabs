@@ -14,11 +14,12 @@ import {visibleRowActions} from '../rowActions';
 import {RowActionsMenu} from '../RowActionsMenu';
 import type {CellOverflowMode, DataTableColumnDef, ExpandTrigger, RowAction, RowData} from '../types';
 import {DENSITY_CONFIG} from '../types';
+import type {DataTableFeatures} from './features';
 import {TableCell as DataTableCell} from './TableCell';
 
 interface TableRowProps<TData extends RowData> {
-  readonly row: Row<TData>;
-  readonly table: Table<TData>;
+  readonly row: Row<DataTableFeatures, TData>;
+  readonly table: Table<DataTableFeatures, TData>;
   readonly rowActions?: readonly RowAction<TData>[];
   readonly columnStyles?: Record<string, React.CSSProperties>;
   readonly onClick?: () => void;

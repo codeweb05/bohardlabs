@@ -7,13 +7,14 @@
  * that makes the drop legal at all: without it the browser refuses the drop and the
  * header snaps back, with no error anywhere to explain why.
  */
-import {getCoreRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {createEvent, fireEvent, screen} from '@testing-library/react';
 import {describe, expect, it, vi} from 'vitest';
 
 import {DataTableProvider} from '../DataTableContext';
-import {render} from '../test/test-utils';
+import {render, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import type {DataTableColumnDef, RowData} from '../types';
+import {dataTableFeatures} from './features';
 import {TableHeader} from './TableHeader';
 
 interface Item extends RowData {
@@ -38,7 +39,7 @@ interface HarnessProps {
 
 function Harness(props: Readonly<HarnessProps>) {
   'use no memo';
-  const table = useReactTable({data, columns, getCoreRowModel: getCoreRowModel()});
+  const table = useTable({features: dataTableFeatures, ...CORE_ROW_MODEL_ONLY, data, columns});
 
   return (
     <DataTableProvider table={table} density="comfortable" setDensity={() => {}} isMobile={false}>

@@ -1,4 +1,4 @@
-import type {ColumnOrderState, ColumnPinningState, VisibilityState} from '@tanstack/react-table';
+import type {ColumnOrderState, ColumnPinningState, ColumnVisibilityState} from '@tanstack/react-table';
 
 import type {PersistedTableState} from '../types';
 
@@ -13,11 +13,11 @@ export const PERSISTED_STATE_VERSION = 2;
 export interface ColumnLayout {
   readonly columnOrder: ColumnOrderState;
   readonly columnPinning: ColumnPinningState;
-  readonly columnVisibility: VisibilityState;
+  readonly columnVisibility: ColumnVisibilityState;
 }
 
 function pinnedIds(pinning: ColumnPinningState): string {
-  return JSON.stringify([pinning.left ?? [], pinning.right ?? []]);
+  return JSON.stringify([pinning.start, pinning.end]);
 }
 
 /**
@@ -58,9 +58,8 @@ export function dropStaleColumns(state: PersistedTableState, columnIds: readonly
     columnVisibility: pick(columnVisibility),
     columnOrder: columnOrder?.filter(isKnown),
     columnPinning: columnPinning && {
-      ...columnPinning,
-      ...(columnPinning.left && {left: columnPinning.left.filter(isKnown)}),
-      ...(columnPinning.right && {right: columnPinning.right.filter(isKnown)}),
+      start: columnPinning.start.filter(isKnown),
+      end: columnPinning.end.filter(isKnown),
     },
   };
 }

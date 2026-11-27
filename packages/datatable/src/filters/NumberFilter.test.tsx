@@ -15,13 +15,15 @@
  * NumberFilter; they are kept as regression tests.
  */
 import type {ColumnDef, ColumnFiltersState} from '@tanstack/react-table';
-import {getCoreRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {useState} from 'react';
 import {describe, expect, it} from 'vitest';
 
-import {render} from '../test/test-utils';
+import type {DataTableFeatures} from '../core/features';
+import {dataTableFeatures} from '../core/features';
+import {render, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import {NumberFilter} from './NumberFilter';
 
 interface Row {
@@ -29,8 +31,10 @@ interface Row {
 }
 
 const data: Row[] = [{amount: 5}, {amount: 50}];
-const rangeColumns: ColumnDef<Row>[] = [{id: 'amount', accessorKey: 'amount', filterFn: 'inNumberRange'}];
-const singleColumns: ColumnDef<Row>[] = [{id: 'amount', accessorKey: 'amount', filterFn: 'equals'}];
+const rangeColumns: ColumnDef<DataTableFeatures, Row>[] = [
+  {id: 'amount', accessorKey: 'amount', filterFn: 'inNumberRange'},
+];
+const singleColumns: ColumnDef<DataTableFeatures, Row>[] = [{id: 'amount', accessorKey: 'amount', filterFn: 'equals'}];
 
 /** Long enough that only an explicit flush (blur / unmount) can commit within a test. */
 const NO_AUTO_COMMIT = 60_000;
@@ -62,12 +66,13 @@ function Harness({
   mounted = true,
 }: Readonly<HarnessProps>) {
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>(initial);
-  const table = useReactTable({
+  const table = useTable({
+    features: dataTableFeatures,
+    ...CORE_ROW_MODEL_ONLY,
     data,
     columns: showRange ? rangeColumns : singleColumns,
     state: {columnFilters},
     onColumnFiltersChange: setColumnFilters,
-    getCoreRowModel: getCoreRowModel(),
   });
   const column = table.getColumn('amount');
 
@@ -457,7 +462,9 @@ describe('Regression — unmount must not flush when nothing was typed', () => {
 
     function CountingHarness({mounted}: Readonly<{mounted: boolean}>) {
       const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-      const table = useReactTable({
+      const table = useTable({
+        features: dataTableFeatures,
+        ...CORE_ROW_MODEL_ONLY,
         data,
         columns: rangeColumns,
         state: {columnFilters},
@@ -465,7 +472,6 @@ describe('Regression — unmount must not flush when nothing was typed', () => {
           changeCount += 1;
           setColumnFilters(updater);
         },
-        getCoreRowModel: getCoreRowModel(),
       });
       const column = table.getColumn('amount');
       return column && mounted ? <NumberFilter column={column} debounceMs={NO_AUTO_COMMIT} /> : null;
@@ -497,11 +503,16 @@ describe('Regression — unmount must not flush when nothing was typed', () => {
 describe('NumberFilter — an external change to the filter reaches the inputs', () => {
   /** Fully controlled: the value comes from outside, as it does after a reset. */
   function ControlledHarness({filters}: Readonly<{filters: ColumnFiltersState}>) {
-    const table = useReactTable({
+    // The compiler skipped a component calling v8's `useReactTable`; it compiles one calling
+    // `useTable`, and would then cache the filter against its unchanged column. A consumer
+    // re-renders the filter, so this harness has to as well.
+    'use no memo';
+    const table = useTable({
+      features: dataTableFeatures,
+      ...CORE_ROW_MODEL_ONLY,
       data,
       columns: rangeColumns,
       state: {columnFilters: filters},
-      getCoreRowModel: getCoreRowModel(),
     });
     const column = table.getColumn('amount');
     return column ? <NumberFilter column={column} showRange debounceMs={NO_AUTO_COMMIT} /> : null;
@@ -547,11 +558,13 @@ describe('NumberFilter — an external change to the filter reaches the inputs',
 
 describe('NumberFilter, an external change reaches the single input', () => {
   function ControlledSingle({filters}: Readonly<{filters: ColumnFiltersState}>) {
-    const table = useReactTable({
+    'use no memo';
+    const table = useTable({
+      features: dataTableFeatures,
+      ...CORE_ROW_MODEL_ONLY,
       data,
       columns: singleColumns,
       state: {columnFilters: filters},
-      getCoreRowModel: getCoreRowModel(),
     });
     const column = table.getColumn('amount');
     return column ? <NumberFilter column={column} showRange={false} debounceMs={NO_AUTO_COMMIT} /> : null;

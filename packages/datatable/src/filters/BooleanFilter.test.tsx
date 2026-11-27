@@ -7,13 +7,15 @@
  * `setFilterValue(undefined)` is the real one.
  */
 import type {ColumnDef, ColumnFiltersState} from '@tanstack/react-table';
-import {getCoreRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {useState} from 'react';
 import {describe, expect, it} from 'vitest';
 
-import {render} from '../test/test-utils';
+import type {DataTableFeatures} from '../core/features';
+import {dataTableFeatures} from '../core/features';
+import {render, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import {BooleanFilter} from './BooleanFilter';
 
 interface Row {
@@ -21,7 +23,7 @@ interface Row {
 }
 
 const data: Row[] = [{active: true}, {active: false}];
-const columns: ColumnDef<Row>[] = [{id: 'active', accessorKey: 'active'}];
+const columns: ColumnDef<DataTableFeatures, Row>[] = [{id: 'active', accessorKey: 'active'}];
 
 interface HarnessProps {
   readonly initial?: ColumnFiltersState;
@@ -31,12 +33,13 @@ interface HarnessProps {
 
 function Harness({initial = [], trueLabel, falseLabel}: Readonly<HarnessProps>) {
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>(initial);
-  const table = useReactTable({
+  const table = useTable({
+    features: dataTableFeatures,
+    ...CORE_ROW_MODEL_ONLY,
     data,
     columns,
     state: {columnFilters},
     onColumnFiltersChange: setColumnFilters,
-    getCoreRowModel: getCoreRowModel(),
   });
   const column = table.getColumn('active');
 
@@ -174,11 +177,16 @@ describe('BooleanFilter', () => {
 describe('Regression — an external change to the filter must reach the dropdown', () => {
   /** Fully controlled: the filter value comes from outside, as it does after a reset. */
   function ControlledHarness({filters}: Readonly<{filters: ColumnFiltersState}>) {
-    const table = useReactTable({
+    // The compiler skipped a component calling v8's `useReactTable`; it compiles one calling
+    // `useTable`, and would then cache the filter against its unchanged column. A consumer
+    // re-renders the filter, so this harness has to as well.
+    'use no memo';
+    const table = useTable({
+      features: dataTableFeatures,
+      ...CORE_ROW_MODEL_ONLY,
       data,
       columns,
       state: {columnFilters: filters},
-      getCoreRowModel: getCoreRowModel(),
     });
     const column = table.getColumn('active');
     return column ? <BooleanFilter column={column} debounceMs={0} /> : null;

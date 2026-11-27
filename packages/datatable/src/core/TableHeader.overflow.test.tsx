@@ -1,9 +1,10 @@
-import {getCoreRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {describe, expect, it} from 'vitest';
 
 import {DataTableProvider} from '../DataTableContext';
-import {render, screen} from '../test/test-utils';
+import {render, screen, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import type {CellOverflowMode, DataTableColumnDef, RowData} from '../types';
+import {dataTableFeatures} from './features';
 import {TableHeader} from './TableHeader';
 
 interface TestData extends RowData {
@@ -38,11 +39,7 @@ function TestTableHeaderWrapper({
     } as DataTableColumnDef<TestData>,
   ];
 
-  const table = useReactTable({
-    data: mockData,
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-  });
+  const table = useTable({features: dataTableFeatures, ...CORE_ROW_MODEL_ONLY, data: mockData, columns});
 
   return (
     <DataTableProvider table={table} density="comfortable" setDensity={() => {}} isMobile={false}>
@@ -220,11 +217,7 @@ describe('TableHeader - Overflow Behavior', () => {
           } as DataTableColumnDef<TestData>,
         ];
 
-        const table = useReactTable({
-          data: mockData,
-          columns,
-          getCoreRowModel: getCoreRowModel(),
-        });
+        const table = useTable({features: dataTableFeatures, ...CORE_ROW_MODEL_ONLY, data: mockData, columns});
 
         return (
           <DataTableProvider table={table} density="comfortable" setDensity={() => {}} isMobile={false}>
@@ -305,11 +298,7 @@ describe('TableHeader - Overflow Behavior', () => {
           } as DataTableColumnDef<TestData>,
         ];
 
-        const table = useReactTable({
-          data: mockData,
-          columns,
-          getCoreRowModel: getCoreRowModel(),
-        });
+        const table = useTable({features: dataTableFeatures, ...CORE_ROW_MODEL_ONLY, data: mockData, columns});
 
         return (
           <DataTableProvider table={table} density="comfortable" setDensity={() => {}} isMobile={false}>

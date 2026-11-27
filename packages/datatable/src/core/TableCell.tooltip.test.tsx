@@ -12,15 +12,17 @@
  * and an empty title is what tells MUI to render no tooltip at all.
  */
 import type {ColumnDef} from '@tanstack/react-table';
-import {getCoreRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {act, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {useMemo} from 'react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {DataTableProvider} from '../DataTableContext';
-import {render} from '../test/test-utils';
+import {render, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import type {DataTableColumnDef, TableDensity} from '../types';
+import type {DataTableFeatures} from './features';
+import {dataTableFeatures} from './features';
 import {TableCell} from './TableCell';
 
 interface Item {
@@ -44,7 +46,12 @@ function Harness({
     () => [{id: 'label', accessorKey: 'label', header: 'Label', cell: () => <span>cell</span>}],
     [],
   );
-  const table = useReactTable({data, columns: columns as ColumnDef<Item>[], getCoreRowModel: getCoreRowModel()});
+  const table = useTable({
+    features: dataTableFeatures,
+    ...CORE_ROW_MODEL_ONLY,
+    data,
+    columns: columns as ColumnDef<DataTableFeatures, Item>[],
+  });
   const row = table.getRowModel().rows[0];
   const cell = row?.getVisibleCells()[0];
 

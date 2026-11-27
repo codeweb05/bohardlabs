@@ -7,12 +7,13 @@ import {type TableExpansionProps} from '../expansion';
 import {PINNED_SEPARATOR, resolveStickyColumnIds, useStickyColumnOffsets} from '../hooks/useColumnPinning';
 import type {CellOverflowMode, HeaderCase, RowAction, RowData} from '../types';
 import {DENSITY_CONFIG} from '../types';
+import type {DataTableFeatures} from './features';
 import {TableBody} from './TableBody';
 import {TableFooter} from './TableFooter';
 import {TableHeader} from './TableHeader';
 
 interface TableContainerProps<TData extends RowData> extends TableExpansionProps<TData> {
-  readonly table: TanstackTable<TData>;
+  readonly table: TanstackTable<DataTableFeatures, TData>;
   readonly stickyHeader?: boolean;
   readonly maxHeight?: number | string;
   readonly enableColumnResizing?: boolean;
@@ -69,7 +70,7 @@ export function TableContainerComponent<TData extends RowData>({
   // Frozen columns, serialized in visual order. A string rather than an array so it
   // compares by value and the React Compiler re-renders the header and rows on a change.
   const tableRef = useRef<HTMLTableElement>(null);
-  const pinnedLeft = enableColumnPinning ? (columnPinning?.left ?? []) : [];
+  const pinnedLeft = enableColumnPinning ? (columnPinning?.start ?? []) : [];
   const pinnedColumns = resolveStickyColumnIds(table, pinnedLeft, columnVisibility).join(PINNED_SEPARATOR);
   useStickyColumnOffsets(tableRef, pinnedColumns);
 

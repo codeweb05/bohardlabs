@@ -6,12 +6,14 @@
  * The whole file is a regression test: it failed when it was written.
  */
 import type {ColumnDef} from '@tanstack/react-table';
-import {getCoreRowModel, getFilteredRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import userEvent from '@testing-library/user-event';
 import {describe, expect, it} from 'vitest';
 
+import type {DataTableFeatures} from '../core/features';
+import {dataTableFeatures} from '../core/features';
 import {DEFAULT_LABELS, DataTableLabelsProvider} from '../i18n';
-import {render, screen} from '../test/test-utils';
+import {render, screen, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import {ExportMenu} from './ExportMenu';
 
 interface Item {
@@ -21,15 +23,16 @@ interface Item {
 }
 
 const data: Item[] = [{id: 'row-1', name: 'Detergent'}];
-const columns: ColumnDef<Item>[] = [{id: 'name', accessorKey: 'name', header: 'Name'}];
+const columns: ColumnDef<DataTableFeatures, Item>[] = [{id: 'name', accessorKey: 'name', header: 'Name'}];
 
 function Harness() {
-  const table = useReactTable({
+  const table = useTable({
+    features: dataTableFeatures,
+    ...CORE_ROW_MODEL_ONLY,
+    manualFiltering: false,
     data,
     columns,
     getRowId: (row) => row.id,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
   });
   return <ExportMenu table={table} formats={['csv', 'xlsx', 'json']} />;
 }

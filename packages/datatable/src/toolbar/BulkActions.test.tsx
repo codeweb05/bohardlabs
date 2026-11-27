@@ -10,17 +10,19 @@
  */
 import {ThemeProvider, alpha, createTheme} from '@mui/material';
 import type {ColumnDef, RowSelectionState} from '@tanstack/react-table';
-import {getCoreRowModel, getFilteredRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {act, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {useState} from 'react';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {DataTableConfigProvider} from '../config/ConfigContext';
+import type {DataTableFeatures} from '../core/features';
+import {dataTableFeatures} from '../core/features';
 import {DEFAULT_LABELS} from '../i18n';
 import {DataTableLabelsProvider} from '../i18n';
 import type {DataTableLabels} from '../i18n';
-import {parentOf, render} from '../test/test-utils';
+import {parentOf, render, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import type {BulkAction, DataTableConfirmProps} from '../types';
 import {BulkActions} from './BulkActions';
 
@@ -36,7 +38,7 @@ const data: Item[] = [
   {id: 'row-3', name: 'Bleach'},
 ];
 
-const columns: ColumnDef<Item>[] = [{id: 'name', accessorKey: 'name'}];
+const columns: ColumnDef<DataTableFeatures, Item>[] = [{id: 'name', accessorKey: 'name'}];
 
 const onClick = vi.fn<(rows: Item[]) => Promise<void>>();
 
@@ -52,15 +54,16 @@ function renderBulkActions(
 ) {
   function Harness() {
     const [rowSelection, setRowSelection] = useState<RowSelectionState>(selected);
-    const table = useReactTable({
+    const table = useTable({
+      features: dataTableFeatures,
+      ...CORE_ROW_MODEL_ONLY,
+      manualFiltering: false,
       data,
       columns,
       state: {rowSelection},
       onRowSelectionChange: setRowSelection,
       enableRowSelection: true,
       getRowId: (row) => row.id,
-      getCoreRowModel: getCoreRowModel(),
-      getFilteredRowModel: getFilteredRowModel(),
     });
     return (
       <DataTableLabelsProvider labels={labels}>
@@ -269,14 +272,15 @@ describe('BulkActions, colours', () => {
     const dark = createTheme({palette: {mode: 'dark'}});
     function DarkHarness() {
       'use no memo';
-      const table = useReactTable({
+      const table = useTable({
+        features: dataTableFeatures,
+        ...CORE_ROW_MODEL_ONLY,
+        manualFiltering: false,
         data,
         columns,
         state: {rowSelection: {'row-1': true}},
         enableRowSelection: true,
         getRowId: (row) => row.id,
-        getCoreRowModel: getCoreRowModel(),
-        getFilteredRowModel: getFilteredRowModel(),
       });
       return (
         <ThemeProvider theme={dark}>
@@ -306,15 +310,16 @@ describe('BulkActions, a consumer dialog that confirms with nothing pending', ()
 
   function Harness() {
     const [rowSelection, setRowSelection] = useState<RowSelectionState>({'row-1': true});
-    const table = useReactTable({
+    const table = useTable({
+      features: dataTableFeatures,
+      ...CORE_ROW_MODEL_ONLY,
+      manualFiltering: false,
       data,
       columns,
       state: {rowSelection},
       onRowSelectionChange: setRowSelection,
       enableRowSelection: true,
       getRowId: (row) => row.id,
-      getCoreRowModel: getCoreRowModel(),
-      getFilteredRowModel: getFilteredRowModel(),
     });
     return (
       <DataTableConfigProvider slots={{confirmDialog: AlwaysMountedConfirm}}>

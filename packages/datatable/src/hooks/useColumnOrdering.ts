@@ -1,15 +1,16 @@
 import type {ColumnOrderState, Table} from '@tanstack/react-table';
 import {useCallback, useState} from 'react';
 
-import type {UseColumnOrderingReturn} from '../types';
+import type {DataTableFeatures} from '../core/features';
+import type {RowData, UseColumnOrderingReturn} from '../types';
 import {orderWithPinned, resolveColumnPinning} from './useColumnPinning';
 
 interface UseColumnOrderingOptions {
   readonly onOrderChange?: (newOrder: ColumnOrderState) => void;
 }
 
-export function useColumnOrdering<TData>(
-  table: Table<TData>,
+export function useColumnOrdering<TData extends RowData>(
+  table: Table<DataTableFeatures, TData>,
   options?: UseColumnOrderingOptions,
 ): UseColumnOrderingReturn {
   const [draggedColumn, setDraggedColumn] = useState<string | null>(null);
@@ -24,7 +25,7 @@ export function useColumnOrdering<TData>(
     (columnId: string, targetId: string) => {
       if (columnId === targetId) return;
 
-      const currentOrder = table.getState().columnOrder;
+      const currentOrder = table.atoms.columnOrder.get();
       const columns = currentOrder.length > 0 ? currentOrder : table.getAllLeafColumns().map((c) => c.id);
 
       const fromIndex = columns.indexOf(columnId);
@@ -37,13 +38,13 @@ export function useColumnOrdering<TData>(
 
       // Frozen columns have to stay at the front of the row, so a drag that would break
       // the pinned block snaps back into it. A no-op when nothing is pinned.
-      const pinning = table.getState().columnPinning;
-      const nextOrder = orderWithPinned(newOrder, pinning.left ?? []);
+      const pinning = table.atoms.columnPinning.get();
+      const nextOrder = orderWithPinned(newOrder, pinning.start);
 
       table.setColumnOrder(nextOrder);
 
       // Reordering two frozen columns against each other has to move the pinned array
-      // with them: the header paints `columnPinning.left` in its own order, so leaving it
+      // with them: the header paints `columnPinning.start` in its own order, so leaving it
       // on the old arrangement splits the header from the body it labels.
       const nextPinning = resolveColumnPinning(pinning, nextOrder);
       if (nextPinning !== pinning) {

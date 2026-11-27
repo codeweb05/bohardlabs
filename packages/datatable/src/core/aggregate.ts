@@ -7,6 +7,7 @@ import type {Table} from '@tanstack/react-table';
 import {isValidElement, type ReactNode} from 'react';
 
 import type {Aggregate, RowData} from '../types';
+import type {DataTableFeatures} from './features';
 
 function finiteNumbers(values: readonly unknown[]): number[] {
   return values.filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
@@ -75,7 +76,9 @@ export function columnAggregate(meta: unknown): Aggregate | undefined {
  * rows only, so a tree's child rows are not counted twice. `undefined` when no column asks
  * for one, which spares the filtered row model.
  */
-export function columnTotals<TData extends RowData>(table: Table<TData>): Record<string, number | null> | undefined {
+export function columnTotals<TData extends RowData>(
+  table: Table<DataTableFeatures, TData>,
+): Record<string, number | null> | undefined {
   const aggregated = table.getAllLeafColumns().flatMap((column) => {
     const fn = columnAggregate(column.columnDef.meta);
     return fn ? [{id: column.id, fn}] : [];

@@ -689,7 +689,7 @@ describe('DataTable Persistence, preferences only', () => {
         version: 2,
         sorting: [{id: 'name', desc: true}],
         columnOrder: ['createdAt', 'name', 'roleType', 'description'],
-        columnPinning: {left: ['roleType']},
+        columnPinning: {start: ['roleType'], end: []},
         columnVisibility: {description: false},
         columnSizing: {name: 240},
       }),

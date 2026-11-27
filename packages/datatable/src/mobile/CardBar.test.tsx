@@ -3,15 +3,17 @@
  * same `sorting` state the desktop headers write.
  */
 import type {ColumnDef} from '@tanstack/react-table';
-import {getCoreRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
+import type {DataTableFeatures} from '../core/features';
+import {dataTableFeatures} from '../core/features';
 import {DataTable} from '../DataTable';
 import {DataTableProvider} from '../DataTableContext';
 import {DEFAULT_LABELS as L} from '../i18n';
-import {render, screen} from '../test/test-utils';
+import {render, screen, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import type {DataTableColumnDef} from '../types';
 import {CardView} from './CardView';
 
@@ -253,12 +255,13 @@ describe('the card bar, with no selection or sorting in context', () => {
   it('treats both as empty', () => {
     function Harness() {
       'use no memo';
-      const table = useReactTable({
+      const table = useTable({
+        features: dataTableFeatures,
+        ...CORE_ROW_MODEL_ONLY,
         data: FRUITS,
-        columns: columns as ColumnDef<Fruit>[],
+        columns: columns as ColumnDef<DataTableFeatures, Fruit>[],
         getRowId: (row) => row.id,
         enableRowSelection: true,
-        getCoreRowModel: getCoreRowModel(),
       });
       return (
         <DataTableProvider table={table} density="comfortable" setDensity={() => {}} isMobile>

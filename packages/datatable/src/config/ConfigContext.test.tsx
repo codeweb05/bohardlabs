@@ -10,14 +10,16 @@
 import {LocalizationProvider} from '@mui/x-date-pickers';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 import type {Column, ColumnDef, RowSelectionState} from '@tanstack/react-table';
-import {getCoreRowModel, getFilteredRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {useState} from 'react';
 import {describe, expect, it, vi} from 'vitest';
 
+import type {DataTableFeatures} from '../core/features';
+import {dataTableFeatures} from '../core/features';
 import {DateFilter} from '../filters/DateFilter';
-import {render} from '../test/test-utils';
+import {render, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import {BulkActions} from '../toolbar/BulkActions';
 import type {BulkAction, DataTableConfirmProps} from '../types';
 import {ConfirmSlot, DataTableConfigProvider, useDateFormats} from './ConfigContext';
@@ -34,7 +36,7 @@ const data: Item[] = [
   {id: 'row-2', name: 'Softener', placedAt: '2026-08-29'},
 ];
 
-const columns: ColumnDef<Item>[] = [
+const columns: ColumnDef<DataTableFeatures, Item>[] = [
   {id: 'name', accessorKey: 'name'},
   {id: 'placedAt', accessorKey: 'placedAt'},
 ];
@@ -63,15 +65,16 @@ function AppConfirmDialog({open, onClose, onConfirm, title}: Readonly<DataTableC
 function renderBulkActions(action: BulkAction<Item>, slots?: {confirmDialog: typeof AppConfirmDialog}) {
   function Harness() {
     const [rowSelection, setRowSelection] = useState<RowSelectionState>({'row-1': true});
-    const table = useReactTable({
+    const table = useTable({
+      features: dataTableFeatures,
+      ...CORE_ROW_MODEL_ONLY,
+      manualFiltering: false,
       data,
       columns,
       state: {rowSelection},
       onRowSelectionChange: setRowSelection,
       enableRowSelection: true,
       getRowId: (row) => row.id,
-      getCoreRowModel: getCoreRowModel(),
-      getFilteredRowModel: getFilteredRowModel(),
     });
 
     return (
@@ -145,10 +148,10 @@ describe('dateFormats', () => {
       id: 'placedAt',
       getFilterValue: () => value,
       setFilterValue: vi.fn(),
-    } as unknown as Column<Item>;
+    } as unknown as Column<DataTableFeatures, Item>;
   }
 
-  function renderDateFilter(column: Column<Item>, dateFormats?: {display?: string; value?: string}) {
+  function renderDateFilter(column: Column<DataTableFeatures, Item>, dateFormats?: {display?: string; value?: string}) {
     return render(
       <LocalizationProvider dateAdapter={AdapterDayjs}>
         <DataTableConfigProvider dateFormats={dateFormats}>

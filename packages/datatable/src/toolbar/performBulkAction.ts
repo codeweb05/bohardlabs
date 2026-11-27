@@ -1,5 +1,6 @@
 import type {RowSelectionState, Table} from '@tanstack/react-table';
 
+import type {DataTableFeatures} from '../core/features';
 import type {BulkAction, BulkActionResult, RowData} from '../types';
 
 export interface BulkActionOutcome {
@@ -22,12 +23,12 @@ function isBulkActionResult(value: unknown): value is BulkActionResult {
  * table's state, from its second argument.
  */
 export async function performBulkAction<TData extends RowData>(
-  table: Table<TData>,
+  table: Table<DataTableFeatures, TData>,
   action: BulkAction<TData>,
   rows: TData[],
   allMatching = false,
 ): Promise<BulkActionOutcome | null> {
-  const {pagination, sorting, columnFilters, globalFilter} = table.getState();
+  const {pagination, sorting, columnFilters, globalFilter} = table.store.state;
   const result = await action.onClick(rows, {
     allMatching,
     state: {pagination, sorting, columnFilters, globalFilter},
@@ -39,7 +40,7 @@ export async function performBulkAction<TData extends RowData>(
   const failed = new Set(result.failed);
   // Read at the end of the run: the selection is the table's, and `table` is one stable object.
   const selection = Object.fromEntries(
-    Object.entries(table.getState().rowSelection).filter(([id, selected]) => selected && failed.has(id)),
+    Object.entries(table.atoms.rowSelection.get()).filter(([id, selected]) => selected && failed.has(id)),
   );
   table.setRowSelection(selection);
   return {result, selection};

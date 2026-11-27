@@ -7,7 +7,7 @@ import type {
   PaginationState,
   RowSelectionState,
   SortingState,
-  VisibilityState,
+  ColumnVisibilityState,
 } from '@tanstack/react-table';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
@@ -22,9 +22,9 @@ import {useTableStatePersistence} from './useTableStatePersistence';
  */
 function syncPersistedColumnLayout(
   persistedState: PersistedTableState,
-  columnVisibility: VisibilityState,
+  columnVisibility: ColumnVisibilityState,
   onColumnOrderChange?: (order: ColumnOrderState) => void,
-  onColumnVisibilityChange?: (visibility: VisibilityState) => void,
+  onColumnVisibilityChange?: (visibility: ColumnVisibilityState) => void,
 ): void {
   if (persistedState.columnOrder && onColumnOrderChange && persistedState.columnOrder.length > 0) {
     onColumnOrderChange(persistedState.columnOrder);
@@ -57,11 +57,11 @@ export interface UseDataTableStateOptions {
   readonly initialColumnOrder: ColumnOrderState;
   readonly initialColumnPinning: ColumnPinningState;
   /** Default visibility: `initialColumnVisibility` over the columns declared `hidden`. */
-  readonly initialColumnVisibility: VisibilityState;
+  readonly initialColumnVisibility: ColumnVisibilityState;
   /** The ids of the columns the table has. Stored layout for any other id is dropped on load. */
   readonly columnIds: readonly string[];
   readonly onColumnOrderChange?: (order: ColumnOrderState) => void;
-  readonly onColumnVisibilityChange?: (visibility: VisibilityState) => void;
+  readonly onColumnVisibilityChange?: (visibility: ColumnVisibilityState) => void;
 
   // Selection
   readonly initialRowSelection: RowSelectionState;
@@ -153,7 +153,7 @@ export function useDataTableState(options: UseDataTableStateOptions) {
   );
   const [columnSizing, setColumnSizing] = useState<ColumnSizingState>(persistedState?.columnSizing ?? {});
   // Stored visibility holds only the user's choices, so it lands on top of the defaults.
-  const [columnVisibility, setColumnVisibilityInternal] = useState<VisibilityState>(() => ({
+  const [columnVisibility, setColumnVisibilityInternal] = useState<ColumnVisibilityState>(() => ({
     ...initialColumnVisibility,
     ...persistedState?.columnVisibility,
   }));
@@ -275,7 +275,7 @@ export function useDataTableState(options: UseDataTableStateOptions) {
   );
 
   const handleColumnVisibilityChange = useCallback(
-    (updater: VisibilityState | ((prev: VisibilityState) => VisibilityState)) => {
+    (updater: ColumnVisibilityState | ((prev: ColumnVisibilityState) => ColumnVisibilityState)) => {
       const next = typeof updater === 'function' ? updater(columnVisibilityRef.current) : updater;
       columnVisibilityRef.current = next;
       setColumnVisibilityInternal(next);

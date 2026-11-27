@@ -1,6 +1,7 @@
-import type {Table, VisibilityState} from '@tanstack/react-table';
+import type {Table, ColumnVisibilityState} from '@tanstack/react-table';
 import {useCallback, useMemo} from 'react';
 
+import type {DataTableFeatures} from '../core/features';
 import type {DataTableColumnDef, RowData} from '../types';
 
 /**
@@ -56,9 +57,9 @@ const SYSTEM_COLUMN_IDS = ['select', 'actions', 'expand'] as const;
  * @param onColumnVisibilityChange - Callback to update visibility state
  */
 export function useColumnVisibility<TData extends RowData>(
-  table: Table<TData>,
-  columnVisibility: VisibilityState,
-  onColumnVisibilityChange: (visibility: VisibilityState) => void,
+  table: Table<DataTableFeatures, TData>,
+  columnVisibility: ColumnVisibilityState,
+  onColumnVisibilityChange: (visibility: ColumnVisibilityState) => void,
 ): UseColumnVisibilityReturn {
   // `useReactTable` returns the same table object on every render, so the compiler would
   // cache `getAllLeafColumns()` against it and freeze this menu at the columns present on
@@ -175,7 +176,7 @@ export function useColumnVisibility<TData extends RowData>(
     // rebuilding the state from it alone drops every system-column entry and forces a
     // deliberately hidden `select` or `actions` column back on, with no menu row to
     // hide it again.
-    const visibility: VisibilityState = {...columnVisibility};
+    const visibility: ColumnVisibilityState = {...columnVisibility};
     for (const col of columns) {
       visibility[col.id] = true;
     }

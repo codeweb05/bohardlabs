@@ -5,7 +5,7 @@ import type {ColumnLayout} from './preferences';
 
 const DEFAULTS: ColumnLayout = {
   columnOrder: [],
-  columnPinning: {left: [], right: []},
+  columnPinning: {start: [], end: []},
   columnVisibility: {notes: false},
 };
 
@@ -27,7 +27,7 @@ describe('toColumnPreferences', () => {
   });
 
   it('leaves out an order and a pinning equal to the defaults', () => {
-    const preferences = toColumnPreferences({...DEFAULTS, columnPinning: {}}, DEFAULTS);
+    const preferences = toColumnPreferences({...DEFAULTS, columnPinning: {start: [], end: []}}, DEFAULTS);
 
     // An own `undefined`, so a write merged over the stored entry clears it.
     expect(preferences).toHaveProperty('columnOrder', undefined);
@@ -36,24 +36,24 @@ describe('toColumnPreferences', () => {
 
   it('keeps an order and a pinning the user changed', () => {
     const preferences = toColumnPreferences(
-      {...DEFAULTS, columnOrder: ['total', 'status'], columnPinning: {left: ['total']}},
+      {...DEFAULTS, columnOrder: ['total', 'status'], columnPinning: {start: ['total'], end: []}},
       DEFAULTS,
     );
 
     expect(preferences.columnOrder).toEqual(['total', 'status']);
-    expect(preferences.columnPinning).toEqual({left: ['total']});
+    expect(preferences.columnPinning).toEqual({start: ['total'], end: []});
   });
 
   it('keeps a right pinning that differs from defaults with no right side', () => {
     const preferences = toColumnPreferences(
-      {...DEFAULTS, columnPinning: {right: ['total']}},
+      {...DEFAULTS, columnPinning: {start: [], end: ['total']}},
       {
         ...DEFAULTS,
-        columnPinning: {left: ['total']},
+        columnPinning: {start: ['total'], end: []},
       },
     );
 
-    expect(preferences.columnPinning).toEqual({right: ['total']});
+    expect(preferences.columnPinning).toEqual({start: [], end: ['total']});
   });
 });
 
@@ -65,7 +65,7 @@ describe('dropStaleColumns', () => {
       {
         pageSize: 50,
         columnOrder: ['gone', 'total', 'status'],
-        columnPinning: {left: ['gone', 'status'], right: ['total', 'gone']},
+        columnPinning: {start: ['gone', 'status'], end: ['total', 'gone']},
         columnSizing: {gone: 200, total: 120},
         columnVisibility: {gone: false, status: false},
       },
@@ -75,14 +75,10 @@ describe('dropStaleColumns', () => {
     expect(state).toEqual({
       pageSize: 50,
       columnOrder: ['total', 'status'],
-      columnPinning: {left: ['status'], right: ['total']},
+      columnPinning: {start: ['status'], end: ['total']},
       columnSizing: {total: 120},
       columnVisibility: {status: false},
     });
-  });
-
-  it('keeps a pinning side that was never stored missing', () => {
-    expect(dropStaleColumns({columnPinning: {left: ['gone']}}, IDS).columnPinning).toEqual({left: []});
   });
 
   it('passes an entry with no column layout through', () => {

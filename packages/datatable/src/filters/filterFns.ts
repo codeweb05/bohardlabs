@@ -2,6 +2,7 @@ import type {FilterFn, Row} from '@tanstack/react-table';
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat.js';
 
+import type {DataTableFeatures} from '../core/features';
 import type {ColumnFilterConfig, RowData} from '../types';
 
 dayjs.extend(customParseFormat);
@@ -12,7 +13,11 @@ dayjs.extend(customParseFormat);
  * which choosing "Open" also keeps every row that is "Reopened". Case is still ignored,
  * as it was.
  */
-function matchesOption<TData extends RowData>(row: Row<TData>, columnId: string, filterValue: unknown): boolean {
+function matchesOption<TData extends RowData>(
+  row: Row<DataTableFeatures, TData>,
+  columnId: string,
+  filterValue: unknown,
+): boolean {
   const cell = String(row.getValue(columnId) ?? '').toLowerCase();
   const wanted = Array.isArray(filterValue) ? filterValue : [filterValue];
   return wanted.some((value) => String(value).toLowerCase() === cell);
@@ -26,7 +31,7 @@ function matchesOption<TData extends RowData>(row: Row<TData>, columnId: string,
  * Compared by calendar day, both ends included. A row with no readable date is not in any
  * range.
  */
-function withinDates<TData extends RowData>(valueFormat: string): FilterFn<TData> {
+function withinDates<TData extends RowData>(valueFormat: string): FilterFn<DataTableFeatures, TData> {
   return (row, columnId, filterValue: unknown) => {
     const raw: unknown = row.getValue(columnId);
     if (raw == null || raw === '') return false;
@@ -48,7 +53,7 @@ function withinDates<TData extends RowData>(valueFormat: string): FilterFn<TData
 export function defaultFilterFn<TData extends RowData>(
   type: ColumnFilterConfig['type'] | undefined,
   valueFormat: string,
-): FilterFn<TData> | undefined {
+): FilterFn<DataTableFeatures, TData> | undefined {
   if (type === 'select') return matchesOption;
   if (type === 'date') return withinDates<TData>(valueFormat);
   return undefined;

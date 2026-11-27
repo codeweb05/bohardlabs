@@ -10,11 +10,13 @@
  * regression test.
  */
 import type {ColumnDef} from '@tanstack/react-table';
-import {getCoreRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {act, renderHook, waitFor} from '@testing-library/react';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
-import {createTestWrapper} from '../test/test-utils';
+import type {DataTableFeatures} from '../core/features';
+import {dataTableFeatures} from '../core/features';
+import {createTestWrapper, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import {useInlineEdit} from './useInlineEdit';
 
 interface Item {
@@ -29,7 +31,7 @@ const data: Item[] = [
   {id: 'item-2', name: 'Softener', quantity: 5},
 ];
 
-const columns: ColumnDef<Item>[] = [
+const columns: ColumnDef<DataTableFeatures, Item>[] = [
   {id: 'name', accessorKey: 'name'},
   {id: 'quantity', accessorKey: 'quantity'},
 ];
@@ -43,7 +45,7 @@ function renderInlineEdit() {
   const {wrapper} = createTestWrapper();
   return renderHook(
     () => {
-      const table = useReactTable({data, columns, getCoreRowModel: getCoreRowModel()});
+      const table = useTable({features: dataTableFeatures, ...CORE_ROW_MODEL_ONLY, data, columns});
       return {edit: useInlineEdit<Item>({onSave, onSuccess, onError}), rows: table.getRowModel().rows};
     },
     {wrapper},

@@ -27,10 +27,11 @@ import type {
   RowSelectionState,
   SortingState,
   Table,
-  VisibilityState,
+  ColumnVisibilityState,
 } from '@tanstack/react-table';
 import type {ComponentType, ReactNode} from 'react';
 
+import type {DataTableFeatures} from './core/features';
 import type {DataTableLabels} from './i18n';
 
 // ============================================================================
@@ -140,7 +141,7 @@ export interface FilterOption {
 }
 
 /** Column filter configuration */
-export interface ColumnFilterConfig {
+export interface ColumnFilterConfig<TData extends RowData = RowData> {
   readonly type: FilterType;
   readonly operators?: readonly FilterOperator[];
   /**
@@ -166,12 +167,12 @@ export interface ColumnFilterConfig {
    * and the box shows `max` once it is left.
    */
   readonly max?: number;
-  readonly renderFilter?: (props: CustomFilterProps) => ReactNode;
+  readonly renderFilter?: (props: CustomFilterProps<TData>) => ReactNode;
 }
 
 /** Custom filter props for custom renderers */
-export interface CustomFilterProps<TData = unknown> {
-  readonly column: Column<TData>;
+export interface CustomFilterProps<TData extends RowData = RowData> {
+  readonly column: Column<DataTableFeatures, TData>;
   readonly value: unknown;
   readonly onChange: (value: unknown) => void;
 }
@@ -184,7 +185,7 @@ export interface CustomFilterProps<TData = unknown> {
 export type EditFieldType = 'text' | 'number' | 'select' | 'date' | 'boolean' | 'custom';
 
 /** Edit configuration for a column */
-export interface ColumnEditConfig<TData = unknown> {
+export interface ColumnEditConfig<TData extends RowData = RowData> {
   readonly type: EditFieldType;
   readonly options?: readonly FilterOption[];
   readonly validate?: (value: unknown, row: TData) => string | undefined;
@@ -193,9 +194,9 @@ export interface ColumnEditConfig<TData = unknown> {
 }
 
 /** Edit cell props for custom edit renderers */
-export interface EditCellProps<TData> {
-  readonly row: Row<TData>;
-  readonly column: Column<TData>;
+export interface EditCellProps<TData extends RowData> {
+  readonly row: Row<DataTableFeatures, TData>;
+  readonly column: Column<DataTableFeatures, TData>;
   readonly value: unknown;
   readonly onChange: (value: unknown) => void;
   readonly onSave: () => void;
@@ -238,7 +239,7 @@ export interface EditCellProps<TData> {
  * ```
  */
 export interface DataTableColumnDef<TData extends RowData, TValue = unknown> extends Omit<
-  ColumnDef<TData, TValue>,
+  ColumnDef<DataTableFeatures, TData, TValue>,
   'id' | 'header'
 > {
   /**
@@ -270,7 +271,7 @@ export interface DataTableColumnDef<TData extends RowData, TValue = unknown> ext
    * becomes "Payout status"). Give a render-function header a `meta: {label}` to control
    * what the file says.
    */
-  readonly header: string | ((props: HeaderContext<TData, TValue>) => ReactNode);
+  readonly header: string | ((props: HeaderContext<DataTableFeatures, TData, TValue>) => ReactNode);
 
   // Display options
   /**
@@ -317,7 +318,7 @@ export interface DataTableColumnDef<TData extends RowData, TValue = unknown> ext
    * In server-side mode the value is passed through to `onServerStateChange` and the server
    * decides what it means; nothing is filtered locally.
    */
-  readonly filterConfig?: ColumnFilterConfig;
+  readonly filterConfig?: ColumnFilterConfig<TData>;
 
   // Sizing
   /** Enable column resizing */
@@ -369,11 +370,11 @@ export interface DataTableColumnDef<TData extends RowData, TValue = unknown> ext
    * mounts the cell once for every row, hidden, so a cell that fetches on mount will fetch
    * for every row.
    */
-  readonly cell?: (props: CellContext<TData, TValue>) => ReactNode;
+  readonly cell?: (props: CellContext<DataTableFeatures, TData, TValue>) => ReactNode;
 
   // Footer
   /** Footer content */
-  readonly footer?: string | ((props: HeaderContext<TData, TValue>) => ReactNode);
+  readonly footer?: string | ((props: HeaderContext<DataTableFeatures, TData, TValue>) => ReactNode);
 }
 
 // ============================================================================
@@ -602,9 +603,9 @@ export interface ServerSideTransformers<TData> {
 // ============================================================================
 
 /** Cell event handlers */
-export interface CellEventHandlers<TData> {
-  readonly onCellClick?: (row: TData, columnId: string, cell: Cell<TData, unknown>) => void;
-  readonly onCellDoubleClick?: (row: TData, columnId: string, cell: Cell<TData, unknown>) => void;
+export interface CellEventHandlers<TData extends RowData> {
+  readonly onCellClick?: (row: TData, columnId: string, cell: Cell<DataTableFeatures, TData, unknown>) => void;
+  readonly onCellDoubleClick?: (row: TData, columnId: string, cell: Cell<DataTableFeatures, TData, unknown>) => void;
 }
 
 /** Row event handlers */
@@ -614,7 +615,7 @@ export interface RowEventHandlers<TData> {
 }
 
 /** Table event handlers */
-export interface TableEventHandlers<TData> extends CellEventHandlers<TData>, RowEventHandlers<TData> {
+export interface TableEventHandlers<TData extends RowData> extends CellEventHandlers<TData>, RowEventHandlers<TData> {
   readonly onSelectionChange?: (selectedRows: TData[]) => void;
   readonly onEditStart?: (row: TData) => void;
   readonly onEditEnd?: (row: TData, saved: boolean) => void;
@@ -655,7 +656,7 @@ export interface PersistedTableState {
   readonly columnOrder?: ColumnOrderState;
   readonly columnPinning?: ColumnPinningState;
   readonly columnSizing?: Record<string, number>;
-  readonly columnVisibility?: VisibilityState;
+  readonly columnVisibility?: ColumnVisibilityState;
   readonly density?: TableDensity;
   readonly pageSize?: number;
   readonly pageIndex?: number;
@@ -900,14 +901,14 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
   readonly enableColumnVisibility?: boolean;
   /** Column order for the first render, overridden by a persisted order. */
   readonly initialColumnOrder?: ColumnOrderState;
-  /** Pinned columns for the first render, e.g. `{left: ['reference'], right: []}`. */
+  /** Pinned columns for the first render, e.g. `{start: ['reference'], end: []}`. */
   readonly initialColumnPinning?: ColumnPinningState;
   /** Hidden columns for the first render: `{internalId: false}`. */
-  readonly initialColumnVisibility?: VisibilityState;
+  readonly initialColumnVisibility?: ColumnVisibilityState;
   /** Notification only. The table already persists the order; nothing needs feeding back. */
   readonly onColumnOrderChange?: (order: ColumnOrderState) => void;
   /** Notification only. The table already persists visibility; nothing needs feeding back. */
-  readonly onColumnVisibilityChange?: (visibility: VisibilityState) => void;
+  readonly onColumnVisibilityChange?: (visibility: ColumnVisibilityState) => void;
 
   // Row selection
   /**
@@ -916,7 +917,7 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    *
    * @example `enableRowSelection={(row) => row.original.status !== 'cancelled'}`
    */
-  readonly enableRowSelection?: boolean | ((row: Row<TData>) => boolean);
+  readonly enableRowSelection?: boolean | ((row: Row<DataTableFeatures, TData>) => boolean);
   /** Allow more than one row selected. Default `true`; `false` gives radio-like behaviour. */
   readonly enableMultiRowSelection?: boolean;
   /**
@@ -993,7 +994,7 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    * It renders only while expanded, which makes it a reasonable place to mount a small
    * detail query rather than over-fetching every row up front.
    */
-  readonly renderExpandedRow?: (row: Row<TData>) => ReactNode;
+  readonly renderExpandedRow?: (row: Row<DataTableFeatures, TData>) => ReactNode;
   /** Keep other rows expanded when one opens. Default `true`; `false` makes it accordion-like. */
   readonly allowMultipleExpanded?: boolean;
   /**
@@ -1308,7 +1309,7 @@ export interface TableEditingContextValue<TData extends RowData> {
   readonly editingRowId: string | null;
   readonly editingData: Partial<TData>;
   readonly isEditing: (rowId: string) => boolean;
-  readonly startEdit: (row: Row<TData>) => void;
+  readonly startEdit: (row: Row<DataTableFeatures, TData>) => void;
   readonly cancelEdit: () => void;
   readonly saveEdit: () => Promise<void>;
   readonly updateEditField: (field: keyof TData, value: unknown) => void;
@@ -1317,7 +1318,7 @@ export interface TableEditingContextValue<TData extends RowData> {
 }
 
 export interface DataTableContextValue<TData extends RowData> extends TableEditingContextValue<TData> {
-  readonly table: Table<TData>;
+  readonly table: Table<DataTableFeatures, TData>;
   readonly density: TableDensity;
   readonly setDensity: (density: TableDensity) => void;
   readonly isMobile: boolean;
@@ -1330,7 +1331,7 @@ export interface DataTableContextValue<TData extends RowData> extends TableEditi
   /** Current expanded state - used to trigger re-renders when row expansion changes */
   readonly expanded?: Record<string, boolean> | boolean;
   /** Current column visibility state - used to trigger re-renders when visibility changes */
-  readonly columnVisibility?: VisibilityState;
+  readonly columnVisibility?: ColumnVisibilityState;
   /** Counter that increments when data changes - used to trigger row recomputation */
   readonly dataVersion?: number;
 }
@@ -1360,7 +1361,10 @@ export interface UseServerSidePaginationOptions<TData> {
    * is `equals`, a range is `between`, any other list is `in`. That cannot tell a dropdown's
    * value from typed text, so a `select` filter goes out as `contains`.
    */
-  readonly columns?: readonly {readonly id: string; readonly filterConfig?: ColumnFilterConfig}[];
+  readonly columns?: readonly {
+    readonly id: string;
+    readonly filterConfig?: Pick<ColumnFilterConfig, 'type' | 'operator'>;
+  }[];
   readonly transformers?: ServerSideTransformers<TData>;
   readonly enabled?: boolean;
   readonly staleTime?: number;
@@ -1413,13 +1417,13 @@ export interface UseInlineEditOptions<TData> {
 }
 
 /** useInlineEdit return type */
-export interface UseInlineEditReturn<TData> {
+export interface UseInlineEditReturn<TData extends RowData> {
   readonly editingRowId: string | null;
   readonly editingData: Partial<TData>;
   readonly isEditing: (rowId: string) => boolean;
   readonly isSaving: boolean;
   readonly error: string | null;
-  readonly startEdit: (row: Row<TData>) => void;
+  readonly startEdit: (row: Row<DataTableFeatures, TData>) => void;
   readonly cancelEdit: () => void;
   readonly updateField: (field: keyof TData, value: unknown) => void;
   readonly saveEdit: () => Promise<void>;
@@ -1444,17 +1448,17 @@ export interface UseColumnOrderingReturn {
 // ============================================================================
 
 /** Props for filter components */
-export interface FilterComponentProps<TData = unknown> {
-  readonly column: Column<TData>;
-  readonly table: Table<TData>;
+export interface FilterComponentProps<TData extends RowData = RowData> {
+  readonly column: Column<DataTableFeatures, TData>;
+  readonly table: Table<DataTableFeatures, TData>;
 }
 
 /** Props for cell components */
 export interface CellComponentProps<TData extends RowData, TValue = unknown> {
-  readonly cell: Cell<TData, TValue>;
-  readonly row: Row<TData>;
-  readonly column: Column<TData, TValue>;
-  readonly table: Table<TData>;
+  readonly cell: Cell<DataTableFeatures, TData, TValue>;
+  readonly row: Row<DataTableFeatures, TData>;
+  readonly column: Column<DataTableFeatures, TData, TValue>;
+  readonly table: Table<DataTableFeatures, TData>;
   readonly isEditing?: boolean;
 }
 

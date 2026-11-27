@@ -9,11 +9,14 @@
  * The two blocks at the bottom guard bugs that have since been fixed; they are kept
  * as regression tests.
  */
-import type {ColumnDef, VisibilityState} from '@tanstack/react-table';
-import {getCoreRowModel, useReactTable} from '@tanstack/react-table';
+import type {ColumnDef, ColumnVisibilityState} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {act, renderHook} from '@testing-library/react';
 import {describe, expect, it, vi} from 'vitest';
 
+import type {DataTableFeatures} from '../core/features';
+import {dataTableFeatures} from '../core/features';
+import {CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import {useColumnVisibility} from './useColumnVisibility';
 
 interface Item {
@@ -30,7 +33,7 @@ const data: Item[] = [{id: 'item-1', name: 'Detergent', quantity: 2, status: 'AC
  * `select` and `actions` are system columns the hook must keep out of the menu.
  * `status` carries a non-string header so the id-fallback label is exercised.
  */
-const defaultColumns: ColumnDef<Item>[] = [
+const defaultColumns: ColumnDef<DataTableFeatures, Item>[] = [
   {id: 'select', header: 'Select'},
   {id: 'name', accessorKey: 'name', header: 'Name'},
   {id: 'quantity', accessorKey: 'quantity', header: 'Quantity'},
@@ -39,15 +42,15 @@ const defaultColumns: ColumnDef<Item>[] = [
 ];
 
 interface HookProps {
-  readonly visibility: VisibilityState;
-  readonly columns: ColumnDef<Item>[];
+  readonly visibility: ColumnVisibilityState;
+  readonly columns: ColumnDef<DataTableFeatures, Item>[];
 }
 
 function renderColumnVisibility(initial: Partial<HookProps> = {}) {
-  const onChange = vi.fn<(visibility: VisibilityState) => void>();
+  const onChange = vi.fn<(visibility: ColumnVisibilityState) => void>();
   const view = renderHook(
     ({visibility, columns}: HookProps) => {
-      const table = useReactTable({data, columns, getCoreRowModel: getCoreRowModel()});
+      const table = useTable({features: dataTableFeatures, ...CORE_ROW_MODEL_ONLY, data, columns});
       return useColumnVisibility<Item>(table, visibility, onChange);
     },
     {initialProps: {visibility: initial.visibility ?? {}, columns: initial.columns ?? defaultColumns}},
@@ -79,7 +82,7 @@ describe('useColumnVisibility — the column list', () => {
   });
 
   it('treats a column as visible unless it is explicitly false', () => {
-    // TanStack's VisibilityState is sparse: absent means visible. Reading `!== false`
+    // TanStack's ColumnVisibilityState is sparse: absent means visible. Reading `!== false`
     // rather than `=== true` is what keeps a fresh table from rendering no columns.
     const {result} = renderColumnVisibility({visibility: {quantity: false}});
 
@@ -98,7 +101,7 @@ describe('useColumnVisibility — the column list', () => {
 
 describe('useColumnVisibility — toggling', () => {
   it('hides a visible column while preserving the rest of the state', () => {
-    // The callback replaces the whole VisibilityState, so anything it forgets to
+    // The callback replaces the whole ColumnVisibilityState, so anything it forgets to
     // spread silently un-hides a column the user had already turned off.
     const {result, onChange} = renderColumnVisibility({visibility: {quantity: false}});
 

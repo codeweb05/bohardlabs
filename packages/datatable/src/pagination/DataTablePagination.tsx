@@ -17,13 +17,14 @@ import {
 import type {Table} from '@tanstack/react-table';
 import {useEffect} from 'react';
 
+import type {DataTableFeatures} from '../core/features';
 import {useTableCore, useTableUI} from '../DataTableContext.hooks';
 import {useLabels} from '../i18n';
 import type {RowData} from '../types';
 import {DEFAULT_PAGE_SIZE_OPTIONS} from '../types';
 
 interface DataTablePaginationProps<TData extends RowData> {
-  readonly table: Table<TData>;
+  readonly table: Table<DataTableFeatures, TData>;
   readonly totalRows?: number;
   readonly pageSizeOptions?: readonly number[];
   readonly showRowsPerPage?: boolean;
@@ -53,7 +54,7 @@ export function DataTablePagination<TData extends RowData>({
   useTableCore<TData>();
 
   // Use pagination from context if available, otherwise fall back to table state
-  const {pageIndex, pageSize} = pagination ?? table.getState().pagination;
+  const {pageIndex, pageSize} = pagination ?? table.atoms.pagination.get();
   const pageCount = table.getPageCount();
 
   // For manual pagination/filtering (server-side), use totalRows from parent
@@ -92,7 +93,7 @@ export function DataTablePagination<TData extends RowData>({
     // Deselect rows that fall out of the visible page after a size change (typically
     // when shrinking). Rows that remain visible keep their selection, and selections on
     // rows that were already off-screen on other pages are preserved.
-    const allRows = table.getPrePaginationRowModel().rows;
+    const allRows = table.getPrePaginatedRowModel().rows;
     const oldStart = pageIndex * pageSize;
     const oldVisibleIds = allRows.slice(oldStart, oldStart + pageSize).map((row) => row.id);
 

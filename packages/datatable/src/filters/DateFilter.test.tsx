@@ -7,7 +7,9 @@ import userEvent from '@testing-library/user-event';
 import type {ReactNode} from 'react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
+import type {DataTableFeatures} from '../core/features';
 import {DEFAULT_LABELS as L} from '../i18n';
+import type {RowData} from '../types';
 import {DateFilter} from './DateFilter';
 
 // ---------------------------------------------------------------------------
@@ -38,7 +40,7 @@ function createMockColumn(filterValue?: unknown) {
       currentFilterValue = val;
     }),
     id: 'testDate',
-  } as unknown as Column<unknown>;
+  } as unknown as Column<DataTableFeatures, RowData>;
 }
 
 // ---------------------------------------------------------------------------

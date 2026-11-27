@@ -11,15 +11,18 @@
  * produced from there.
  */
 import type {ColumnDef} from '@tanstack/react-table';
-import {getCoreRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {within} from '@testing-library/react';
-import {describe, expect, it} from 'vitest';
+import userEvent from '@testing-library/user-event';
+import {describe, expect, it, vi} from 'vitest';
 
 import {DataTable} from '../DataTable';
 import {DataTableProvider} from '../DataTableContext';
 import type {TestRole} from '../test/test-utils';
-import {generateTestRoles, render, screen} from '../test/test-utils';
+import {generateTestRoles, render, screen, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import type {DataTableColumnDef, RowData} from '../types';
+import type {DataTableFeatures} from './features';
+import {dataTableFeatures} from './features';
 import {TableHeader} from './TableHeader';
 
 interface Item extends RowData {
@@ -30,18 +33,18 @@ interface Item extends RowData {
 
 const data: Item[] = [{id: 1, name: 'Detergent', email: 'ada@example.com'}];
 
-const nameColumn: ColumnDef<Item> = {id: 'name', accessorKey: 'name', header: 'Name'};
-const emailColumn: ColumnDef<Item> = {id: 'email', accessorKey: 'email', header: 'Email'};
+const nameColumn: ColumnDef<DataTableFeatures, Item> = {id: 'name', accessorKey: 'name', header: 'Name'};
+const emailColumn: ColumnDef<DataTableFeatures, Item> = {id: 'email', accessorKey: 'email', header: 'Email'};
 
 interface HarnessProps {
-  readonly columns: ColumnDef<Item>[];
+  readonly columns: ColumnDef<DataTableFeatures, Item>[];
   readonly stickyHeader?: boolean;
   readonly columnVisibility?: Record<string, boolean>;
 }
 
 function Harness({columns, stickyHeader, columnVisibility}: Readonly<HarnessProps>) {
   'use no memo';
-  const table = useReactTable({data, columns, getCoreRowModel: getCoreRowModel()});
+  const table = useTable({features: dataTableFeatures, ...CORE_ROW_MODEL_ONLY, data, columns});
 
   return (
     <DataTableProvider table={table} density="comfortable" setDensity={() => {}} columnVisibility={columnVisibility}>
@@ -61,7 +64,7 @@ function chromeHeaders(): {selectHeader: HTMLElement; expandHeader: HTMLElement}
 }
 
 describe('TableHeader, sticky header over the chrome columns', () => {
-  const chrome = (id: string): ColumnDef<Item> => ({id, header: () => null, cell: () => null});
+  const chrome = (id: string): ColumnDef<DataTableFeatures, Item> => ({id, header: () => null, cell: () => null});
 
   it('keeps the select, expand and actions headers above the rows scrolling under them', () => {
     render(<Harness columns={[chrome('select'), chrome('expand'), nameColumn, chrome('actions')]} stickyHeader />);
@@ -100,7 +103,10 @@ describe('TableHeader, grouped columns', () => {
   it('leaves the placeholder above an ungrouped column empty', () => {
     // TanStack pads the group row with a placeholder for every column that has no group.
     // Rendering the column's own header there would print "Name" twice.
-    const columns: ColumnDef<Item>[] = [nameColumn, {id: 'contact', header: 'Contact', columns: [emailColumn]}];
+    const columns: ColumnDef<DataTableFeatures, Item>[] = [
+      nameColumn,
+      {id: 'contact', header: 'Contact', columns: [emailColumn]},
+    ];
     render(<Harness columns={columns} />);
 
     const [groupRow, leafRow] = screen.getAllByRole('row');
@@ -157,5 +163,49 @@ describe('TableHeader, sort labels', () => {
 
     expect(screen.getByRole('checkbox', {name: 'Zeile role-1 auswählen'})).toBeInTheDocument();
     expect(screen.queryByRole('checkbox', {name: /Select row/})).not.toBeInTheDocument();
+  });
+});
+
+describe('TableHeader, the select-all checkbox', () => {
+  const roleColumns: DataTableColumnDef<TestRole>[] = [{id: 'name', accessorKey: 'name', header: 'Name'}];
+
+  it('toggles the current page only when the table paginates on the client', async () => {
+    const user = userEvent.setup();
+    const onRowSelectionChange = vi.fn<(selection: Record<string, boolean>) => void>();
+    const {unmount} = render(
+      <DataTable
+        columns={roleColumns}
+        data={generateTestRoles(15)}
+        pageSize={10}
+        enableRowSelection
+        onRowSelectionChange={onRowSelectionChange}
+      />,
+    );
+
+    await user.click(screen.getByRole('checkbox', {name: 'Select all rows'}));
+
+    // Two pages on the client: the header selects the ten on screen and reads as checked.
+    expect(Object.keys(onRowSelectionChange.mock.lastCall?.[0] ?? {})).toHaveLength(10);
+    expect(screen.getByRole('checkbox', {name: 'Select all rows'})).toBeChecked();
+    unmount();
+
+    onRowSelectionChange.mockClear();
+    render(
+      <DataTable
+        columns={roleColumns}
+        data={generateTestRoles(15)}
+        totalRows={30}
+        manualPagination
+        pageSize={10}
+        enableRowSelection
+        onRowSelectionChange={onRowSelectionChange}
+      />,
+    );
+
+    await user.click(screen.getByRole('checkbox', {name: 'Select all rows'}));
+
+    // The server sent the page, so every row the table holds is on it.
+    expect(Object.keys(onRowSelectionChange.mock.lastCall?.[0] ?? {})).toHaveLength(15);
+    expect(screen.getByRole('checkbox', {name: 'Select all rows'})).toBeChecked();
   });
 });

@@ -11,15 +11,16 @@
  */
 import {createTheme} from '@mui/material';
 import type {RowSelectionState} from '@tanstack/react-table';
-import {getCoreRowModel, getFilteredRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {useState} from 'react';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
+import {dataTableFeatures} from '../core/features';
 import {DataTableProvider} from '../DataTableContext';
 import {DEFAULT_LABELS} from '../i18n';
-import {parentOf, render} from '../test/test-utils';
+import {parentOf, render, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import type {BulkAction, DataTableColumnDef} from '../types';
 import {DataTableToolbar} from './DataTableToolbar';
 
@@ -54,15 +55,16 @@ type ToolbarProps = Omit<React.ComponentProps<typeof DataTableToolbar<Item>>, 't
 function renderToolbar(props: ToolbarProps = {}, selected: RowSelectionState = {}) {
   function Harness() {
     const [rowSelection, setRowSelection] = useState<RowSelectionState>(selected);
-    const table = useReactTable({
+    const table = useTable({
+      features: dataTableFeatures,
+      ...CORE_ROW_MODEL_ONLY,
+      manualFiltering: false,
       data,
       columns,
       state: {rowSelection},
       onRowSelectionChange: setRowSelection,
       enableRowSelection: true,
       getRowId: (row) => row.id,
-      getCoreRowModel: getCoreRowModel(),
-      getFilteredRowModel: getFilteredRowModel(),
     });
     const selectedRows = table.getFilteredSelectedRowModel().rows.map((row) => row.original);
     // The provider is not optional: `ColumnVisibility` (rendered by the toolbar behind

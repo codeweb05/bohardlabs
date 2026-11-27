@@ -2,26 +2,23 @@ import {Box} from '@mui/material';
 import type {Cell, Column, Row, Table} from '@tanstack/react-table';
 import {flexRender} from '@tanstack/react-table';
 
+import type {DataTableFeatures} from '../core/features';
 import {useTableEditingContext} from '../DataTableContext.hooks';
 import type {DataTableColumnDef, RowData} from '../types';
 import {EditSelectField} from './EditSelectField';
 import {EditTextField} from './EditTextField';
 
-interface EditableCellProps<TData extends RowData, TValue = unknown> {
-  readonly cell: Cell<TData, TValue>;
-  readonly row: Row<TData>;
-  readonly column: Column<TData, TValue>;
-  readonly table: Table<TData>;
+interface EditableCellProps<TData extends RowData> {
+  readonly cell: Cell<DataTableFeatures, TData, unknown>;
+  readonly row: Row<DataTableFeatures, TData>;
+  readonly column: Column<DataTableFeatures, TData>;
+  readonly table: Table<DataTableFeatures, TData>;
 }
 
-export function EditableCell<TData extends RowData, TValue = unknown>({
-  cell,
-  row,
-  column,
-}: Readonly<EditableCellProps<TData, TValue>>) {
+export function EditableCell<TData extends RowData>({cell, row, column}: Readonly<EditableCellProps<TData>>) {
   const {isEditing, editingData, updateEditField, saveEdit, cancelEdit} = useTableEditingContext<TData>();
 
-  const columnDef = column.columnDef as DataTableColumnDef<TData, TValue>;
+  const columnDef = column.columnDef as DataTableColumnDef<TData>;
   const isRowEditing = isEditing(String(row.original.id));
   const canEdit = columnDef.enableEditing && columnDef.editConfig;
 

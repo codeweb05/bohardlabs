@@ -6,9 +6,10 @@ import {useTableCore, useTableUI} from '../DataTableContext.hooks';
 import {getPinnedInfo, pinnedHeaderCellSx} from '../hooks/useColumnPinning';
 import type {DataTableColumnDef, RowData} from '../types';
 import {formatTotal} from './aggregate';
+import type {DataTableFeatures} from './features';
 
 interface TableFooterProps<TData extends RowData> {
-  readonly table: Table<TData>;
+  readonly table: Table<DataTableFeatures, TData>;
   /** By column id. A column with no finite number here gets an empty cell. */
   readonly totals?: Readonly<Record<string, number | null>>;
   /** Frozen columns, serialized in visual order (see `useColumnPinning`). */

@@ -117,7 +117,7 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
     enableColumnPinning = true,
     enableColumnVisibility = true,
     initialColumnOrder = [],
-    initialColumnPinning = {left: [], right: []},
+    initialColumnPinning = {start: [], end: []},
     initialColumnVisibility = {},
     onColumnOrderChange,
     onColumnVisibilityChange,

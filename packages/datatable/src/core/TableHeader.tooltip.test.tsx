@@ -16,13 +16,14 @@
  * the event MUI's Tooltip opens on. The layout tests at the bottom read the label's parent
  * element, because the flex item they guard has no role or text of its own.
  */
-import {getCoreRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {act} from 'react';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 
 import {DataTableProvider} from '../DataTableContext';
-import {fireEvent, render, screen, waitFor} from '../test/test-utils';
+import {fireEvent, render, screen, waitFor, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import type {CellOverflowMode, DataTableColumnDef, RowData} from '../types';
+import {dataTableFeatures} from './features';
 import {TableHeader} from './TableHeader';
 
 interface Item extends RowData {
@@ -43,7 +44,7 @@ interface HarnessProps {
 function Harness({header, overflow = 'ellipsis', enableSorting = true}: Readonly<HarnessProps>) {
   'use no memo';
   const columns: DataTableColumnDef<Item>[] = [{id: 'name', accessorKey: 'name', header, enableSorting}];
-  const table = useReactTable({data, columns, getCoreRowModel: getCoreRowModel()});
+  const table = useTable({features: dataTableFeatures, ...CORE_ROW_MODEL_ONLY, data, columns});
 
   return (
     <DataTableProvider table={table} density="comfortable" setDensity={() => {}} isMobile={false}>

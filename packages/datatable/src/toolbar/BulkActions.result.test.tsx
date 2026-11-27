@@ -6,14 +6,16 @@
  * in the bar, and hands the result to `onResult`.
  */
 import type {ColumnDef, RowSelectionState} from '@tanstack/react-table';
-import {getCoreRowModel, getFilteredRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {useState} from 'react';
 import {describe, expect, it, vi} from 'vitest';
 
+import type {DataTableFeatures} from '../core/features';
+import {dataTableFeatures} from '../core/features';
 import {DEFAULT_LABELS} from '../i18n';
-import {render} from '../test/test-utils';
+import {render, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import type {BulkAction, BulkActionResult} from '../types';
 import {BulkActions} from './BulkActions';
 
@@ -24,7 +26,7 @@ interface Payout {
 
 const data: Payout[] = [{id: 'p-1'}, {id: 'p-2'}, {id: 'p-3'}, {id: 'p-4'}];
 
-const columns: ColumnDef<Payout>[] = [{id: 'id', accessorKey: 'id'}];
+const columns: ColumnDef<DataTableFeatures, Payout>[] = [{id: 'id', accessorKey: 'id'}];
 
 const ALL_SELECTED: RowSelectionState = {'p-1': true, 'p-2': true, 'p-3': true, 'p-4': true};
 
@@ -37,15 +39,16 @@ function renderBar(action: BulkAction<Payout>, onResult = vi.fn()) {
   function Harness() {
     'use no memo';
     const [rowSelection, setRowSelection] = useState<RowSelectionState>(ALL_SELECTED);
-    const table = useReactTable({
+    const table = useTable({
+      features: dataTableFeatures,
+      ...CORE_ROW_MODEL_ONLY,
+      manualFiltering: false,
       data,
       columns,
       state: {rowSelection},
       onRowSelectionChange: setRowSelection,
       enableRowSelection: true,
       getRowId: (row) => row.id,
-      getCoreRowModel: getCoreRowModel(),
-      getFilteredRowModel: getFilteredRowModel(),
     });
     return (
       <>

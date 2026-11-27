@@ -9,12 +9,14 @@
  * The block at the bottom records an issue found while writing these.
  */
 import type {ColumnDef, ColumnSizingState} from '@tanstack/react-table';
-import {getCoreRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {fireEvent, screen} from '@testing-library/react';
 import {act, useState} from 'react';
 import {describe, expect, it, vi} from 'vitest';
 
-import {render} from '../test/test-utils';
+import type {DataTableFeatures} from '../core/features';
+import {dataTableFeatures} from '../core/features';
+import {render, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import {useColumnResize} from './useColumnResize';
 
 interface Item {
@@ -24,7 +26,7 @@ interface Item {
 }
 
 const data: Item[] = [{id: 'row-1', name: 'Detergent'}];
-const columns: ColumnDef<Item>[] = [{id: 'name', accessorKey: 'name'}];
+const columns: ColumnDef<DataTableFeatures, Item>[] = [{id: 'name', accessorKey: 'name'}];
 
 interface HarnessProps {
   /** Omitted entirely on most tests so the hook's own defaults are exercised. */
@@ -38,13 +40,14 @@ interface HarnessProps {
  */
 function Harness({limits, startWidth = 100}: Readonly<HarnessProps>) {
   const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({});
-  const table = useReactTable({
+  const table = useTable({
+    features: dataTableFeatures,
+    ...CORE_ROW_MODEL_ONLY,
     data,
     columns,
     state: {columnSizing},
     onColumnSizingChange: setColumnSizing,
     getRowId: (row) => row.id,
-    getCoreRowModel: getCoreRowModel(),
   });
   const {isResizing, resizingColumnId, handleResizeStart, resizeColumnBy} = useColumnResize(
     limits ? {table, minWidth: limits.min, maxWidth: limits.max} : {table},

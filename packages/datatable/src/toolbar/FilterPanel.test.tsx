@@ -12,14 +12,16 @@
 import {LocalizationProvider} from '@mui/x-date-pickers';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 import type {ColumnDef, ColumnFiltersState} from '@tanstack/react-table';
-import {getCoreRowModel, getFilteredRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {useState} from 'react';
 import {describe, expect, it, vi} from 'vitest';
 
+import type {DataTableFeatures} from '../core/features';
+import {dataTableFeatures} from '../core/features';
 import {DEFAULT_LABELS} from '../i18n';
-import {render} from '../test/test-utils';
+import {render, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import type {DataTableColumnDef} from '../types';
 import {FilterPanel} from './FilterPanel';
 
@@ -48,14 +50,15 @@ interface HarnessProps {
 
 function Harness({columns, onReset, initialFilters = []}: Readonly<HarnessProps>) {
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>(initialFilters);
-  const table = useReactTable({
+  const table = useTable({
+    features: dataTableFeatures,
+    ...CORE_ROW_MODEL_ONLY,
+    manualFiltering: false,
     data,
-    columns: columns as ColumnDef<Item>[],
+    columns: columns as ColumnDef<DataTableFeatures, Item>[],
     state: {columnFilters},
     onColumnFiltersChange: setColumnFilters,
     getRowId: (row) => row.id,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
   });
 
   // Spread rather than pass `onReset={undefined}`: the panel's "clear all" visibility
@@ -418,7 +421,7 @@ describe('FilterPanel — the hidden clear-all button stays out of reach', () =>
 // Failed when written; passes now that an external filter change reaches the fields.
 // ===========================================================================
 const resetColumns: readonly DataTableColumnDef<Item>[] = [nameColumn];
-const resetTableColumns = resetColumns as ColumnDef<Item>[];
+const resetTableColumns = resetColumns as ColumnDef<DataTableFeatures, Item>[];
 
 describe('Regression — clearing every filter must empty the fields', () => {
   /**
@@ -430,14 +433,15 @@ describe('Regression — clearing every filter must empty the fields', () => {
    */
   function ResettableHarness() {
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([{id: 'name', value: 'Det'}]);
-    const table = useReactTable({
+    const table = useTable({
+      features: dataTableFeatures,
+      ...CORE_ROW_MODEL_ONLY,
+      manualFiltering: false,
       data,
       columns: resetTableColumns,
       state: {columnFilters},
       onColumnFiltersChange: setColumnFilters,
       getRowId: (row) => row.id,
-      getCoreRowModel: getCoreRowModel(),
-      getFilteredRowModel: getFilteredRowModel(),
     });
 
     return (
@@ -469,12 +473,13 @@ describe('Regression — clearing every filter must empty the fields', () => {
 describe('FilterPanel, with only the required props', () => {
   function Bare({columns}: Readonly<{columns: readonly DataTableColumnDef<Item>[]}>) {
     'use no memo';
-    const table = useReactTable({
+    const table = useTable({
+      features: dataTableFeatures,
+      ...CORE_ROW_MODEL_ONLY,
+      manualFiltering: false,
       data,
-      columns: columns as ColumnDef<Item>[],
+      columns: columns as ColumnDef<DataTableFeatures, Item>[],
       getRowId: (row) => row.id,
-      getCoreRowModel: getCoreRowModel(),
-      getFilteredRowModel: getFilteredRowModel(),
     });
     return <FilterPanel table={table} columns={columns} />;
   }
@@ -526,12 +531,13 @@ describe('FilterPanel, a column the definitions cannot be matched to', () => {
         {id: 'status', accessorKey: 'status', header: 'Status', enableFiltering: false},
         {id: 'quantity', accessorKey: 'quantity', header: () => <span>Qty</span>},
       ];
-      const table = useReactTable({
+      const table = useTable({
+        features: dataTableFeatures,
+        ...CORE_ROW_MODEL_ONLY,
+        manualFiltering: false,
         data,
-        columns: tableColumns as ColumnDef<Item>[],
+        columns: tableColumns as ColumnDef<DataTableFeatures, Item>[],
         getRowId: (row) => row.id,
-        getCoreRowModel: getCoreRowModel(),
-        getFilteredRowModel: getFilteredRowModel(),
       });
       return <FilterPanel table={table} columns={[nameColumn]} />;
     }

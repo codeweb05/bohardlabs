@@ -3,13 +3,14 @@ import DescriptionIcon from '@mui/icons-material/Description';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import TableChartIcon from '@mui/icons-material/TableChart';
 import {LinearProgress, ListItemIcon, ListItemText, ListSubheader, MenuItem, Tooltip, Typography} from '@mui/material';
-import {createRow, flexRender} from '@tanstack/react-table';
+import {constructRow, flexRender} from '@tanstack/react-table';
 import type {Column, Row, Table} from '@tanstack/react-table';
 import dayjs from 'dayjs';
 import {useId, useRef, useState} from 'react';
 
 import {AnchoredMenu} from '../AnchoredMenu';
 import {useDateFormats} from '../config/ConfigContext';
+import type {DataTableFeatures} from '../core/features';
 import {createDataRow, createHeaderRow, writeExcelFile} from '../export/excel';
 import {useLabels} from '../i18n';
 import {ToolbarIconButton} from '../ToolbarIconButton';
@@ -22,7 +23,7 @@ const DEFAULT_EXPORT_ROW_LIMIT = 10_000;
 const focusOnMount = (node: HTMLElement | null) => node?.focus();
 
 interface ExportMenuProps<TData extends RowData> {
-  readonly table: Table<TData>;
+  readonly table: Table<DataTableFeatures, TData>;
   readonly formats?: readonly ExportFormat[];
   readonly fileName?: string;
   readonly enableCsvFormulaGuard?: boolean;
@@ -121,7 +122,7 @@ export function ExportMenu<TData extends RowData>({
 
   const matchingRows = async (fetchRows: NonNullable<typeof exportRows>) => {
     // Read at the click, not in render: `table` is one stable object.
-    const {pagination, sorting, columnFilters, globalFilter} = table.getState();
+    const {pagination, sorting, columnFilters, globalFilter} = table.store.state;
     const fetched = await fetchRows({pagination, sorting, columnFilters, globalFilter: String(globalFilter ?? '')});
     // Over the limit the file holds the first `exportRowLimit` rows, as the menu said it would.
     const records = fetched.slice(0, exportRowLimit);
@@ -129,11 +130,11 @@ export function ExportMenu<TData extends RowData>({
     // Rows the table never held, built the way it builds its own, so their cells draw and
     // export exactly as they would on screen.
     return records.map((original, index) =>
-      createRow(table, getRowId ? getRowId(original, index) : String(index), original, index, 0),
+      constructRow(table, getRowId ? getRowId(original, index) : String(index), original, index, 0),
     );
   };
 
-  const runExport = async (format: ExportFormat, rows: Row<TData>[]) => {
+  const runExport = async (format: ExportFormat, rows: Row<DataTableFeatures, TData>[]) => {
     const records = rows.map((row) => row.original);
 
     if (onExport) {
@@ -169,7 +170,7 @@ export function ExportMenu<TData extends RowData>({
   // What a cell shows is only known once it is mounted: a chip's label, a component's
   // output, anything read from a hook. So the cells are mounted out of sight, read, and
   // taken down again.
-  const drawCells = (rows: Row<TData>[], columnIds: string[]) =>
+  const drawCells = (rows: Row<DataTableFeatures, TData>[], columnIds: string[]) =>
     columnIds.length === 0
       ? Promise.resolve<string[][]>([])
       : new Promise<string[][]>((resolve) => {
@@ -320,7 +321,9 @@ export function ExportMenu<TData extends RowData>({
  * The columns a CSV or Excel file holds: the visible ones in the order on screen, minus the
  * selection and actions chrome and any column that opted out with `enableExport: false`.
  */
-function exportColumns<TData extends RowData>(table: Table<TData>): Column<TData>[] {
+function exportColumns<TData extends RowData>(
+  table: Table<DataTableFeatures, TData>,
+): Column<DataTableFeatures, TData>[] {
   return table
     .getVisibleLeafColumns()
     .filter(
@@ -332,7 +335,9 @@ function exportColumns<TData extends RowData>(table: Table<TData>): Column<TData
 }
 
 /** A group row is a heading over the rows it holds, so a grouped table exports what is inside. */
-function leafRows<TData extends RowData>(rows: readonly Row<TData>[]): Row<TData>[] {
+function leafRows<TData extends RowData>(
+  rows: readonly Row<DataTableFeatures, TData>[],
+): Row<DataTableFeatures, TData>[] {
   return rows.flatMap((row) => (row.getIsGrouped() ? leafRows(row.subRows) : [row]));
 }
 
@@ -353,7 +358,7 @@ function toExportString(value: unknown, dateFormat: string): string {
 }
 
 interface Drawing<TData extends RowData> {
-  readonly rows: Row<TData>[];
+  readonly rows: Row<DataTableFeatures, TData>[];
   readonly columnIds: string[];
   readonly onRead: (text: string[][]) => void;
 }
@@ -389,7 +394,12 @@ function DrawnCells<TData extends RowData>({rows, columnIds, onRead}: Readonly<D
 }
 
 /** The value under a cell, for a column with no `cell` of its own or one that draws no text. */
-function valueText<TData extends RowData>(row: Row<TData>, column: Column<TData>, index: number, dateFormat: string) {
+function valueText<TData extends RowData>(
+  row: Row<DataTableFeatures, TData>,
+  column: Column<DataTableFeatures, TData>,
+  index: number,
+  dateFormat: string,
+) {
   const columnDef = column.columnDef as DataTableColumnDef<TData>;
   if (columnDef.accessorFn) return toExportString(columnDef.accessorFn(row.original, index), dateFormat);
   if (columnDef.accessorKey) return toExportString(row.original[columnDef.accessorKey], dateFormat);
@@ -397,7 +407,7 @@ function valueText<TData extends RowData>(row: Row<TData>, column: Column<TData>
 }
 
 /** What heads the column in the file: `meta.label`, then a string header, then the id made readable. */
-function columnHeader<TData extends RowData>(column: Column<TData>): string {
+function columnHeader<TData extends RowData>(column: Column<DataTableFeatures, TData>): string {
   // `meta` is TanStack's, typed by whatever the consumer declared for it, so it is read
   // as unknown rather than trusted to hold a label.
   const meta: unknown = column.columnDef.meta;

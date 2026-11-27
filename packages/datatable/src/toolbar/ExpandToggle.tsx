@@ -3,12 +3,13 @@ import ExpandIcon from '@mui/icons-material/UnfoldMore';
 import {IconButton, Tooltip} from '@mui/material';
 import type {Table} from '@tanstack/react-table';
 
+import type {DataTableFeatures} from '../core/features';
 import {useTableUI} from '../DataTableContext.hooks';
 import {useLabels} from '../i18n';
 import type {RowData} from '../types';
 
 interface ExpandToggleProps<TData extends RowData> {
-  readonly table: Table<TData>;
+  readonly table: Table<DataTableFeatures, TData>;
 }
 
 export function ExpandToggle<TData extends RowData>({table}: Readonly<ExpandToggleProps<TData>>) {

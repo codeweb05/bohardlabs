@@ -15,6 +15,7 @@ import {
 import type {Column, ColumnFiltersState, Table} from '@tanstack/react-table';
 import {useId, useState} from 'react';
 
+import type {DataTableFeatures} from '../core/features';
 import {BooleanFilter} from '../filters/BooleanFilter';
 import {DateFilter} from '../filters/DateFilter';
 import {NumberFilter} from '../filters/NumberFilter';
@@ -24,7 +25,7 @@ import {useLabels} from '../i18n';
 import type {DataTableColumnDef, RowData} from '../types';
 
 interface FilterPanelProps<TData extends RowData> {
-  readonly table: Table<TData>;
+  readonly table: Table<DataTableFeatures, TData>;
   // Latest column definitions. Read filterConfig from these (rather than from
   // `column.columnDef` on the cached table column instance) so that updates to
   // dynamic options (e.g. async-loaded select options) take effect on re-render.
@@ -63,7 +64,7 @@ export function FilterPanel<TData extends RowData>({
   const activeFilterCount = columnFilters.length;
 
   // Render filter for a column based on its type
-  const renderFilter = (column: Column<TData>, label: string) => {
+  const renderFilter = (column: Column<DataTableFeatures, TData>, label: string) => {
     const columnDef = (columnDefById.get(column.id) ?? column.columnDef) as DataTableColumnDef<TData>;
     const filterConfig = columnDef.filterConfig;
     const filterType = filterConfig?.type ?? 'text';
@@ -97,7 +98,7 @@ export function FilterPanel<TData extends RowData>({
           return (
             <>
               {filterConfig.renderFilter({
-                column: column as Column<unknown>,
+                column,
                 value: column.getFilterValue(),
                 onChange: (value) => column.setFilterValue(value),
               })}

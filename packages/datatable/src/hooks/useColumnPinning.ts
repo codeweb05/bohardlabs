@@ -3,6 +3,7 @@ import {alpha} from '@mui/material';
 import type {ColumnPinningState, Table} from '@tanstack/react-table';
 import {useEffect} from 'react';
 
+import type {DataTableFeatures} from '../core/features';
 import {headerCells} from '../core/measureColumns';
 import {useTableUI} from '../DataTableContext.hooks';
 import type {RowData} from '../types';
@@ -88,7 +89,7 @@ export function resolveColumnOrder(
  * pinned ones, minus anything currently hidden.
  */
 export function resolveStickyColumnIds<TData extends RowData>(
-  table: Table<TData>,
+  table: Table<DataTableFeatures, TData>,
   pinnedLeft: readonly string[],
   columnVisibility: Record<string, boolean> | undefined,
 ): string[] {
@@ -106,7 +107,7 @@ export function resolveStickyColumnIds<TData extends RowData>(
  * out of view stops reading as selectable.
  *
  * The array is rebuilt from `orderedIds` rather than kept in the order the pins were
- * added. `getHeaderGroups()` paints `columnPinning.left` in that array's own order,
+ * added. `getHeaderGroups()` paints `columnPinning.start` in that array's own order,
  * ahead of anything `columnOrder` says, while the body follows `columnOrder` alone, so
  * the header and the rows line up only while this array is a slice of the rendered
  * order. That also keeps the leading columns at the front, where the checkbox has to
@@ -118,25 +119,25 @@ export function resolveStickyColumnIds<TData extends RowData>(
  * @param orderedIds - every column id, in the order the table renders them.
  */
 export function resolveColumnPinning(pinning: ColumnPinningState, orderedIds: readonly string[]): ColumnPinningState {
-  const current = pinning.left ?? EMPTY_PINNED;
+  const current = pinning.start;
   const userPinned = new Set(current.filter((id) => !isLeading(id)));
-  const left = orderedIds.filter((id) => isLeading(id) || userPinned.has(id));
+  const start = orderedIds.filter((id) => isLeading(id) || userPinned.has(id));
 
-  if (left.length === current.length && left.every((id, index) => id === current[index])) return pinning;
-  return {...pinning, left};
+  if (start.length === current.length && start.every((id, index) => id === current[index])) return pinning;
+  return {...pinning, start};
 }
 
 /** Pin state plus the toggle, for the Columns popover. */
-export function useColumnPinning<TData extends RowData>(table: Table<TData>) {
-  // Read through context, not `table.getState()`: `table` is a stable reference and
+export function useColumnPinning<TData extends RowData>(table: Table<DataTableFeatures, TData>) {
+  // Read through context, not `table.atoms`: `table` is a stable reference and
   // would not signal a pin change to the React Compiler.
   const {columnPinning} = useTableUI();
-  const pinnedLeft = columnPinning?.left ?? EMPTY_PINNED;
+  const pinnedLeft = columnPinning?.start ?? EMPTY_PINNED;
 
   const togglePin = (columnId: string) => {
     // `getAllLeafColumns()` applies `columnOrder`, so this is the rendered order.
     const orderedIds = table.getAllLeafColumns().map((col) => col.id);
-    const current = (table.getState().columnPinning.left ?? []).filter((id) => !isLeading(id));
+    const current = table.atoms.columnPinning.get().start.filter((id) => !isLeading(id));
     const nextUserPinned = current.includes(columnId)
       ? current.filter((id) => id !== columnId)
       : [...current, columnId];
@@ -144,7 +145,7 @@ export function useColumnPinning<TData extends RowData>(table: Table<TData>) {
     // anything, so the pin also rewrites the column order. The pinned block is then read
     // back off that order, which is the only arrangement the header and body agree on.
     const nextOrder = orderWithPinned(orderedIds, nextUserPinned);
-    const nextPinning = resolveColumnPinning({...table.getState().columnPinning, left: nextUserPinned}, nextOrder);
+    const nextPinning = resolveColumnPinning({...table.atoms.columnPinning.get(), start: nextUserPinned}, nextOrder);
 
     table.setColumnPinning(nextPinning);
     table.setColumnOrder(nextOrder);

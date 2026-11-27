@@ -52,7 +52,7 @@ function renderTable(options: HarnessOptions = {}) {
       initialFilters: [],
       initialGlobalFilter: '',
       initialColumnOrder: [],
-      initialColumnPinning: {},
+      initialColumnPinning: {start: [], end: []},
       initialColumnVisibility: {},
       columnIds: ['code', 'name'],
       initialRowSelection: {},
@@ -108,7 +108,7 @@ describe('useTableInstance — row ids', () => {
       result.current.getRowModel().rows[0].toggleSelected(true);
     });
 
-    expect(result.current.getState().rowSelection).toEqual({AAA: true});
+    expect(result.current.atoms.rowSelection.get()).toEqual({AAA: true});
   });
 });
 
@@ -153,7 +153,7 @@ describe('useTableInstance, grouping', () => {
       result.current.setGrouping(['code']);
     });
 
-    expect(result.current.getState().grouping).toEqual(['code']);
+    expect(result.current.atoms.grouping.get()).toEqual(['code']);
     expect(result.current.getRowModel().rows.map((row) => row.getIsGrouped())).toEqual([true, true]);
   });
 
@@ -166,7 +166,7 @@ describe('useTableInstance, grouping', () => {
       result.current.setGrouping(['code']);
     });
 
-    expect(result.current.getState().grouping).toEqual([]);
+    expect(result.current.atoms.grouping.get()).toEqual([]);
     expect(result.current.getRowModel().rows.map((row) => row.id)).toEqual(['row-1', 'row-2']);
   });
 });

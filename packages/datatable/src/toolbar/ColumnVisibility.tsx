@@ -16,10 +16,11 @@ import {
   Typography,
 } from '@mui/material';
 import type {Theme} from '@mui/material/styles';
-import type {Column, Table, VisibilityState} from '@tanstack/react-table';
+import type {Column, Table, ColumnVisibilityState} from '@tanstack/react-table';
 import {useId, useState} from 'react';
 
 import {BOTTOM_RIGHT_ORIGIN} from '../AnchoredMenu';
+import type {DataTableFeatures} from '../core/features';
 import {useTableUI} from '../DataTableContext.hooks';
 import {useColumnOrdering} from '../hooks/useColumnOrdering';
 import {useColumnPinning} from '../hooks/useColumnPinning';
@@ -27,7 +28,7 @@ import {useLabels} from '../i18n';
 import type {DataTableColumnDef, RowData} from '../types';
 
 interface ColumnVisibilityProps<TData extends RowData> {
-  readonly table: Table<TData>;
+  readonly table: Table<DataTableFeatures, TData>;
   /** Allow drag-and-drop / keyboard reordering of the listed columns */
   readonly enableReordering?: boolean;
   /** Touch layout: HTML5 drag-and-drop and the arrow-key fallback are both unusable */
@@ -106,14 +107,14 @@ export function ColumnVisibility<TData extends RowData>({
 interface ColumnBucket<TData extends RowData> {
   /** `undefined` for the columns with no `meta.group`, listed first and with no heading */
   readonly group: string | undefined;
-  readonly columns: Column<TData>[];
+  readonly columns: Column<DataTableFeatures, TData>[];
 }
 
 /**
  * The column's `meta.group`. `meta` is TanStack's, typed by whatever the consumer declared
  * for it, so it is read as unknown rather than trusted to hold a group.
  */
-function columnGroup<TData extends RowData>(column: Column<TData>): string | undefined {
+function columnGroup<TData extends RowData>(column: Column<DataTableFeatures, TData>): string | undefined {
   const meta: unknown = column.columnDef.meta;
   if (typeof meta === 'object' && meta !== null && 'group' in meta && typeof meta.group === 'string') {
     // An empty name would be a heading with nothing in it, so it counts as no group.
@@ -123,7 +124,7 @@ function columnGroup<TData extends RowData>(column: Column<TData>): string | und
 }
 
 /** The columns bucketed by group, in the order each group first appears; empty buckets dropped. */
-function bucketByGroup<TData extends RowData>(columns: Column<TData>[]): ColumnBucket<TData>[] {
+function bucketByGroup<TData extends RowData>(columns: Column<DataTableFeatures, TData>[]): ColumnBucket<TData>[] {
   const buckets: ColumnBucket<TData>[] = [{group: undefined, columns: []}];
   for (const column of columns) {
     const group = columnGroup(column);
@@ -137,7 +138,7 @@ function bucketByGroup<TData extends RowData>(columns: Column<TData>[]): ColumnB
   return buckets.filter((b) => b.columns.length > 0);
 }
 
-function columnLabel<TData extends RowData>(column: Column<TData>): string {
+function columnLabel<TData extends RowData>(column: Column<DataTableFeatures, TData>): string {
   const header = (column.columnDef as DataTableColumnDef<TData>).header;
   return typeof header === 'string' ? header : column.id;
 }
@@ -195,7 +196,7 @@ function ColumnsPanel<TData extends RowData>({
   // The search matches what the row shows and the id, which is what a developer or a
   // support note calls the column. Show All and Hide All still act on every column.
   const needle = query.trim().toLowerCase();
-  const matches = (column: Column<TData>) =>
+  const matches = (column: Column<DataTableFeatures, TData>) =>
     needle === '' || columnLabel(column).toLowerCase().includes(needle) || column.id.toLowerCase().includes(needle);
   const buckets = bucketByGroup(toggleableColumns.filter(matches));
   const groupById = new Map(toggleableColumns.map((column) => [column.id, columnGroup(column)]));
@@ -203,8 +204,8 @@ function ColumnsPanel<TData extends RowData>({
   // Show all columns
   const handleShowAll = () => {
     // Merge with existing state to preserve non-toggleable columns
-    const currentVisibility = table.getState().columnVisibility;
-    const newVisibility: VisibilityState = {...currentVisibility};
+    const currentVisibility = table.atoms.columnVisibility.get();
+    const newVisibility: ColumnVisibilityState = {...currentVisibility};
     toggleableColumns.forEach((col) => {
       newVisibility[col.id] = true;
     });
@@ -214,8 +215,8 @@ function ColumnsPanel<TData extends RowData>({
   // Hide all columns (except one to prevent empty table)
   const handleHideAll = () => {
     // Merge with existing state to preserve non-toggleable columns
-    const currentVisibility = table.getState().columnVisibility;
-    const newVisibility: VisibilityState = {...currentVisibility};
+    const currentVisibility = table.atoms.columnVisibility.get();
+    const newVisibility: ColumnVisibilityState = {...currentVisibility};
     toggleableColumns.forEach((col, index) => {
       // Keep at least one column visible
       newVisibility[col.id] = index === 0;
@@ -230,7 +231,7 @@ function ColumnsPanel<TData extends RowData>({
   const handleReorderKeyDown = (
     event: React.KeyboardEvent,
     columnId: string,
-    shown: Column<TData>[],
+    shown: Column<DataTableFeatures, TData>[],
     index: number,
   ) => {
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
@@ -261,7 +262,7 @@ function ColumnsPanel<TData extends RowData>({
     return {[edge]: (theme: Theme) => `2px solid ${theme.palette.primary.main}`};
   };
 
-  const renderRow = (column: Column<TData>, bucket: ColumnBucket<TData>, index: number) => {
+  const renderRow = (column: Column<DataTableFeatures, TData>, bucket: ColumnBucket<TData>, index: number) => {
     const label = columnLabel(column);
     const isVisible = getColumnVisibility(column.id);
     const isDragged = draggedColumn === column.id;

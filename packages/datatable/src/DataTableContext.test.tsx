@@ -8,11 +8,13 @@
  * The block at the bottom is a regression test: it failed when it was written.
  */
 import type {ColumnDef} from '@tanstack/react-table';
-import {getCoreRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {act, renderHook, waitFor} from '@testing-library/react';
 import type {ReactNode} from 'react';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
+import type {DataTableFeatures} from './core/features';
+import {dataTableFeatures} from './core/features';
 import {DataTableProvider} from './DataTableContext';
 import {
   useDataTable,
@@ -26,6 +28,7 @@ import {
 } from './DataTableContext.hooks';
 import {DataTableLabelsProvider} from './i18n';
 import type {DataTableLabels} from './i18n';
+import {CORE_ROW_MODEL_ONLY} from './test/test-utils';
 import type {TableDensity} from './types';
 
 interface Item {
@@ -40,7 +43,7 @@ const data: Item[] = [
   {id: 'row-2', name: 'Softener', quantity: 5},
 ];
 
-const columns: ColumnDef<Item>[] = [
+const columns: ColumnDef<DataTableFeatures, Item>[] = [
   {id: 'name', accessorKey: 'name'},
   {id: 'quantity', accessorKey: 'quantity'},
 ];
@@ -61,7 +64,13 @@ interface ProviderOptions {
  */
 function renderUnderProvider<TResult>(useHook: () => TResult, options: ProviderOptions = {}) {
   function Wrapper({children}: Readonly<{children: ReactNode}>) {
-    const table = useReactTable({data, columns, getCoreRowModel: getCoreRowModel(), getRowId: (row) => row.id});
+    const table = useTable({
+      features: dataTableFeatures,
+      ...CORE_ROW_MODEL_ONLY,
+      data,
+      columns,
+      getRowId: (row) => row.id,
+    });
     return (
       <DataTableLabelsProvider labels={options.labels}>
         <DataTableProvider<Item>

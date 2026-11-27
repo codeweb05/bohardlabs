@@ -13,13 +13,14 @@
  * A real table instance is used rather than a mock so the column defs are the ones
  * TanStack actually hands the exporter.
  */
-import {getCoreRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
+import {dataTableFeatures} from '../core/features';
 import {DEFAULT_LABELS} from '../i18n';
-import {render} from '../test/test-utils';
+import {render, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import type {DataTableColumnDef, ExportFormat, RowData} from '../types';
 import {ExportMenu} from './ExportMenu';
 
@@ -98,7 +99,7 @@ function Harness({
   onExport,
 }: Readonly<HarnessProps>) {
   'use no memo';
-  const table = useReactTable({data: orders, columns: tableColumns, getCoreRowModel: getCoreRowModel()});
+  const table = useTable({features: dataTableFeatures, ...CORE_ROW_MODEL_ONLY, data: orders, columns: tableColumns});
   return <ExportMenu table={table} formats={formats} fileName={fileName} onExport={onExport} />;
 }
 
@@ -189,7 +190,7 @@ const oddballColumns: DataTableColumnDef<Order>[] = [
 
 function OddballHarness() {
   'use no memo';
-  const table = useReactTable({data: orders, columns: oddballColumns, getCoreRowModel: getCoreRowModel()});
+  const table = useTable({features: dataTableFeatures, ...CORE_ROW_MODEL_ONLY, data: orders, columns: oddballColumns});
   return <ExportMenu table={table} formats={['csv']} fileName="orders" />;
 }
 

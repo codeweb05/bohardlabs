@@ -5,20 +5,14 @@ import type {
   Row,
   RowSelectionState,
   SortingState,
+  ColumnVisibilityState,
   Table,
-  VisibilityState,
 } from '@tanstack/react-table';
-import {
-  getCoreRowModel,
-  getExpandedRowModel,
-  getFilteredRowModel,
-  getGroupedRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
-} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {useEffect, useMemo} from 'react';
 
+import {dataTableFeatures} from './core/features';
+import type {DataTableFeatures} from './core/features';
 import {resolveColumnOrder, resolveColumnPinning} from './hooks/useColumnPinning';
 import type {DataTableColumnDef, RowData} from './types';
 import type {useDataTableState} from './useDataTableState';
@@ -49,7 +43,7 @@ export interface UseTableInstanceOptions<TData extends RowData> {
   readonly enableColumnPinning: boolean;
   readonly enableColumnResizing: boolean;
 
-  readonly enableRowSelection: boolean | ((row: Row<TData>) => boolean);
+  readonly enableRowSelection: boolean | ((row: Row<DataTableFeatures, TData>) => boolean);
   readonly enableMultiRowSelection: boolean;
 
   readonly enableExpanding: boolean;
@@ -80,23 +74,11 @@ export function useTableInstance<TData extends RowData>(options: UseTableInstanc
     enableGrouping,
   } = options;
 
-  const coreRowModel = useMemo(() => getCoreRowModel(), []);
-  const paginationRowModel = useMemo(
-    () => (enablePagination && !manualPagination ? getPaginationRowModel() : undefined),
-    [enablePagination, manualPagination],
-  );
-  const sortedRowModel = useMemo(
-    () => (enableSorting && !manualSorting ? getSortedRowModel() : undefined),
-    [enableSorting, manualSorting],
-  );
   // The search box is a filter too, and it stays on screen when column filters are off.
   const filters = enableFiltering || enableGlobalFilter;
-  const filteredRowModel = useMemo(
-    () => (filters && !manualFiltering ? getFilteredRowModel() : undefined),
-    [filters, manualFiltering],
-  );
-  const expandedRowModel = useMemo(() => getExpandedRowModel(), []);
-  const groupedRowModel = useMemo(() => (enableGrouping ? getGroupedRowModel() : undefined), [enableGrouping]);
+  // Every row model is registered in `dataTableFeatures`, so a model this table does not use
+  // is switched off with its `manual*` flag rather than by leaving it out.
+  const pagesItsOwnRows = enablePagination && !manualPagination;
 
   const allColumnIds = useMemo(
     () => tableColumns.map((column) => column.id).filter((id): id is string => Boolean(id)),
@@ -107,8 +89,8 @@ export function useTableInstance<TData extends RowData>(options: UseTableInstanc
   // has. Doing it here rather than only at write time also repairs state persisted by an
   // earlier build, which could otherwise strand the selection checkbox mid-row.
   const columnOrder = useMemo(
-    () => resolveColumnOrder(state.columnOrder, allColumnIds, state.columnPinning.left ?? []),
-    [state.columnOrder, state.columnPinning.left, allColumnIds],
+    () => resolveColumnOrder(state.columnOrder, allColumnIds, state.columnPinning.start),
+    [state.columnOrder, state.columnPinning.start, allColumnIds],
   );
 
   // Derived from the resolved order, never from the order the pins were added in: the
@@ -120,10 +102,11 @@ export function useTableInstance<TData extends RowData>(options: UseTableInstanc
 
   // TanStack mutates the table instance in place. `'use no memo'` above opts the hook
   // out of the compiler; this disable is the lint equivalent so CI does not annotate it.
-  // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable({
-    data: data as TData[],
-    columns: tableColumns as DataTableColumnDef<TData>[],
+
+  const table = useTable({
+    features: dataTableFeatures,
+    data,
+    columns: tableColumns,
     state: {
       sorting: state.sorting,
       columnFilters: enableFiltering ? state.columnFilters : NO_FILTERS,
@@ -137,14 +120,15 @@ export function useTableInstance<TData extends RowData>(options: UseTableInstanc
       expanded: state.expanded,
       grouping: state.grouping,
     },
-    getCoreRowModel: coreRowModel,
     // TanStack defaults it to true, so a column would still sort from its header.
     enableSorting,
+    manualPagination: !pagesItsOwnRows,
+    manualSorting: !enableSorting || manualSorting,
+    manualFiltering: !filters || manualFiltering,
+    manualGrouping: !enableGrouping,
     getRowId: getRowId ? (row) => getRowId(row) : (row) => String(row.id),
 
     ...(enablePagination && {
-      getPaginationRowModel: paginationRowModel,
-      manualPagination,
       // TanStack would send the table to page one after every re-sort, re-filter and new
       // `data` array. A filter resets the page itself, a sort should not move it, and
       // rows that go away are handled below.
@@ -159,8 +143,6 @@ export function useTableInstance<TData extends RowData>(options: UseTableInstanc
     }),
 
     ...(enableSorting && {
-      getSortedRowModel: sortedRowModel,
-      manualSorting,
       enableMultiSort,
       enableSortingRemoval: true,
       onSortingChange: state.handleSortingChange as (
@@ -169,8 +151,6 @@ export function useTableInstance<TData extends RowData>(options: UseTableInstanc
     }),
 
     ...(filters && {
-      getFilteredRowModel: filteredRowModel,
-      manualFiltering,
       onColumnFiltersChange: state.handleFiltersChange,
       onGlobalFilterChange: state.handleGlobalFilterChange,
       globalFilterFn: 'includesString',
@@ -182,7 +162,7 @@ export function useTableInstance<TData extends RowData>(options: UseTableInstanc
     onColumnPinningChange: state.setColumnPinning,
 
     onColumnVisibilityChange: state.handleColumnVisibilityChange as (
-      updater: VisibilityState | ((prev: VisibilityState) => VisibilityState),
+      updater: ColumnVisibilityState | ((prev: ColumnVisibilityState) => ColumnVisibilityState),
     ) => void,
 
     enableColumnResizing,
@@ -196,19 +176,17 @@ export function useTableInstance<TData extends RowData>(options: UseTableInstanc
       updater: RowSelectionState | ((prev: RowSelectionState) => RowSelectionState),
     ) => void,
 
-    getExpandedRowModel: expandedRowModel,
     onExpandedChange: state.handleExpandedChange as (
       updater: ExpandedState | ((prev: ExpandedState) => ExpandedState),
     ) => void,
     getRowCanExpand: enableExpanding ? () => true : () => false,
 
     ...(enableGrouping && {
-      getGroupedRowModel: groupedRowModel,
       onGroupingChange: state.setGrouping,
     }),
   });
 
-  useLastPageWithRows(table, state.pagination.pageIndex, Boolean(paginationRowModel));
+  useLastPageWithRows(table, state.pagination.pageIndex, pagesItsOwnRows);
 
   return table;
 }
@@ -219,7 +197,11 @@ export function useTableInstance<TData extends RowData>(options: UseTableInstanc
  * one. A server-driven table is not handled here: its pager moves it back once the server
  * reports a total the page is beyond.
  */
-function useLastPageWithRows<TData extends RowData>(table: Table<TData>, pageIndex: number, pagesItsOwnRows: boolean) {
+function useLastPageWithRows<TData extends RowData>(
+  table: Table<DataTableFeatures, TData>,
+  pageIndex: number,
+  pagesItsOwnRows: boolean,
+) {
   'use no memo';
   const lastPage = pagesItsOwnRows ? Math.max(table.getPageCount() - 1, 0) : pageIndex;
   useEffect(() => {

@@ -2,6 +2,7 @@ import {Box, Collapse, Stack} from '@mui/material';
 import type {Row, Table} from '@tanstack/react-table';
 import type {ReactNode} from 'react';
 
+import type {DataTableFeatures} from '../core/features';
 import {useTableUI} from '../DataTableContext.hooks';
 import {isRowExpanded} from '../expansion';
 import type {RowAction, RowData} from '../types';
@@ -9,7 +10,7 @@ import {CardBar} from './CardBar';
 import {CardItem} from './CardItem';
 
 interface CardViewProps<TData extends RowData> {
-  readonly table: Table<TData>;
+  readonly table: Table<DataTableFeatures, TData>;
   readonly rowActions?: readonly RowAction<TData>[];
   readonly renderCard?: (row: TData, actions?: readonly RowAction<TData>[]) => ReactNode;
   readonly onRowClick?: (row: TData) => void;
@@ -18,7 +19,7 @@ interface CardViewProps<TData extends RowData> {
   readonly enableSorting?: boolean;
   // Expansion props
   readonly enableExpanding?: boolean;
-  readonly renderExpandedRow?: (row: Row<TData>) => ReactNode;
+  readonly renderExpandedRow?: (row: Row<DataTableFeatures, TData>) => ReactNode;
   readonly animateExpansion?: boolean;
   /** Accessible name for the card list, the mobile stand-in for the table's own name. */
   readonly ariaLabel?: string;

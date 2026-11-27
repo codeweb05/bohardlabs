@@ -756,7 +756,7 @@ export const ColumnManagement: Story = {
     enableColumnResizing: true,
     enableColumnPinning: true,
     enableColumnVisibility: true,
-    initialColumnPinning: {left: ['reference'], right: []},
+    initialColumnPinning: {start: ['reference'], end: []},
   },
 };
 

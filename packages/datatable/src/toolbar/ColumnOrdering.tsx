@@ -18,6 +18,7 @@ import {
 import type {Table} from '@tanstack/react-table';
 import {useCallback, useState} from 'react';
 
+import type {DataTableFeatures} from '../core/features';
 import {
   LEADING_COLUMN_IDS,
   TRAILING_COLUMN_IDS,
@@ -33,7 +34,7 @@ function isSystemColumn(columnId: string): boolean {
 }
 
 interface ColumnOrderingProps<TData extends RowData> {
-  readonly table: Table<TData>;
+  readonly table: Table<DataTableFeatures, TData>;
   readonly onOrderChange?: (order: string[]) => void;
 }
 
@@ -50,7 +51,7 @@ export function ColumnOrdering<TData extends RowData>({table, onOrderChange}: Re
 
   // Reset local order when dialog opens
   const handleOpen = () => {
-    const currentOrder = table.getState().columnOrder;
+    const currentOrder = table.atoms.columnOrder.get();
     if (currentOrder.length > 0) {
       // Keep only orderable columns, and only ones the table still has
       const available = new Set(columns.map((col) => col.id));
@@ -100,8 +101,8 @@ export function ColumnOrdering<TData extends RowData>({table, onOrderChange}: Re
     // header cells end up over the wrong body cells.
     const allIds = table.getAllLeafColumns().map((col) => col.id);
     const systemIds = allIds.filter(isSystemColumn);
-    const pinning = table.getState().columnPinning;
-    const fullOrder = orderWithPinned([...systemIds, ...localOrder], pinning.left ?? []);
+    const pinning = table.atoms.columnPinning.get();
+    const fullOrder = orderWithPinned([...systemIds, ...localOrder], pinning.start);
 
     table.setColumnOrder(fullOrder);
 

@@ -1,21 +1,27 @@
 import ClearIcon from '@mui/icons-material/Clear';
 import SearchIcon from '@mui/icons-material/Search';
 import {IconButton, InputAdornment, TextField} from '@mui/material';
-import type {Column} from '@tanstack/react-table';
+import type {Column, RowData} from '@tanstack/react-table';
 import {useState} from 'react';
 
+import type {DataTableFeatures} from '../core/features';
 import {useLabels} from '../i18n';
 import {useDebouncedCommit} from './useDebouncedCommit';
 
-interface TextFilterProps<TData> {
-  readonly column: Column<TData>;
+interface TextFilterProps<TData extends RowData> {
+  readonly column: Column<DataTableFeatures, TData>;
   /** The column's name, which is what a screen reader calls the box. */
   readonly label?: string;
   readonly placeholder?: string;
   readonly debounceMs?: number;
 }
 
-export function TextFilter<TData>({column, label, placeholder, debounceMs = 500}: Readonly<TextFilterProps<TData>>) {
+export function TextFilter<TData extends RowData>({
+  column,
+  label,
+  placeholder,
+  debounceMs = 500,
+}: Readonly<TextFilterProps<TData>>) {
   // `useReactTable` hands back the same column object on every render, so the compiler
   // would cache `getFilterValue()` against it and this box would never hear about a
   // filter cleared from the toolbar. Rendering one text field costs nothing to repeat.

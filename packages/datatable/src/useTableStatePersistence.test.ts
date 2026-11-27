@@ -260,7 +260,7 @@ describe('useTableStatePersistence', () => {
       it('should update columnPinning field', () => {
         const {result} = renderHook(() => useTableStatePersistence(tableId));
 
-        const pinning = {left: ['select'], right: ['actions']};
+        const pinning = {start: ['select'], end: ['actions']};
         act(() => {
           result.current.updatePersistedField('columnPinning', pinning);
           vi.advanceTimersByTime(150);
@@ -542,7 +542,7 @@ describe('useTableStatePersistence, filters and a reset during a pending write',
       version: 2,
       density: 'compact',
       columnOrder: ['status', 'name'],
-      columnPinning: {left: ['status']},
+      columnPinning: {start: ['status'], end: []},
       columnSizing: {name: 240},
       columnVisibility: {status: false},
       grouping: ['status'],
@@ -554,7 +554,7 @@ describe('useTableStatePersistence, filters and a reset during a pending write',
     expect(result.current.loadPersistedState()).toEqual(state);
   });
 
-  it.each([{left: 'status'}, {left: ['status'], right: [3]}])('drops pinning it cannot read: %j', (columnPinning) => {
+  it.each([{start: 'status'}, {start: ['status'], end: [3]}])('drops pinning it cannot read: %j', (columnPinning) => {
     localStorageMock.setItem(
       getTableStateStorageKey('filter-table'),
       JSON.stringify({density: 'compact', columnPinning}),

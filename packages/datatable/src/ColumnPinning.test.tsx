@@ -109,7 +109,7 @@ describe('DataTable column pinning', () => {
 
     await pin('Description');
 
-    // Regression: `getHeaderGroups()` renders `columnPinning.left` ahead of `columnOrder`,
+    // Regression: `getHeaderGroups()` renders `columnPinning.start` ahead of `columnOrder`,
     // so pinning used to push the checkbox to the right of the frozen column in the header
     // while the body kept it on the left.
     await waitFor(() => {
@@ -131,7 +131,7 @@ describe('DataTable column pinning', () => {
   });
 
   it('keeps the header and the body in step when two pinned columns are reordered', async () => {
-    // Regression: the header paints `columnPinning.left` in the array's own order while
+    // Regression: the header paints `columnPinning.start` in the array's own order while
     // the body follows `columnOrder`, so a drag that reordered the frozen block rewrote
     // the order and left the pin array behind. The header then labelled the wrong cells.
     render(<DataTable tableId="pin-reorder" data={testData} columns={testColumns} enableRowSelection />);

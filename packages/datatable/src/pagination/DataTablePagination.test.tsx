@@ -10,15 +10,16 @@
  * is the arrangement a consumer composing the pieces by hand ends up with.
  */
 import type {PaginationState} from '@tanstack/react-table';
-import {getCoreRowModel, getFilteredRowModel, getPaginationRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import userEvent from '@testing-library/user-event';
 import type {ComponentProps} from 'react';
 import {useState} from 'react';
 import {describe, expect, it} from 'vitest';
 
+import {dataTableFeatures} from '../core/features';
 import {DataTableProvider} from '../DataTableContext';
 import type {TestRole} from '../test/test-utils';
-import {generateTestRoles, render, screen} from '../test/test-utils';
+import {generateTestRoles, render, screen, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import type {DataTableColumnDef} from '../types';
 import {DataTablePagination} from './DataTablePagination';
 
@@ -43,15 +44,16 @@ function Harness({
 }: Readonly<HarnessProps>) {
   'use no memo';
   const [pagination, setPagination] = useState<PaginationState>({pageIndex: 0, pageSize: 10});
-  const table = useReactTable({
+  const table = useTable({
+    features: dataTableFeatures,
+    ...CORE_ROW_MODEL_ONLY,
+    manualFiltering: false,
+    manualPagination: false,
     data,
     columns,
     state: {pagination},
     onPaginationChange: setPagination,
     getRowId: (row) => row.id,
-    getCoreRowModel: getCoreRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
     ...(manualPagination && {manualPagination: true, pageCount: -1}),
   });
 

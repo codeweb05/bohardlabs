@@ -23,7 +23,7 @@ function baseOptions(overrides: Partial<UseDataTableStateOptions> = {}): UseData
     initialFilters: [],
     initialGlobalFilter: '',
     initialColumnOrder: [],
-    initialColumnPinning: {},
+    initialColumnPinning: {start: [], end: []},
     initialColumnVisibility: {},
     columnIds: ['name', 'email'],
     initialRowSelection: {},

@@ -81,7 +81,7 @@ describe('DataTable, totals footer', () => {
         columns={columns.map((column) => (column.id === 'reference' ? {...column, meta: undefined} : column))}
         data={orders}
         enableRowSelection
-        initialColumnPinning={{left: ['reference'], right: []}}
+        initialColumnPinning={{start: ['reference'], end: []}}
       />,
     );
 

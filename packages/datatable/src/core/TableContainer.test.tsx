@@ -12,14 +12,16 @@
  * The table instance keeps its own state here, so the assertions are on what the first
  * paint shows for a given initial state.
  */
-import type {InitialTableState} from '@tanstack/react-table';
-import {getCoreRowModel, getExpandedRowModel, useReactTable} from '@tanstack/react-table';
+import type {TableState} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import type {ComponentProps} from 'react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 
 import {DataTableProvider} from '../DataTableContext';
-import {render, screen} from '../test/test-utils';
+import {render, screen, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import type {CellOverflowMode, DataTableColumnDef, RowData} from '../types';
+import {dataTableFeatures} from './features';
+import type {DataTableFeatures} from './features';
 import {TableContainer} from './TableContainer';
 
 interface Item extends RowData {
@@ -43,18 +45,19 @@ const expandColumn: DataTableColumnDef<Item> = {id: 'expand', header: () => null
 
 interface HarnessProps extends Omit<ComponentProps<typeof TableContainer<Item>>, 'table'> {
   readonly columns?: DataTableColumnDef<Item>[];
-  readonly initialState?: InitialTableState;
+  readonly initialState?: Partial<TableState<DataTableFeatures>>;
 }
 
 function Harness({columns = dataColumns, initialState, ...containerProps}: Readonly<HarnessProps>) {
   'use no memo';
-  const table = useReactTable({
+  const table = useTable({
+    features: dataTableFeatures,
+    ...CORE_ROW_MODEL_ONLY,
+    manualExpanding: false,
     data,
     columns,
     initialState,
     enableRowSelection: true,
-    getCoreRowModel: getCoreRowModel(),
-    getExpandedRowModel: getExpandedRowModel(),
   });
 
   return (
@@ -144,10 +147,15 @@ describe('TableContainer, measuring where a frozen column sits', () => {
 
   function Pinned({pinned, overflow}: Readonly<{pinned: string[]; overflow?: CellOverflowMode}>) {
     'use no memo';
-    const table = useReactTable({data, columns: dataColumns, getCoreRowModel: getCoreRowModel()});
+    const table = useTable({features: dataTableFeatures, ...CORE_ROW_MODEL_ONLY, data, columns: dataColumns});
 
     return (
-      <DataTableProvider table={table} density="comfortable" setDensity={() => {}} columnPinning={{left: pinned}}>
+      <DataTableProvider
+        table={table}
+        density="comfortable"
+        setDensity={() => {}}
+        columnPinning={{start: pinned, end: []}}
+      >
         <TableContainer table={table} enableColumnPinning ariaLabel="Products" defaultOverflow={overflow} />
       </DataTableProvider>
     );

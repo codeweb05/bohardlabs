@@ -6,13 +6,14 @@ import type {Row, Table} from '@tanstack/react-table';
 import {flexRender} from '@tanstack/react-table';
 import {useId, useState} from 'react';
 
+import type {DataTableFeatures} from '../core/features';
 import {useLabels} from '../i18n';
 import {visibleRowActions} from '../rowActions';
 import {RowActionsMenu} from '../RowActionsMenu';
 import type {DataTableColumnDef, RowAction, RowData} from '../types';
 
 /** The columns a card shows, sorted by `mobileOrder`; the first is its title. */
-function cardColumns<TData extends RowData>(table: Table<TData>) {
+function cardColumns<TData extends RowData>(table: Table<DataTableFeatures, TData>) {
   return table
     .getAllLeafColumns()
     .filter((col) => {
@@ -34,7 +35,7 @@ function cardColumns<TData extends RowData>(table: Table<TData>) {
 /** Enter opens the card's row, Space toggles its selection. */
 function handleCardKey<TData extends RowData>(
   event: React.KeyboardEvent<HTMLElement>,
-  row: Row<TData>,
+  row: Row<DataTableFeatures, TData>,
   onRowClick: ((row: TData) => void) | undefined,
   canSelectThisRow: boolean,
 ) {
@@ -52,8 +53,8 @@ function handleCardKey<TData extends RowData>(
 }
 
 interface CardItemProps<TData extends RowData> {
-  readonly row: Row<TData>;
-  readonly table: Table<TData>;
+  readonly row: Row<DataTableFeatures, TData>;
+  readonly table: Table<DataTableFeatures, TData>;
   readonly rowActions?: readonly RowAction<TData>[];
   readonly onRowClick?: (row: TData) => void;
   readonly enableExpanding?: boolean;
@@ -77,7 +78,9 @@ export function CardItem<TData extends RowData>({
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const titleId = useId();
 
-  const canSelect = !!table.options.enableRowSelection;
+  // `table.options` is what the table was given, without TanStack's defaults, and selection
+  // is on unless it was turned off.
+  const canSelect = table.options.enableRowSelection !== false;
   const canSelectThisRow = canSelect && row.getCanSelect();
 
   const mobileColumns = cardColumns(table);

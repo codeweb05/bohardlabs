@@ -1,13 +1,14 @@
 import type {SelectChangeEvent} from '@mui/material';
 import {FormControl, MenuItem, Select} from '@mui/material';
-import type {Column} from '@tanstack/react-table';
+import type {Column, RowData} from '@tanstack/react-table';
 import {useState} from 'react';
 
+import type {DataTableFeatures} from '../core/features';
 import {useLabels} from '../i18n';
 import {useDebouncedCommit} from './useDebouncedCommit';
 
-interface BooleanFilterProps<TData> {
-  readonly column: Column<TData>;
+interface BooleanFilterProps<TData extends RowData> {
+  readonly column: Column<DataTableFeatures, TData>;
   /** The column's name, which is what a screen reader calls the control. */
   readonly label?: string;
   readonly trueLabel?: string;
@@ -21,7 +22,7 @@ function booleanToString(value: boolean | undefined): string {
   return value ? 'true' : 'false';
 }
 
-export function BooleanFilter<TData>({
+export function BooleanFilter<TData extends RowData>({
   column,
   label,
   trueLabel,

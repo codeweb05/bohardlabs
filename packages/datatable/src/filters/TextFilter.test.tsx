@@ -6,13 +6,15 @@
  * dropped, not stored as '') are exercised for real.
  */
 import type {ColumnDef, ColumnFiltersState} from '@tanstack/react-table';
-import {getCoreRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {useState} from 'react';
 import {describe, expect, it} from 'vitest';
 
-import {render} from '../test/test-utils';
+import type {DataTableFeatures} from '../core/features';
+import {dataTableFeatures} from '../core/features';
+import {render, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import {TextFilter} from './TextFilter';
 
 interface Row {
@@ -20,7 +22,7 @@ interface Row {
 }
 
 const data: Row[] = [{name: 'alpha'}, {name: 'beta'}];
-const columns: ColumnDef<Row>[] = [{id: 'name', accessorKey: 'name'}];
+const columns: ColumnDef<DataTableFeatures, Row>[] = [{id: 'name', accessorKey: 'name'}];
 
 interface HarnessProps {
   readonly initial?: ColumnFiltersState;
@@ -30,12 +32,13 @@ interface HarnessProps {
 
 function Harness({initial = [], placeholder, debounceMs = 0}: Readonly<HarnessProps>) {
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>(initial);
-  const table = useReactTable({
+  const table = useTable({
+    features: dataTableFeatures,
+    ...CORE_ROW_MODEL_ONLY,
     data,
     columns,
     state: {columnFilters},
     onColumnFiltersChange: setColumnFilters,
-    getCoreRowModel: getCoreRowModel(),
   });
   const column = table.getColumn('name');
 
@@ -167,11 +170,16 @@ describe('TextFilter — re-rendering', () => {
 describe('Regression — an external change to the filter must reach the text box', () => {
   /** Fully controlled: the value comes from outside, as it does after a reset. */
   function ControlledHarness({filters}: Readonly<{filters: ColumnFiltersState}>) {
-    const table = useReactTable({
+    // The compiler skipped a component calling v8's `useReactTable`; it compiles one calling
+    // `useTable`, and would then cache the filter against its unchanged column. A consumer
+    // re-renders the filter, so this harness has to as well.
+    'use no memo';
+    const table = useTable({
+      features: dataTableFeatures,
+      ...CORE_ROW_MODEL_ONLY,
       data,
       columns,
       state: {columnFilters: filters},
-      getCoreRowModel: getCoreRowModel(),
     });
     const column = table.getColumn('name');
     return column ? <TextFilter column={column} /> : null;

@@ -62,9 +62,8 @@ describe('DataTable with no filter or sort function on a column', () => {
     expect(column(1)).toEqual(['5']);
   });
 
-  it('sorts a short mixed string column by plain comparison, not alphanumerically', () => {
-    // react-table 8 picks the automatic sort from `flatRows.slice(10)`, rows 11 onwards, so a
-    // table of three rows gives it nothing to inspect and it falls back to `basic`.
+  it('sorts a short mixed string column alphanumerically, sampling the first 10 rows', () => {
+    // react-table 8 sampled `flatRows.slice(10)`, rows 11 onwards, so a short table sorted plainly.
     render(
       <DataTable
         columns={[nameColumn]}
@@ -73,7 +72,7 @@ describe('DataTable with no filter or sort function on a column', () => {
       />,
     );
 
-    expect(column(0)).toEqual(['item 1', 'item 10', 'item 2']);
+    expect(column(0)).toEqual(['item 1', 'item 2', 'item 10']);
   });
 
   it('sorts a number column numerically', () => {

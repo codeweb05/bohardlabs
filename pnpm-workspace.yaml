@@ -19,7 +19,7 @@ catalog:
   dayjs: ^1.11.23
   '@tanstack/react-query': ^5.108.4
   write-excel-file: ^4.1.1
-  '@tanstack/react-table': ^8.21.3
+  '@tanstack/react-table': ^9.3.1
   '@tanstack/react-virtual': ^3.14.10
   '@tanstack/react-form': ^1.33.5
   mui-tel-input: ^11.0.0

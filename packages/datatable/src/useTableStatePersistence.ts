@@ -52,7 +52,7 @@ function isWidth(value: unknown): boolean {
 
 function isPinning(value: unknown): boolean {
   if (!isRecord(value)) return false;
-  return [value.left, value.right].every((side) => side === undefined || isListOf(side, isString));
+  return isListOf(value.start, isString) && isListOf(value.end, isString);
 }
 
 /**

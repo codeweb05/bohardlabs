@@ -8,10 +8,13 @@
  * an Escape key to it gets the abort path, and it has to leave no pending move behind.
  */
 import type {ColumnDef} from '@tanstack/react-table';
-import {getCoreRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {act, renderHook} from '@testing-library/react';
 import {describe, expect, it, vi} from 'vitest';
 
+import type {DataTableFeatures} from '../core/features';
+import {dataTableFeatures} from '../core/features';
+import {CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import {useColumnOrdering} from './useColumnOrdering';
 
 interface Item {
@@ -22,7 +25,7 @@ interface Item {
 }
 
 const data: Item[] = [{id: 'item-1', name: 'Detergent', quantity: 2}];
-const columns: ColumnDef<Item>[] = [
+const columns: ColumnDef<DataTableFeatures, Item>[] = [
   {id: 'name', accessorKey: 'name'},
   {id: 'quantity', accessorKey: 'quantity'},
 ];
@@ -30,7 +33,7 @@ const columns: ColumnDef<Item>[] = [
 function renderColumnOrdering() {
   const onOrderChange = vi.fn<(order: string[]) => void>();
   const view = renderHook(() => {
-    const table = useReactTable({data, columns, getCoreRowModel: getCoreRowModel()});
+    const table = useTable({features: dataTableFeatures, ...CORE_ROW_MODEL_ONLY, data, columns});
     return useColumnOrdering<Item>(table, {onOrderChange});
   });
   return {...view, onOrderChange};
@@ -126,25 +129,6 @@ describe('useColumnOrdering, moving a column by id', () => {
     });
 
     expect(onOrderChange).not.toHaveBeenCalled();
-  });
-
-  it('still reorders when the pinning state carries no left list', () => {
-    const onOrderChange = vi.fn<(order: string[]) => void>();
-    const {result} = renderHook(() => {
-      const table = useReactTable({
-        data,
-        columns,
-        initialState: {columnPinning: {}},
-        getCoreRowModel: getCoreRowModel(),
-      });
-      return useColumnOrdering<Item>(table, {onOrderChange});
-    });
-
-    act(() => {
-      result.current.moveColumn('quantity', 'name');
-    });
-
-    expect(onOrderChange).toHaveBeenCalledExactlyOnceWith(['quantity', 'name']);
   });
 });
 

@@ -100,5 +100,19 @@ export function parentOf(element: HTMLElement): HTMLElement {
   return parent;
 }
 
+/**
+ * Options for a bare `useTable` harness that turn off every row model but the core one.
+ * `dataTableFeatures` registers them all, so without these a harness pages its rows at ten
+ * and applies its filters and sorts. A harness that needs one model back sets that flag to
+ * `false` after the spread.
+ */
+export const CORE_ROW_MODEL_ONLY = {
+  manualFiltering: true,
+  manualSorting: true,
+  manualPagination: true,
+  manualExpanding: true,
+  manualGrouping: true,
+} as const;
+
 export {fireEvent, screen, waitFor} from '@testing-library/react';
 export {customRender as render};

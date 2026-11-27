@@ -5,10 +5,11 @@ import {Fragment, useMemo} from 'react';
 import {useTableCore, useTableUI} from '../DataTableContext.hooks';
 import {isRowExpanded, type TableExpansionProps} from '../expansion';
 import type {CellOverflowMode, RowAction, RowData} from '../types';
+import type {DataTableFeatures} from './features';
 import {TableRow} from './TableRow';
 
 interface TableBodyProps<TData extends RowData> extends TableExpansionProps<TData> {
-  readonly table: Table<TData>;
+  readonly table: Table<DataTableFeatures, TData>;
   readonly rowActions?: readonly RowAction<TData>[];
   readonly columnStyles?: Record<string, React.CSSProperties>;
   readonly onRowClick?: (row: TData) => void;

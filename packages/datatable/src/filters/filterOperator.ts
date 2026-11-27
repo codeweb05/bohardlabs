@@ -22,7 +22,10 @@ function operatorOfValue(value: unknown): FilterOperator {
  * Shared by the request (`useServerSidePagination`) and the filter chips, so a chip says
  * what was sent.
  */
-export function filterOperator(value: unknown, config: ColumnFilterConfig | undefined): FilterOperator {
+export function filterOperator(
+  value: unknown,
+  config: Pick<ColumnFilterConfig, 'type' | 'operator'> | undefined,
+): FilterOperator {
   if (config?.operator) return config.operator;
   switch (config?.type) {
     case 'text':

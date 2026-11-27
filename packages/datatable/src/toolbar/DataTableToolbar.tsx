@@ -20,6 +20,7 @@ import {useState} from 'react';
 import type {ReactNode} from 'react';
 
 import {ConfirmSlot} from '../config/ConfigContext';
+import type {DataTableFeatures} from '../core/features';
 import {useLabels} from '../i18n';
 import type {
   BulkAction,
@@ -39,7 +40,7 @@ import {GlobalSearch} from './GlobalSearch';
 import {performBulkAction} from './performBulkAction';
 
 interface DataTableToolbarProps<TData extends RowData> {
-  readonly table: Table<TData>;
+  readonly table: Table<DataTableFeatures, TData>;
   // Latest column definitions — passed explicitly so that React Compiler
   // re-renders this component (and its children, like FilterPanel) whenever the
   // caller updates a columnDef field such as `filterConfig.options`.

@@ -1,12 +1,13 @@
 import ClearIcon from '@mui/icons-material/Clear';
 import {Box, IconButton, InputAdornment, TextField} from '@mui/material';
-import type {Column} from '@tanstack/react-table';
+import type {Column, RowData} from '@tanstack/react-table';
 import {useEffect, useRef, useState} from 'react';
 
+import type {DataTableFeatures} from '../core/features';
 import {useLabels} from '../i18n';
 
-interface NumberFilterProps<TData> {
-  readonly column: Column<TData>;
+interface NumberFilterProps<TData extends RowData> {
+  readonly column: Column<DataTableFeatures, TData>;
   /** The column's name, which is what a screen reader calls the control. */
   readonly label?: string;
   readonly placeholder?: string;
@@ -70,7 +71,10 @@ function isSameFilterValue(a: unknown, b: unknown): boolean {
  * Module-level so the effects below can call it without listing it as a dependency,
  * which would restart the debounce timer on every render.
  */
-function commitFilterValue<TData>(column: Column<TData>, next: NumberFilterValue): void {
+function commitFilterValue<TData extends RowData>(
+  column: Column<DataTableFeatures, TData>,
+  next: NumberFilterValue,
+): void {
   if (!isSameFilterValue(column.getFilterValue(), next)) {
     column.setFilterValue(next);
   }
@@ -109,7 +113,7 @@ function getSyncedValues(
   return {min: '', max: '', single: ''};
 }
 
-export function NumberFilter<TData>({
+export function NumberFilter<TData extends RowData>({
   column,
   label,
   placeholder,

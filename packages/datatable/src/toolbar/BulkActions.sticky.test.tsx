@@ -4,14 +4,16 @@
  * `allMatching: true` with the table's state, and acts on the filter instead of the ids.
  */
 import type {ColumnDef, RowSelectionState} from '@tanstack/react-table';
-import {getCoreRowModel, getFilteredRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {screen, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {useState} from 'react';
 import {describe, expect, it, vi} from 'vitest';
 
+import type {DataTableFeatures} from '../core/features';
+import {dataTableFeatures} from '../core/features';
 import {DEFAULT_LABELS} from '../i18n';
-import {parentOf, render} from '../test/test-utils';
+import {parentOf, render, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import type {BulkAction, BulkActionContext, BulkActionResult} from '../types';
 import {BulkActions} from './BulkActions';
 
@@ -22,7 +24,7 @@ interface Order {
 
 const page: Order[] = [{id: 'o-1'}, {id: 'o-2'}, {id: 'o-3'}];
 
-const columns: ColumnDef<Order>[] = [{id: 'id', accessorKey: 'id'}];
+const columns: ColumnDef<DataTableFeatures, Order>[] = [{id: 'id', accessorKey: 'id'}];
 
 const WHOLE_PAGE: RowSelectionState = {'o-1': true, 'o-2': true, 'o-3': true};
 
@@ -46,7 +48,9 @@ function renderBar(onClick: OnClick, options: HarnessOptions = {}) {
     'use no memo';
     const [rowSelection, setRowSelection] = useState<RowSelectionState>(selected);
     const [globalFilter, setGlobalFilter] = useState('');
-    const table = useReactTable({
+    const table = useTable({
+      features: dataTableFeatures,
+      ...CORE_ROW_MODEL_ONLY,
       data: page,
       columns,
       state: {rowSelection, globalFilter},
@@ -54,8 +58,6 @@ function renderBar(onClick: OnClick, options: HarnessOptions = {}) {
       enableRowSelection: true,
       manualFiltering: true,
       getRowId: (row) => row.id,
-      getCoreRowModel: getCoreRowModel(),
-      getFilteredRowModel: getFilteredRowModel(),
     });
     return (
       <>

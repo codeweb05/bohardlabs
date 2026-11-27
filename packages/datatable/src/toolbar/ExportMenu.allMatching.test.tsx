@@ -6,14 +6,16 @@
  * fetched by the consumer with the table's state at the click. Without it, the menu says
  * "Current page only", so the file is never silently partial.
  */
-import {getCoreRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import type {TableState} from '@tanstack/react-table';
 import {screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
+import {dataTableFeatures} from '../core/features';
+import type {DataTableFeatures} from '../core/features';
 import {DEFAULT_LABELS} from '../i18n';
-import {render} from '../test/test-utils';
+import {render, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import type {DataTableColumnDef, ExportFormat, RowData, ServerTableState} from '../types';
 import {ExportMenu} from './ExportMenu';
 
@@ -78,21 +80,29 @@ interface HarnessProps {
   readonly totalRows?: number;
   readonly manualPagination?: boolean;
   readonly formats?: ExportFormat[];
-  readonly initialState?: Partial<TableState>;
+  readonly initialState?: Partial<TableState<DataTableFeatures>>;
   readonly onExport?: (format: ExportFormat, data: Payout[]) => void;
   readonly onExportComplete?: (format: ExportFormat, success: boolean) => void;
   /** False for a table with no `getRowId`, which TanStack then ids by index. */
   readonly rowIds?: boolean;
+  readonly columns?: DataTableColumnDef<Payout>[];
 }
 
-function Harness({formats = ['csv'], initialState, rowIds = true, ...props}: Readonly<HarnessProps>) {
+function Harness({
+  formats = ['csv'],
+  initialState,
+  rowIds = true,
+  columns: tableColumns = columns,
+  ...props
+}: Readonly<HarnessProps>) {
   'use no memo';
-  const table = useReactTable({
+  const table = useTable({
+    features: dataTableFeatures,
+    ...CORE_ROW_MODEL_ONLY,
     data: page,
-    columns,
+    columns: tableColumns,
     initialState,
     getRowId: rowIds ? (row) => row.id : undefined,
-    getCoreRowModel: getCoreRowModel(),
   });
   return <ExportMenu table={table} formats={formats} manualPagination {...props} />;
 }
@@ -168,6 +178,31 @@ describe('ExportMenu, all matching rows', () => {
     await waitFor(() =>
       expect(download.lines()).toEqual(['Order,Status', '#10482,PENDING', '#10477,PAID', '#10469,PAID']),
     );
+  });
+
+  it("formats rows the table never held with the column's own cell renderer", async () => {
+    const download = setupDownloadMocks();
+    // The renderer draws from `getValue()`, so a fetched row only reads right when its cells
+    // resolve the accessor the way a held row's do.
+    const formatted: DataTableColumnDef<Payout>[] = [
+      {
+        id: 'reference',
+        accessorFn: (row) => row.reference.slice(1),
+        header: 'Order',
+        cell: ({getValue}) => <span>{`No. ${String(getValue())}`}</span>,
+      },
+    ];
+    render(<Harness columns={formatted} exportRows={() => Promise.resolve(matching)} totalRows={3} />);
+
+    await openMenu();
+    await userEvent.click(await csvItem(DEFAULT_LABELS.exportCurrentPage(1)));
+    await waitFor(() => expect(download.lines()).toEqual(['Order', 'No. 10482']));
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+
+    await openMenu();
+    await userEvent.click(await csvItem(DEFAULT_LABELS.exportAllMatching(3)));
+
+    await waitFor(() => expect(download.lines()).toEqual(['Order', 'No. 10482', 'No. 10477', 'No. 10469']));
   });
 
   it('still exports the page alone from the current page items', async () => {

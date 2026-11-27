@@ -7,14 +7,15 @@ import type {Column, Row, Table} from '@tanstack/react-table';
 import {useState} from 'react';
 
 import {BOTTOM_RIGHT_ORIGIN} from '../AnchoredMenu';
+import type {DataTableFeatures} from '../core/features';
 import {useTableUI} from '../DataTableContext.hooks';
 import {DEFAULT_LABELS, useLabels} from '../i18n';
 import type {DataTableColumnDef, RowData} from '../types';
 
 interface CardBarProps<TData extends RowData> {
-  readonly table: Table<TData>;
+  readonly table: Table<DataTableFeatures, TData>;
   /** The rows on screen: the page the select-all checkbox acts on. */
-  readonly rows: readonly Row<TData>[];
+  readonly rows: readonly Row<DataTableFeatures, TData>[];
   /**
    * `DataTableProps.enableSorting`. The table option cannot stand in for it: TanStack
    * defaults `onSortingChange` and column sortability on whether or not the table sorts.
@@ -23,7 +24,7 @@ interface CardBarProps<TData extends RowData> {
 }
 
 /** The name a card gives a column: the same one its label/value pairs show. */
-function columnLabel<TData extends RowData>(column: Column<TData>): string {
+function columnLabel<TData extends RowData>(column: Column<DataTableFeatures, TData>): string {
   const def = column.columnDef as DataTableColumnDef<TData>;
   return def.mobileLabel ?? (typeof def.header === 'string' ? def.header : column.id);
 }
@@ -41,7 +42,9 @@ export function CardBar<TData extends RowData>({table, rows, enableSorting}: Rea
   const {rowSelection, sorting} = useTableUI();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
 
-  const canSelect = !!table.options.enableRowSelection;
+  // `table.options` is what the table was given, without TanStack's defaults, and selection
+  // is on unless it was turned off.
+  const canSelect = table.options.enableRowSelection !== false;
   // An empty string from a consumer would leave the checkbox unnamed; the header falls back the same way.
   const selectAllLabel = labels.selectAll || DEFAULT_LABELS.selectAll;
   const sortableColumns = enableSorting

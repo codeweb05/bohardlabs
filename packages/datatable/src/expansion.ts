@@ -2,13 +2,14 @@ import type {SxProps, Theme} from '@mui/material';
 import type {Row} from '@tanstack/react-table';
 import type {ReactNode} from 'react';
 
+import type {DataTableFeatures} from './core/features';
 import type {ExpandTrigger, RowData} from './types';
 
 /** Shared expansion props for the desktop table surface (body + container). */
 export interface TableExpansionProps<TData extends RowData> {
   readonly enableExpanding?: boolean;
   readonly expandTrigger?: ExpandTrigger;
-  readonly renderExpandedRow?: (row: Row<TData>) => ReactNode;
+  readonly renderExpandedRow?: (row: Row<DataTableFeatures, TData>) => ReactNode;
   readonly animateExpansion?: boolean;
   readonly getRowSx?: (row: TData) => SxProps<Theme> | undefined;
 }
@@ -21,7 +22,7 @@ export interface TableExpansionProps<TData extends RowData> {
  * compound `${orderId}-${lineId}`), and the panel then never opens.
  */
 export function isRowExpanded<TData extends RowData>(
-  row: Row<TData>,
+  row: Row<DataTableFeatures, TData>,
   enableExpanding: boolean,
   expanded: Record<string, boolean> | boolean | undefined,
 ): boolean {

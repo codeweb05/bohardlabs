@@ -7,15 +7,17 @@
  * wired up, in which case this is its contract, or it gets deleted.
  */
 import type {ColumnDef, ExpandedState} from '@tanstack/react-table';
-import {getCoreRowModel, getExpandedRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {useState} from 'react';
 import {describe, expect, it, vi} from 'vitest';
 
+import type {DataTableFeatures} from '../core/features';
+import {dataTableFeatures} from '../core/features';
 import {DataTableProvider} from '../DataTableContext';
 import {DEFAULT_LABELS} from '../i18n';
-import {render} from '../test/test-utils';
+import {render, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import {ExpandToggle} from './ExpandToggle';
 
 interface Item {
@@ -29,7 +31,7 @@ const data: Item[] = [
   {id: 'row-2', name: 'Softener'},
 ];
 
-const columns: ColumnDef<Item>[] = [{id: 'name', accessorKey: 'name'}];
+const columns: ColumnDef<DataTableFeatures, Item>[] = [{id: 'name', accessorKey: 'name'}];
 
 const EXPAND_ALL = DEFAULT_LABELS.expandAll;
 const COLLAPSE_ALL = DEFAULT_LABELS.collapseAll;
@@ -41,15 +43,16 @@ const COLLAPSE_ALL = DEFAULT_LABELS.collapseAll;
 function renderExpandToggle(initial: ExpandedState = {}, rows: Item[] = data) {
   function Harness() {
     const [expanded, setExpanded] = useState<ExpandedState>(initial);
-    const table = useReactTable({
+    const table = useTable({
+      features: dataTableFeatures,
+      ...CORE_ROW_MODEL_ONLY,
+      manualExpanding: false,
       data: rows,
       columns,
       state: {expanded},
       onExpandedChange: setExpanded,
       getRowId: (row) => row.id,
       getRowCanExpand: () => true,
-      getCoreRowModel: getCoreRowModel(),
-      getExpandedRowModel: getExpandedRowModel(),
     });
     return (
       <DataTableProvider<Item> table={table} density="comfortable" setDensity={vi.fn()} expanded={expanded as never}>
@@ -117,7 +120,7 @@ describe('ExpandToggle', () => {
 
   it('throws a clear error outside a provider', () => {
     function Bare() {
-      const table = useReactTable({data, columns, getCoreRowModel: getCoreRowModel()});
+      const table = useTable({features: dataTableFeatures, ...CORE_ROW_MODEL_ONLY, data, columns});
       return <ExpandToggle table={table} />;
     }
 

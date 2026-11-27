@@ -1,6 +1,7 @@
 import type {Row} from '@tanstack/react-table';
 import {useCallback, useState} from 'react';
 
+import type {DataTableFeatures} from '../core/features';
 import {getErrorMessage} from '../query/errors';
 import type {RowData, UseInlineEditOptions, UseInlineEditReturn} from '../types';
 
@@ -38,7 +39,7 @@ export function useInlineEdit<TData extends RowData>(options: UseInlineEditOptio
   const isEditing = useCallback((rowId: string) => editingRowId === rowId, [editingRowId]);
 
   // Start editing a row
-  const startEdit = useCallback((row: Row<TData>) => {
+  const startEdit = useCallback((row: Row<DataTableFeatures, TData>) => {
     const rowId = String(row.original.id);
     setEditingRowId(rowId);
     setOriginalData(row.original);

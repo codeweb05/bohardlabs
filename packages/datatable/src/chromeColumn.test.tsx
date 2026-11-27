@@ -5,11 +5,12 @@
  * table instance, for example). They have to come out empty there, and the column has
  * to stay out of every feature that only makes sense for data.
  */
-import {flexRender, getCoreRowModel, useReactTable} from '@tanstack/react-table';
+import {flexRender, useTable} from '@tanstack/react-table';
 import {describe, expect, it} from 'vitest';
 
 import {chromeColumn} from './chromeColumn';
-import {render, screen} from './test/test-utils';
+import {dataTableFeatures} from './core/features';
+import {render, screen, CORE_ROW_MODEL_ONLY} from './test/test-utils';
 
 interface Item {
   readonly id: string;
@@ -21,7 +22,7 @@ const data: Item[] = [{id: 'row-1'}];
 function GenericTable({header}: Readonly<{header?: string}>) {
   'use no memo';
   const columns = [header === undefined ? chromeColumn<Item>('select', 48) : chromeColumn<Item>('actions', 56, header)];
-  const table = useReactTable({data, columns, getCoreRowModel: getCoreRowModel()});
+  const table = useTable({features: dataTableFeatures, ...CORE_ROW_MODEL_ONLY, data, columns});
   return (
     <table>
       <thead>

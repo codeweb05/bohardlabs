@@ -1,6 +1,7 @@
 import type {Table} from '@tanstack/react-table';
 import {useCallback, useEffect, useRef, useState} from 'react';
 
+import type {DataTableFeatures} from '../core/features';
 import type {RowData} from '../types';
 
 /** The narrowest and widest one column may get, where that differs from the table's. */
@@ -17,7 +18,7 @@ interface ResizeState {
 }
 
 interface UseColumnResizeOptions<TData extends RowData> {
-  table: Table<TData>;
+  table: Table<DataTableFeatures, TData>;
   minWidth?: number;
   maxWidth?: number;
 }

@@ -9,15 +9,17 @@
  * path itself and never render this component. Kept as a regression test.
  */
 import type {Cell, Row} from '@tanstack/react-table';
-import {getCoreRowModel, useReactTable} from '@tanstack/react-table';
+import {useTable} from '@tanstack/react-table';
 import {screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
+import type {DataTableFeatures} from '../core/features';
+import {dataTableFeatures} from '../core/features';
 import {DataTable} from '../DataTable';
 import type {TableEditingContextValue} from '../DataTableContext.hooks';
 import {TableEditingContext, useTableEditing} from '../DataTableContext.hooks';
-import {render} from '../test/test-utils';
+import {render, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import type {DataTableColumnDef, RowData} from '../types';
 import {EditableCell} from './EditableCell';
 
@@ -57,9 +59,17 @@ function Harness({
   columns,
   columnId,
 }: Readonly<{columns: DataTableColumnDef<Item>[]; columnId: string}>): React.ReactElement {
-  const table = useReactTable({data, columns, getCoreRowModel: getCoreRowModel(), getRowId: (row) => row.id});
-  const row: Row<Item> = table.getRowModel().rows[0];
-  const cell: Cell<Item, unknown> | undefined = row.getAllCells().find((c) => c.column.id === columnId);
+  const table = useTable({
+    features: dataTableFeatures,
+    ...CORE_ROW_MODEL_ONLY,
+    data,
+    columns,
+    getRowId: (row) => row.id,
+  });
+  const row: Row<DataTableFeatures, Item> = table.getRowModel().rows[0];
+  const cell: Cell<DataTableFeatures, Item, unknown> | undefined = row
+    .getAllCells()
+    .find((c) => c.column.id === columnId);
   if (!cell) throw new Error(`No cell for column ${columnId}`);
   return <EditableCell cell={cell} row={row} column={cell.column} table={table} />;
 }
@@ -483,7 +493,7 @@ describe('EditableCell, partial data', () => {
 // Failed when written; passes now that TableCell delegates to EditableCell.
 // ===========================================================================
 describe('Regression — the table must render the built-in edit fields', () => {
-  function StartEditButton({row}: Readonly<{row: Row<Item>}>) {
+  function StartEditButton({row}: Readonly<{row: Row<DataTableFeatures, Item>}>) {
     const {startEdit} = useTableEditing<Item>();
     return (
       <button type="button" onClick={() => startEdit(row)}>
