@@ -49,7 +49,8 @@ export function TableBody<TData extends RowData>({
   // `sorting` is a dep because a client-side sort reorders the rows and changes nothing
   // else in this list. A filter needs no entry of its own: it resets the page, and that
   // hands this memo a new `pagination`.
-  // `table` is a stable identity; the rest of the list is the compiler-visible signature.
+  // `table` changes only when its options or state do; the rest of the list is the
+  // compiler-visible signature.
   // Held in a variable so the compiler cannot prove the callback ignores those inputs and
   // drop them. Inlining the array made column swaps and similar updates paint stale cells.
   const rowDeps = [table, pagination, expanded, columnVisibility, columnOrder, sorting, dataVersion, columnsVersion];

@@ -7,6 +7,7 @@ import type {
   SortingState,
   ColumnVisibilityState,
   Table,
+  TableOptions,
 } from '@tanstack/react-table';
 import {useTable} from '@tanstack/react-table';
 import {useEffect, useMemo} from 'react';
@@ -51,7 +52,6 @@ export interface UseTableInstanceOptions<TData extends RowData> {
 }
 
 export function useTableInstance<TData extends RowData>(options: UseTableInstanceOptions<TData>) {
-  'use no memo';
   const {
     data,
     tableColumns,
@@ -100,91 +100,137 @@ export function useTableInstance<TData extends RowData>(options: UseTableInstanc
     [state.columnPinning, columnOrder],
   );
 
-  // TanStack mutates the table instance in place. `'use no memo'` above opts the hook
-  // out of the compiler; this disable is the lint equivalent so CI does not annotate it.
+  // `useTable` hands back a new table object whenever the options object it is given is new,
+  // so an inline object here would make every render look like a state change to the
+  // `[table]` effects and memos downstream. Keyed on what actually goes into it.
+  const tableOptions = useMemo<TableOptions<DataTableFeatures, TData>>(
+    () => ({
+      features: dataTableFeatures,
+      data,
+      columns: tableColumns,
+      state: {
+        sorting: state.sorting,
+        columnFilters: enableFiltering ? state.columnFilters : NO_FILTERS,
+        globalFilter: state.globalFilter,
+        pagination: state.pagination,
+        columnOrder,
+        columnPinning,
+        columnSizing: state.columnSizing,
+        columnVisibility: state.columnVisibility,
+        rowSelection: state.rowSelection,
+        expanded: state.expanded,
+        grouping: state.grouping,
+      },
+      // TanStack defaults it to true, so a column would still sort from its header.
+      enableSorting,
+      manualPagination: !pagesItsOwnRows,
+      manualSorting: !enableSorting || manualSorting,
+      manualFiltering: !filters || manualFiltering,
+      manualGrouping: !enableGrouping,
+      getRowId: getRowId ? (row) => getRowId(row) : (row) => String(row.id),
 
-  const table = useTable({
-    features: dataTableFeatures,
-    data,
-    columns: tableColumns,
-    state: {
-      sorting: state.sorting,
-      columnFilters: enableFiltering ? state.columnFilters : NO_FILTERS,
-      globalFilter: state.globalFilter,
-      pagination: state.pagination,
+      ...(enablePagination && {
+        // TanStack would send the table to page one after every re-sort, re-filter and new
+        // `data` array. A filter resets the page itself, a sort should not move it, and
+        // rows that go away are handled below.
+        autoResetPageIndex: false,
+        // Zero is a known server total too. Leaving it as `undefined` tells TanStack the
+        // page count is unknown (`-1`), which makes an empty result impossible to normalize.
+        // `== null` because a consumer's API types may hand over a `null` total.
+        pageCount: totalRows == null ? undefined : Math.ceil(totalRows / state.pagination.pageSize),
+        onPaginationChange: state.handlePaginationChange as (
+          updater: PaginationState | ((prev: PaginationState) => PaginationState),
+        ) => void,
+      }),
+
+      ...(enableSorting && {
+        enableMultiSort,
+        enableSortingRemoval: true,
+        onSortingChange: state.handleSortingChange as (
+          updater: SortingState | ((prev: SortingState) => SortingState),
+        ) => void,
+      }),
+
+      ...(filters && {
+        onColumnFiltersChange: state.handleFiltersChange,
+        onGlobalFilterChange: state.handleGlobalFilterChange,
+        globalFilterFn: 'includesString',
+      }),
+
+      onColumnOrderChange: state.handleColumnOrderChange,
+
+      enableColumnPinning,
+      onColumnPinningChange: state.setColumnPinning,
+
+      onColumnVisibilityChange: state.handleColumnVisibilityChange as (
+        updater: ColumnVisibilityState | ((prev: ColumnVisibilityState) => ColumnVisibilityState),
+      ) => void,
+
+      enableColumnResizing,
+      columnResizeMode: 'onChange',
+      columnResizeDirection: 'ltr',
+      onColumnSizingChange: state.handleColumnSizingChange,
+
+      enableRowSelection,
+      enableMultiRowSelection,
+      onRowSelectionChange: state.handleRowSelectionChange as (
+        updater: RowSelectionState | ((prev: RowSelectionState) => RowSelectionState),
+      ) => void,
+
+      onExpandedChange: state.handleExpandedChange as (
+        updater: ExpandedState | ((prev: ExpandedState) => ExpandedState),
+      ) => void,
+      getRowCanExpand: enableExpanding ? () => true : () => false,
+
+      ...(enableGrouping && {
+        onGroupingChange: state.setGrouping,
+      }),
+    }),
+    [
+      data,
+      tableColumns,
+      totalRows,
+      getRowId,
+      state.sorting,
+      state.columnFilters,
+      state.globalFilter,
+      state.pagination,
+      state.columnSizing,
+      state.columnVisibility,
+      state.rowSelection,
+      state.expanded,
+      state.grouping,
+      state.handlePaginationChange,
+      state.handleSortingChange,
+      state.handleFiltersChange,
+      state.handleGlobalFilterChange,
+      state.handleColumnOrderChange,
+      state.setColumnPinning,
+      state.handleColumnVisibilityChange,
+      state.handleColumnSizingChange,
+      state.handleRowSelectionChange,
+      state.handleExpandedChange,
+      state.setGrouping,
       columnOrder,
       columnPinning,
-      columnSizing: state.columnSizing,
-      columnVisibility: state.columnVisibility,
-      rowSelection: state.rowSelection,
-      expanded: state.expanded,
-      grouping: state.grouping,
-    },
-    // TanStack defaults it to true, so a column would still sort from its header.
-    enableSorting,
-    manualPagination: !pagesItsOwnRows,
-    manualSorting: !enableSorting || manualSorting,
-    manualFiltering: !filters || manualFiltering,
-    manualGrouping: !enableGrouping,
-    getRowId: getRowId ? (row) => getRowId(row) : (row) => String(row.id),
-
-    ...(enablePagination && {
-      // TanStack would send the table to page one after every re-sort, re-filter and new
-      // `data` array. A filter resets the page itself, a sort should not move it, and
-      // rows that go away are handled below.
-      autoResetPageIndex: false,
-      // Zero is a known server total too. Leaving it as `undefined` tells TanStack the
-      // page count is unknown (`-1`), which makes an empty result impossible to normalize.
-      // `== null` because a consumer's API types may hand over a `null` total.
-      pageCount: totalRows == null ? undefined : Math.ceil(totalRows / state.pagination.pageSize),
-      onPaginationChange: state.handlePaginationChange as (
-        updater: PaginationState | ((prev: PaginationState) => PaginationState),
-      ) => void,
-    }),
-
-    ...(enableSorting && {
+      enableSorting,
+      manualSorting,
       enableMultiSort,
-      enableSortingRemoval: true,
-      onSortingChange: state.handleSortingChange as (
-        updater: SortingState | ((prev: SortingState) => SortingState),
-      ) => void,
-    }),
+      enableFiltering,
+      filters,
+      manualFiltering,
+      pagesItsOwnRows,
+      enablePagination,
+      enableColumnPinning,
+      enableColumnResizing,
+      enableRowSelection,
+      enableMultiRowSelection,
+      enableExpanding,
+      enableGrouping,
+    ],
+  );
 
-    ...(filters && {
-      onColumnFiltersChange: state.handleFiltersChange,
-      onGlobalFilterChange: state.handleGlobalFilterChange,
-      globalFilterFn: 'includesString',
-    }),
-
-    onColumnOrderChange: state.handleColumnOrderChange,
-
-    enableColumnPinning,
-    onColumnPinningChange: state.setColumnPinning,
-
-    onColumnVisibilityChange: state.handleColumnVisibilityChange as (
-      updater: ColumnVisibilityState | ((prev: ColumnVisibilityState) => ColumnVisibilityState),
-    ) => void,
-
-    enableColumnResizing,
-    columnResizeMode: 'onChange',
-    columnResizeDirection: 'ltr',
-    onColumnSizingChange: state.handleColumnSizingChange,
-
-    enableRowSelection,
-    enableMultiRowSelection,
-    onRowSelectionChange: state.handleRowSelectionChange as (
-      updater: RowSelectionState | ((prev: RowSelectionState) => RowSelectionState),
-    ) => void,
-
-    onExpandedChange: state.handleExpandedChange as (
-      updater: ExpandedState | ((prev: ExpandedState) => ExpandedState),
-    ) => void,
-    getRowCanExpand: enableExpanding ? () => true : () => false,
-
-    ...(enableGrouping && {
-      onGroupingChange: state.setGrouping,
-    }),
-  });
+  const table = useTable(tableOptions);
 
   useLastPageWithRows(table, state.pagination.pageIndex, pagesItsOwnRows);
 

@@ -207,6 +207,26 @@ const shipmentColumns: DataTableColumnDef<Shipment>[] = [
   },
 ];
 
+describe('the filter drawer, after a change from outside it', () => {
+  it('empties every filter in it when the filters are cleared', async () => {
+    // The drawer's filters are compiled components holding the same column object across
+    // renders; they still have to show the value the table holds now.
+    const user = userEvent.setup();
+    render(<DataTable columns={columns} data={orders} />);
+    const drawer = await openFilters(user);
+    await user.type(within(drawer).getByRole('textbox', {name: 'Customer'}), 'ann');
+    const total = within(within(drawer).getByRole('group', {name: 'Total'})).getByRole('textbox', {name: L.from});
+    await user.type(total, '4');
+    await user.tab();
+    await act(() => new Promise((resolve) => setTimeout(resolve, PAST_THE_DEBOUNCE)));
+
+    await user.click(await within(drawer).findByRole('button', {name: L.clearAll}));
+
+    await waitFor(() => expect(within(drawer).getByRole('textbox', {name: 'Customer'})).toHaveValue(''));
+    expect(total).toHaveValue('');
+  });
+});
+
 describe('filtering rows the table already holds', () => {
   it('keeps the rows inside a date range, both ends included', () => {
     render(

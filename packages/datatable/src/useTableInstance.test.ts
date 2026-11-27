@@ -14,7 +14,7 @@
  * a chevron.
  */
 import {act, renderHook} from '@testing-library/react';
-import {describe, expect, it} from 'vitest';
+import {describe, expect, it, vi} from 'vitest';
 
 import type {DataTableColumnDef, RowData} from './types';
 import {useDataTableState} from './useDataTableState';
@@ -168,5 +168,79 @@ describe('useTableInstance, grouping', () => {
 
     expect(result.current.atoms.grouping.get()).toEqual([]);
     expect(result.current.getRowModel().rows.map((row) => row.id)).toEqual(['row-1', 'row-2']);
+  });
+});
+
+describe('useTableInstance, identity between renders', () => {
+  it('keeps the table identity across a re-render with the same inputs', () => {
+    const {result, rerender} = renderTable();
+    const first = result.current;
+
+    rerender();
+
+    expect(result.current).toBe(first);
+  });
+
+  it('changes the table identity when sorting changes', () => {
+    const {result} = renderTable();
+    const first = result.current;
+
+    act(() => {
+      result.current.setSorting([{id: 'name', desc: true}]);
+    });
+
+    expect(result.current).not.toBe(first);
+    expect(result.current.state.sorting).toEqual([{id: 'name', desc: true}]);
+  });
+
+  it('does not re-run the last-page check on an unrelated render', () => {
+    // A page beyond the last one that never moves, so every run of the check asks for it.
+    const onPagination = vi.fn();
+    const beyondTheLastPage = {pageIndex: 3, pageSize: 10};
+    const {rerender} = renderHook(
+      ({count}: {readonly count: number}) => {
+        const state = useDataTableState({
+          initialPageSize: 10,
+          initialSorting: [],
+          initialFilters: [],
+          initialGlobalFilter: '',
+          initialColumnOrder: [],
+          initialColumnPinning: {start: [], end: []},
+          initialColumnVisibility: {},
+          columnIds: ['code', 'name'],
+          initialRowSelection: {},
+          manualPagination: false,
+          initialDensity: 'comfortable',
+          initialGrouping: [],
+          data,
+        });
+        useTableInstance<Item>({
+          data,
+          tableColumns,
+          state: {...state, pagination: beyondTheLastPage, handlePaginationChange: onPagination},
+          enablePagination: true,
+          manualPagination: false,
+          enableSorting: true,
+          manualSorting: false,
+          enableMultiSort: false,
+          enableFiltering: true,
+          enableGlobalFilter: true,
+          manualFiltering: false,
+          enableColumnPinning: true,
+          enableColumnResizing: true,
+          enableRowSelection: true,
+          enableMultiRowSelection: true,
+          enableExpanding: false,
+          enableGrouping: false,
+        });
+        return count;
+      },
+      {initialProps: {count: 0}},
+    );
+    expect(onPagination).toHaveBeenCalledOnce();
+
+    rerender({count: 1});
+
+    expect(onPagination).toHaveBeenCalledOnce();
   });
 });
