@@ -64,10 +64,8 @@ Then it is a one-line catalog bump.
 ### @tanstack/react-table 9: taken 2026-11-27
 
 Taken for `@vt-labs/datatable` 2.0, on 9.3.1, by the
-[plan](../superpowers/plans/open/2026-11-27-datatable-react-table-9.md). What the public
+[plan](../superpowers/plans/done/2026-11-27-datatable-react-table-9.md). What the public
 surface keeps through the move is [decision 0011](../decisions/0011-datatable-react-table-9.md).
-The entry stays here until the plan moves to `done/`, so the reason for the original deferral
-is still findable.
 
 ### oxc-transform-react 0.147.0 (pinned ^0.145.0)
 

@@ -5,7 +5,7 @@
 ## Context
 
 `@vt-labs/datatable` 2.0 moves from `@tanstack/react-table` 8 to 9
-([plan](../superpowers/plans/open/2026-11-27-datatable-react-table-9.md)). Three changes in
+([plan](../superpowers/plans/done/2026-11-27-datatable-react-table-9.md)). Three changes in
 react-table 9 reach the package's published contract, and each one forced a choice the plan
 could not make on its own.
 
@@ -32,7 +32,8 @@ column sets both.
 
 **D3. The filter and sort registry is fixed.** 2.0 registers every name react-table 8 resolved
 (nine filters, six sorts), plus react-table 9's `inDateRange`, so any string a 1.x column can
-write keeps working. Custom logic is
+write keeps working. Aggregation is registered the same way, with react-table 9's eleven
+built-in names, so a grouped table's string `aggregationFn` resolves. Custom logic is
 passed to the column as a function. Letting consumers register their own names is a later
 minor, if someone asks for it.
 
