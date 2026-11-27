@@ -61,28 +61,13 @@ carries none of the options TS 6 deprecated and 7 removes: no `baseUrl`, no `out
 [typescript-eslint#10940](https://github.com/typescript-eslint/typescript-eslint/issues/10940).
 Then it is a one-line catalog bump.
 
-### @tanstack/react-table 9.2.3 (on 8.21.3)
+### @tanstack/react-table 9: taken 2026-11-27
 
-**Blocker:** cost, not compatibility. v9 makes features tree-shakable by requiring an
-explicit `features` object, which threads a new `TFeatures` generic through every table
-type. 59 files here import from `@tanstack/react-table`, 34 of them source and 25 tests,
-pulling in `Table`, `Column`, `ColumnDef`, `Row`, `Header`, `Cell` and nine of the `*State`
-types. `DataTableColumnDef` and friends are re-exported from `index.ts`, so the new generic
-lands in `@vt-labs/datatable`'s published contract and consumers' own column definitions have
-to change with it.
-
-The API rename is the smaller half: `useReactTable` to `useTable`, row models become
-feature slots, `table.getState()` becomes `table.state`, and `ColumnPinningState` moves
-from `left`/`right` to `start`/`end`. That last one needs a read-side fallback in
-`useTableStatePersistence.ts`, because state already sitting in a consumer's localStorage
-uses the old keys.
-
-**Why not yet:** it is a semver-major for this package on its own, and it deserves its own
-plan and its own changeset rather than riding along inside a dependency sweep. v8.21.3 is
-current on its line and not deprecated.
-
-**Clears when:** someone writes the plan. It gets a file in `docs/superpowers/plans/open/`
-and a row on the [roadmap](../roadmap.md#5-repo-and-tooling).
+Taken for `@vt-labs/datatable` 2.0, on 9.3.1, by the
+[plan](../superpowers/plans/open/2026-11-27-datatable-react-table-9.md). What the public
+surface keeps through the move is [decision 0011](../decisions/0011-datatable-react-table-9.md).
+The entry stays here until the plan moves to `done/`, so the reason for the original deferral
+is still findable.
 
 ### oxc-transform-react 0.147.0 (pinned ^0.145.0)
 
