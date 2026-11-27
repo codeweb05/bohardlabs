@@ -10,9 +10,12 @@ import {readFileSync} from 'node:fs';
 import {dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-import {describe, expect, it} from 'vitest';
+import type {CellContext, Table} from '@tanstack/react-table';
+import type {ReactNode} from 'react';
+import {describe, expect, expectTypeOf, it} from 'vitest';
 
 import * as dataTable from './index';
+import type {DataTableColumnDef, DataTableFeatures, RowData} from './index';
 import * as server from './server';
 
 /** Every runtime export of the main entry, alphabetical. Add to this list only with intent. */
@@ -71,6 +74,32 @@ describe('public API', () => {
     for (const internal of ['ResizeHandle', 'TableHeader', 'TableRow', 'DateFilter', 'ExportMenu', 'BulkActions']) {
       expect(dataTable).not.toHaveProperty(internal);
     }
+  });
+});
+
+/**
+ * The types a consumer writes renderers and columns against. These are checked by
+ * `pnpm typecheck`, not at runtime, and pin the react-table 9 shapes the 2.0 surface promises.
+ */
+describe('public types', () => {
+  type Row = {id: number; name: string};
+
+  it('takes a named sort function as `sortFn`, and has no `sortingFn` any more', () => {
+    expectTypeOf({id: 'name', accessorKey: 'name', header: 'Name', sortFn: 'alphanumeric'} as const).toExtend<
+      DataTableColumnDef<Row>
+    >();
+    expectTypeOf<DataTableColumnDef<Row>>().not.toHaveProperty('sortingFn');
+  });
+
+  it('types a cell renderer with the exported feature set', () => {
+    const cell = (ctx: CellContext<DataTableFeatures, Row, string>): ReactNode => ctx.getValue();
+    expectTypeOf(cell).toExtend<NonNullable<DataTableColumnDef<Row, string>['cell']>>();
+  });
+
+  it('hands custom cells a table typed with the exported feature set', () => {
+    expectTypeOf<ReturnType<typeof dataTable.useTableCore<RowData>>['table']>().toEqualTypeOf<
+      Table<DataTableFeatures, RowData>
+    >();
   });
 });
 

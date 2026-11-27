@@ -105,6 +105,9 @@ export {
   useTableUI,
 } from './DataTableContext.hooks';
 
+// The react-table feature set, for typing a cell renderer or a `useTableCore().table`.
+export type {DataTableFeatures} from './core/features';
+
 export type {
   Aggregate,
   BulkAction,
