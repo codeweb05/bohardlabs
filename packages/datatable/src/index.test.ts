@@ -15,7 +15,7 @@ import type {ReactNode} from 'react';
 import {describe, expect, expectTypeOf, it} from 'vitest';
 
 import * as dataTable from './index';
-import type {DataTableColumnDef, DataTableFeatures, RowData} from './index';
+import type {CustomFilterProps, DataTableColumnDef, DataTableFeatures, RowData} from './index';
 import * as server from './server';
 
 /** Every runtime export of the main entry, alphabetical. Add to this list only with intent. */
@@ -100,6 +100,17 @@ describe('public types', () => {
     expectTypeOf<ReturnType<typeof dataTable.useTableCore<RowData>>['table']>().toEqualTypeOf<
       Table<DataTableFeatures, RowData>
     >();
+  });
+
+  it('takes a shared filter renderer only when it is generic over the row type', () => {
+    // react-table 9 columns are invariant in the row type, so a renderer typed against
+    // `CustomFilterProps<RowData>` no longer fits a typed column, as it did in 1.x.
+    type RenderFilter = NonNullable<NonNullable<DataTableColumnDef<Row>['filterConfig']>['renderFilter']>;
+    const generic = <T extends RowData>(props: CustomFilterProps<T>): ReactNode => props.column.id;
+    const untyped = (props: CustomFilterProps): ReactNode => props.column.id;
+
+    expectTypeOf(generic).toExtend<RenderFilter>();
+    expectTypeOf(untyped).not.toExtend<RenderFilter>();
   });
 });
 
