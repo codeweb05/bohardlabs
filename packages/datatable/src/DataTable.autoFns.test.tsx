@@ -146,3 +146,22 @@ describe('DataTable with the deprecated sortingFn on a column', () => {
     expect(column(0)).toEqual(['item 1', 'item 2', 'item 10']);
   });
 });
+
+describe('DataTable with a named aggregationFn on a grouped table', () => {
+  it('gives each group row the sum of its rows', () => {
+    render(
+      <DataTable
+        columns={[tagColumn, {...amountColumn, aggregationFn: 'sum'}]}
+        data={items([
+          {tag: 'a', amount: 1},
+          {tag: 'a', amount: 2},
+          {tag: 'b', amount: 5},
+        ])}
+        enableGrouping
+        initialGrouping={['tag']}
+      />,
+    );
+
+    expect(column(1)).toEqual(['3', '5']);
+  });
+});

@@ -19,6 +19,10 @@ The table now runs on `@tanstack/react-table` 9 and requires it: upgrade your ow
 - A column with no `sortFn` now picks its sort from its first 10 rows. On 1.x a table of 10 rows or fewer always got the basic order, a react-table 8 bug, so `'item 10'` sorted before `'item 2'`. It now sorts alphanumerically, as longer tables already did. Set `sortFn: 'basic'` to keep the old order.
 - On a phone, a tap on a card now opens the row whenever `onRowClick` is set: `cardTapAction` defaults to `'open'` in that case, and stays `'select'` without `onRowClick`. Selection moves to the card's checkbox and expansion to its chevron. Set `cardTapAction: 'select'` to keep the 1.x behaviour.
 
+### New
+
+- For grouped tables, a column's `aggregationFn` and `aggregatedCell` are typed, and these aggregation names are registered so a string `aggregationFn` resolves: `sum`, `min`, `max`, `extent`, `mean`, `median`, `unique`, `uniqueCount`, `count`, `first` and `last`. A group row's cells still render through the column's `cell`. There is no grouping UI yet (roadmap item 11).
+
 ### Deprecations, removed in 3.0
 
 - `initialColumnPinning` takes `{start, end}`, react-table 9's names. The 1.x `{left, right}` still works: `left` is read as `start` and `right` as `end`, with one console warning in development. The pinning in the context value and in the table's own state is `{start, end}` only.

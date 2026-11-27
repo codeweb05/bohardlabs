@@ -25,6 +25,21 @@ const V8_SORT_FNS = [
   'basic',
 ] as const;
 
+// react-table 8's built-in aggregation names, plus the `first` and `last` that 9 adds.
+const AGGREGATION_FNS = [
+  'sum',
+  'min',
+  'max',
+  'extent',
+  'mean',
+  'median',
+  'unique',
+  'uniqueCount',
+  'count',
+  'first',
+  'last',
+] as const;
+
 describe('dataTableFeatures', () => {
   it.each(V8_FILTER_FNS)('registers the %s filter function react-table 8 resolved', (name) => {
     expect(dataTableFeatures.filterFns[name]).toBeTypeOf('function');
@@ -36,6 +51,10 @@ describe('dataTableFeatures', () => {
 
   it.each(V8_SORT_FNS)('registers the %s sort function react-table 8 resolved', (name) => {
     expect(dataTableFeatures.sortFns[name]).toBeTypeOf('function');
+  });
+
+  it.each(AGGREGATION_FNS)('registers the %s aggregation function', (name) => {
+    expect(dataTableFeatures.aggregationFns[name]).toHaveProperty('aggregate');
   });
 
   it('registers resizing with sizing, and global filtering with column filtering', () => {

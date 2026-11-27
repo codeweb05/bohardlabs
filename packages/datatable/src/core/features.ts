@@ -1,4 +1,15 @@
 import {
+  aggregationFn_count,
+  aggregationFn_extent,
+  aggregationFn_first,
+  aggregationFn_last,
+  aggregationFn_max,
+  aggregationFn_mean,
+  aggregationFn_median,
+  aggregationFn_min,
+  aggregationFn_sum,
+  aggregationFn_unique,
+  aggregationFn_uniqueCount,
   columnFilteringFeature,
   columnGroupingFeature,
   columnOrderingFeature,
@@ -22,6 +33,7 @@ import {
   filterFn_inNumberRange,
   filterFn_weakEquals,
   globalFilteringFeature,
+  rowAggregationFeature,
   rowExpandingFeature,
   rowPaginationFeature,
   rowSelectionFeature,
@@ -37,11 +49,12 @@ import {
 
 /**
  * Everything the table is built with: the features it uses, the row models behind them, and
- * the named filter and sort functions a column can ask for.
+ * the named filter, sort and aggregation functions a column can ask for.
  *
- * react-table 9 resolves a string `filterFn` or `sortFn`, and the automatic choice for a
- * column that names none, only from what is registered here. The lists hold every name
- * react-table 8 resolved on its own, so a column written against 1.x keeps its behaviour.
+ * react-table 9 resolves a string `filterFn`, `sortFn` or `aggregationFn`, and the automatic
+ * choice for a column that names none, only from what is registered here. The lists hold
+ * every name react-table 8 resolved on its own, so a column written against 1.x keeps its
+ * behaviour.
  * Custom logic is passed to the column as a function, not registered.
  */
 export const dataTableFeatures = tableFeatures({
@@ -57,6 +70,7 @@ export const dataTableFeatures = tableFeatures({
   rowSelectionFeature,
   rowExpandingFeature,
   columnGroupingFeature,
+  rowAggregationFeature,
 
   filteredRowModel: createFilteredRowModel(),
   sortedRowModel: createSortedRowModel(),
@@ -83,6 +97,19 @@ export const dataTableFeatures = tableFeatures({
     textCaseSensitive: sortFn_textCaseSensitive,
     datetime: sortFn_datetime,
     basic: sortFn_basic,
+  },
+  aggregationFns: {
+    sum: aggregationFn_sum,
+    min: aggregationFn_min,
+    max: aggregationFn_max,
+    extent: aggregationFn_extent,
+    mean: aggregationFn_mean,
+    median: aggregationFn_median,
+    unique: aggregationFn_unique,
+    uniqueCount: aggregationFn_uniqueCount,
+    count: aggregationFn_count,
+    first: aggregationFn_first,
+    last: aggregationFn_last,
   },
 });
 

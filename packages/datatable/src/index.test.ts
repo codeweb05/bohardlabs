@@ -112,6 +112,14 @@ describe('public types', () => {
     expectTypeOf(generic).toExtend<RenderFilter>();
     expectTypeOf(untyped).not.toExtend<RenderFilter>();
   });
+
+  it('takes a named aggregationFn and an aggregatedCell for a grouped table', () => {
+    const aggregatedCell = (ctx: CellContext<DataTableFeatures, Row, number>): ReactNode => ctx.getValue();
+    expectTypeOf({id: 'id', accessorKey: 'id', header: 'Id', aggregationFn: 'sum', aggregatedCell} as const).toExtend<
+      DataTableColumnDef<Row, number>
+    >();
+    expectTypeOf<'total'>().not.toExtend<NonNullable<DataTableColumnDef<Row>['aggregationFn']>>();
+  });
 });
 
 /**
