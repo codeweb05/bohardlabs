@@ -28,14 +28,14 @@ Status words, used the same way in every table below:
 
 ## Where things stand
 
-| Workstream                                       | Status                                       | Next step                                          |
-| ------------------------------------------------ | -------------------------------------------- | -------------------------------------------------- |
-| [1. Publishing](#1-publishing)                   | four packages on npm; datatable at 1.0.0     | nothing queued                                     |
-| [2. `@vt-labs/datatable`](#2-vt-labsdatatable)   | ported, hardened, on MUI 9; 16 features done | answer aggregation, then land react-table 9 as 2.0 |
-| [3. New packages](#3-new-packages)               | 5 plans written, image-editor and form done  | start plan 2, admin-ui-kit                         |
-| [4. Deferred candidates](#4-deferred-candidates) | 4 deferred                                   | nothing until a trigger fires                      |
-| [5. Repo and tooling](#5-repo-and-tooling)       | hooks, jscpd; 3 upgrades deferred            | the monthly `pnpm outdated -r`                     |
-| [6. Decisions](#6-decisions)                     | 11 made, 2 open                              | answer B before plan 4 starts                      |
+| Workstream                                       | Status                                       | Next step                                                                                           |
+| ------------------------------------------------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| [1. Publishing](#1-publishing)                   | four packages on npm; datatable at 1.0.0     | nothing queued                                                                                      |
+| [2. `@vt-labs/datatable`](#2-vt-labsdatatable)   | ported, hardened, on MUI 9; 16 features done | answer aggregation, land react-table 9 as 2.0, then `noUncheckedIndexedAccess`, then feature item 1 |
+| [3. New packages](#3-new-packages)               | 5 plans written, image-editor and form done  | start plan 2, admin-ui-kit                                                                          |
+| [4. Deferred candidates](#4-deferred-candidates) | 4 deferred                                   | nothing until a trigger fires                                                                       |
+| [5. Repo and tooling](#5-repo-and-tooling)       | hooks, jscpd; 3 upgrades deferred            | the monthly `pnpm outdated -r`                                                                      |
+| [6. Decisions](#6-decisions)                     | 11 made, 2 open                              | answer B before plan 4 starts                                                                       |
 
 ## 1. Publishing
 
