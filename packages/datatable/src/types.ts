@@ -1255,7 +1255,7 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    * What a tap on a built-in card does below `mobileBreakpoint`.
    *
    * `'select'` toggles the row's selection (and its expansion, with `enableExpanding`), then
-   * calls `onRowClick`: how cards have always behaved. `'open'` calls `onRowClick` and
+   * calls `onRowClick`: how cards behaved before 2.0. `'open'` calls `onRowClick` and
    * nothing else, so a tap that opens a record never also selects it. Selection moves to the
    * checkbox, expansion to the chevron, and the card shows a chevron of its own.
    *
@@ -1263,8 +1263,8 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    * `Enter` calls `onRowClick` and `Space` toggles the selection. A card from
    * `renderMobileCard` is the consumer's own and ignores this.
    *
-   * @defaultValue `'select'`. The next major makes `'open'` the default whenever
-   * `onRowClick` is set.
+   * @defaultValue `'open'` when `onRowClick` is set, `'select'` otherwise. Before 2.0 it
+   * was always `'select'`.
    */
   readonly cardTapAction?: 'open' | 'select';
 

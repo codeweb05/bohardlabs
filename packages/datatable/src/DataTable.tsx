@@ -182,7 +182,7 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
     mobileBreakpoint = 'sm',
     enableMobileCardView = true,
     renderMobileCard,
-    cardTapAction = 'select',
+    cardTapAction,
 
     // Events
     onRowClick,
@@ -512,7 +512,7 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
                       rowActions={rowActions}
                       renderCard={renderMobileCard}
                       onRowClick={onRowClick}
-                      cardTapAction={cardTapAction}
+                      cardTapAction={cardTapAction ?? (onRowClick ? 'open' : 'select')}
                       enableSorting={enableSorting}
                       enableExpanding={enableExpanding}
                       renderExpandedRow={renderExpandedRow}

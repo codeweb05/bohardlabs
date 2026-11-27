@@ -1,9 +1,10 @@
 /**
  * `cardTapAction` and the card's keyboard contract.
  *
- * `'select'` is how cards have always behaved, so its tests pin that nothing moved.
- * `'open'` is the new mode: a tap opens and does nothing else. In both modes a card that
- * has something to do is a named tab stop where Enter opens and Space selects.
+ * `'select'` is how cards behaved before 2.0, so its tests pin that nothing moved.
+ * `'open'` is the mode where a tap opens and does nothing else, and since 2.0 the default
+ * whenever `onRowClick` is set. In both modes a card that has something to do is a named
+ * tab stop where Enter opens and Space selects.
  */
 import {within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -43,11 +44,42 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("cardTapAction: 'select' (the default)", () => {
-  it('selects the row and calls onRowClick on a tap, as before', async () => {
+describe('the default cardTapAction', () => {
+  it("opens without selecting when onRowClick is set, as 'open' does", async () => {
     const user = userEvent.setup();
     const onRowClick = vi.fn();
     render(<DataTable columns={testColumns} data={testData} enableRowSelection onRowClick={onRowClick} />);
+
+    await user.click(screen.getByText('Role 1'));
+
+    expect(onRowClick).toHaveBeenCalledWith(testData[0]);
+    expect(screen.getByRole('checkbox', {name: 'Select row role-1'})).not.toBeChecked();
+    expect(screen.getAllByTestId('ChevronRightIcon')).toHaveLength(3);
+  });
+
+  it("selects on a tap without onRowClick, as 'select' does", async () => {
+    const user = userEvent.setup();
+    render(<DataTable columns={testColumns} data={testData} enableRowSelection />);
+
+    await user.click(screen.getByText('Role 1'));
+
+    expect(screen.getByRole('checkbox', {name: 'Select row role-1'})).toBeChecked();
+  });
+});
+
+describe("cardTapAction: 'select'", () => {
+  it('selects the row and calls onRowClick on a tap, as before', async () => {
+    const user = userEvent.setup();
+    const onRowClick = vi.fn();
+    render(
+      <DataTable
+        columns={testColumns}
+        data={testData}
+        enableRowSelection
+        onRowClick={onRowClick}
+        cardTapAction="select"
+      />,
+    );
 
     await user.click(screen.getByText('Role 1'));
 
@@ -56,7 +88,7 @@ describe("cardTapAction: 'select' (the default)", () => {
   });
 
   it('shows no open chevron', () => {
-    render(<DataTable columns={testColumns} data={testData} onRowClick={vi.fn()} />);
+    render(<DataTable columns={testColumns} data={testData} onRowClick={vi.fn()} cardTapAction="select" />);
 
     expect(screen.queryByTestId('ChevronRightIcon')).not.toBeInTheDocument();
   });
@@ -69,6 +101,7 @@ describe("cardTapAction: 'select' (the default)", () => {
         columns={testColumns}
         data={testData}
         onRowClick={vi.fn()}
+        cardTapAction="select"
         showToolbar={false}
         enableSorting={false}
       />,
@@ -82,7 +115,15 @@ describe("cardTapAction: 'select' (the default)", () => {
   it('opens on Enter without selecting', async () => {
     const user = userEvent.setup();
     const onRowClick = vi.fn();
-    render(<DataTable columns={testColumns} data={testData} enableRowSelection onRowClick={onRowClick} />);
+    render(
+      <DataTable
+        columns={testColumns}
+        data={testData}
+        enableRowSelection
+        onRowClick={onRowClick}
+        cardTapAction="select"
+      />,
+    );
 
     screen.getByRole('group', {name: 'Role 1'}).focus();
     await user.keyboard('{Enter}');
@@ -94,7 +135,15 @@ describe("cardTapAction: 'select' (the default)", () => {
   it('selects on Space without opening', async () => {
     const user = userEvent.setup();
     const onRowClick = vi.fn();
-    render(<DataTable columns={testColumns} data={testData} enableRowSelection onRowClick={onRowClick} />);
+    render(
+      <DataTable
+        columns={testColumns}
+        data={testData}
+        enableRowSelection
+        onRowClick={onRowClick}
+        cardTapAction="select"
+      />,
+    );
 
     screen.getByRole('group', {name: 'Role 1'}).focus();
     await user.keyboard(' ');
