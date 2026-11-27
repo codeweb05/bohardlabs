@@ -1,4 +1,4 @@
-# 0011. Datatable 2.0 on react-table 9: what the public surface keeps
+# 0012. Datatable 2.0 on react-table 9: what the public surface keeps
 
 **Status:** decided, 2026-11-27.
 

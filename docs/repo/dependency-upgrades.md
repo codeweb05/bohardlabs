@@ -65,7 +65,7 @@ Then it is a one-line catalog bump.
 
 Taken for `@vt-labs/datatable` 2.0, on 9.3.1, by the
 [plan](../superpowers/plans/done/2026-11-27-datatable-react-table-9.md). What the public
-surface keeps through the move is [decision 0011](../decisions/0011-datatable-react-table-9.md).
+surface keeps through the move is [decision 0012](../decisions/0012-datatable-react-table-9.md).
 
 ### oxc-transform-react 0.147.0 (pinned ^0.145.0)
 

@@ -75,7 +75,7 @@ one a demo, an interaction test and an axe check.
 | Turn on `noUncheckedIndexedAccess`                                  | ready, in its own change                                                                           | [decision 0004](decisions/0004-no-unchecked-indexed-access.md)                                                                   |
 | Default palette contrast                                            | open                                                                                               | [open question A](decisions/open-questions.md#a-the-default-palettes-contrast)                                                   |
 | Lint findings left in the ported code (refs read in render, others) | done, ESLint findings now fail as errors                                                           | port.md, "Left alone"                                                                                                            |
-| `@tanstack/react-table` 9, shipped as datatable 2.0.0               | in progress on `feature/datatable-react-table-9`; plan done, waits on review, the gate and release | [plan](superpowers/plans/done/2026-11-27-datatable-react-table-9.md), [decision 0011](decisions/0011-datatable-react-table-9.md) |
+| `@tanstack/react-table` 9, shipped as datatable 2.0.0               | in progress on `feature/datatable-react-table-9`; plan done, waits on review, the gate and release | [plan](superpowers/plans/done/2026-11-27-datatable-react-table-9.md), [decision 0012](decisions/0012-datatable-react-table-9.md) |
 
 ### Feature backlog
 
