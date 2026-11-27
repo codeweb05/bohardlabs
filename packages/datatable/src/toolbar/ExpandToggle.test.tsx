@@ -16,7 +16,7 @@ import {describe, expect, it, vi} from 'vitest';
 import type {DataTableFeatures} from '../core/features';
 import {dataTableFeatures} from '../core/features';
 import {DataTableProvider} from '../DataTableContext';
-import {DEFAULT_LABELS} from '../i18n';
+import {DataTableLabelsProvider, DEFAULT_LABELS} from '../i18n';
 import {render, CORE_ROW_MODEL_ONLY} from '../test/test-utils';
 import {ExpandToggle} from './ExpandToggle';
 
@@ -116,6 +116,43 @@ describe('ExpandToggle', () => {
     renderExpandToggle({}, []);
 
     expect(screen.getByRole('button', {name: EXPAND_ALL})).toBeInTheDocument();
+  });
+
+  it('still collapses every row after an equal set of labels arrives', async () => {
+    // A parent that writes `labels` inline hands over a new object on every render while
+    // the table stays the same, so the button renders again from its cached pieces.
+    function Expandable() {
+      const table = useTable({
+        features: dataTableFeatures,
+        ...CORE_ROW_MODEL_ONLY,
+        manualExpanding: false,
+        data,
+        columns,
+        initialState: {expanded: true},
+        getRowId: (row) => row.id,
+        getRowCanExpand: () => true,
+      });
+      return (
+        <DataTableProvider<Item> table={table} density="comfortable" setDensity={vi.fn()}>
+          <ExpandToggle table={table} />
+          <p>{`all rows expanded: ${String(table.getRowModel().rows.every((row) => row.getIsExpanded()))}`}</p>
+        </DataTableProvider>
+      );
+    }
+    const {rerender} = render(
+      <DataTableLabelsProvider labels={{collapseAll: COLLAPSE_ALL}}>
+        <Expandable />
+      </DataTableLabelsProvider>,
+    );
+
+    rerender(
+      <DataTableLabelsProvider labels={{collapseAll: COLLAPSE_ALL}}>
+        <Expandable />
+      </DataTableLabelsProvider>,
+    );
+    await userEvent.click(screen.getByRole('button', {name: COLLAPSE_ALL}));
+
+    expect(screen.getByText('all rows expanded: false')).toBeInTheDocument();
   });
 
   it('throws a clear error outside a provider', () => {

@@ -59,7 +59,7 @@ export function DataTablePagination<TData extends RowData>({
 
   // For manual pagination/filtering (server-side), use totalRows from parent
   // For client-side pagination/filtering, always use filtered row count from table
-  const isManualMode = (table.options.manualPagination ?? false) || (table.options.manualFiltering ?? false);
+  const isManualMode = table.options.manualPagination === true || table.options.manualFiltering === true;
   const filteredRowCount = table.getFilteredRowModel().rows.length;
   const rowCount = isManualMode ? (totalRows ?? filteredRowCount) : filteredRowCount;
 

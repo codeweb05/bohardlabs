@@ -48,6 +48,29 @@ describe('TableHeader — the expand-all cell', () => {
     expect(screen.getByText('details for Role 3')).toBeInTheDocument();
   });
 
+  it('keeps the header buttons working after an equal set of labels arrives', async () => {
+    // A parent that writes `labels` inline hands over a new object on every render while
+    // the table stays the same, so the header cells render again from their cached pieces.
+    const withLabels = (labels: {expandAll: string}) => (
+      <DataTable
+        columns={testColumns}
+        data={testData}
+        enableExpanding
+        enableRowSelection
+        labels={labels}
+        renderExpandedRow={(row) => <div>{`details for ${row.original.name}`}</div>}
+      />
+    );
+    const {rerender} = render(withLabels({expandAll: EXPAND_ALL}));
+
+    rerender(withLabels({expandAll: EXPAND_ALL}));
+    await userEvent.click(screen.getByRole('button', {name: EXPAND_ALL}));
+    await userEvent.click(screen.getByRole('checkbox', {name: DEFAULT_LABELS.selectAll}));
+
+    expect(await screen.findByText('details for Role 1')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', {name: DEFAULT_LABELS.selectAll})).toBeChecked();
+  });
+
   it('reads as expand-all while only some rows are open', async () => {
     // `allExpanded` is an every() over the rows, so opening one row must not flip the
     // header: pressing it then has to open the rest, not collapse the one that is open.

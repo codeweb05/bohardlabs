@@ -399,3 +399,37 @@ describe('ColumnOrdering, outside the usual harness', () => {
     expect(row).toHaveStyle({borderBottom: '1px solid rgba(255, 255, 255, 0.05)'});
   });
 });
+
+describe('ColumnOrdering, rendered again over the same table', () => {
+  function Reorderable() {
+    const table = useTable({
+      features: dataTableFeatures,
+      ...CORE_ROW_MODEL_ONLY,
+      data,
+      columns: baseColumns,
+      getRowId: (row) => row.id,
+    });
+    return <ColumnOrdering table={table} onOrderChange={onOrderChange} />;
+  }
+
+  it('still applies an order after an equal set of labels arrives', async () => {
+    // A parent that writes `labels` inline hands over a new object on every render while
+    // the table stays the same, so the dialog renders again from its cached pieces.
+    const {rerender} = render(
+      <DataTableLabelsProvider labels={{apply: DEFAULT_LABELS.apply}}>
+        <Reorderable />
+      </DataTableLabelsProvider>,
+    );
+    await userEvent.click(screen.getByRole('button', {name: REORDER_LABEL}));
+    dragRow(0, 1);
+
+    rerender(
+      <DataTableLabelsProvider labels={{apply: DEFAULT_LABELS.apply}}>
+        <Reorderable />
+      </DataTableLabelsProvider>,
+    );
+    await userEvent.click(screen.getByRole('button', {name: DEFAULT_LABELS.apply}));
+
+    expect(onOrderChange).toHaveBeenCalledExactlyOnceWith(['select', 'quantity', 'name', 'actions']);
+  });
+});
