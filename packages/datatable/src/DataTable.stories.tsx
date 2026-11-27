@@ -758,6 +758,23 @@ export const ColumnManagement: Story = {
     enableColumnVisibility: true,
     initialColumnPinning: {start: ['reference'], end: []},
   },
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    const headerOrder = () =>
+      canvas.getAllByRole('columnheader').map((header) => (header as HTMLElement).dataset.columnId);
+
+    await userEvent.click(canvas.getByRole('button', {name: 'Columns'}));
+    await userEvent.click(await body.findByRole('button', {name: /freeze total/i}));
+    await userEvent.keyboard('{Escape}');
+
+    // The second frozen column follows the first, ahead of every unpinned one, and sticks
+    // at an offset past it rather than on top of it at zero.
+    await waitFor(() => expect(headerOrder().slice(0, 3)).toEqual(['reference', 'total', 'customer']));
+    const totalHeader = canvas.getAllByRole('columnheader')[1] as HTMLElement;
+    await expect(totalHeader).toHaveStyle({position: 'sticky'});
+    await expect(Number.parseFloat(getComputedStyle(totalHeader).left)).toBeGreaterThan(0);
+  },
 };
 
 const COLUMN_GROUPS: Partial<Record<string, string>> = {
