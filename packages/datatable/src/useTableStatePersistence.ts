@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useRef} from 'react';
 
+import {readPinning} from './storage/preferences';
 import {getTableStateStorageKey} from './storage/storageKey';
 import type {PersistedTableState} from './types';
 import {DENSITY_CONFIG} from './types';
@@ -50,11 +51,6 @@ function isWidth(value: unknown): boolean {
   return typeof value === 'number' && Number.isFinite(value);
 }
 
-function isPinning(value: unknown): boolean {
-  if (!isRecord(value)) return false;
-  return isListOf(value.start, isString) && isListOf(value.end, isString);
-}
-
 /**
  * The layout half of the same check. Each of these is read without a guard further in
  * (a density that is not a key of `DENSITY_CONFIG`, an order that is not an array), so a
@@ -66,11 +62,12 @@ function sanitizeLayout(
     'version' | 'pageIndex' | 'pageSize' | 'sorting' | 'columnFilters' | 'globalFilter'
   >,
 ): PersistedTableState {
-  const {density, columnOrder, columnPinning, columnSizing, columnVisibility, grouping, wrapCells} = layout;
+  const {density, columnOrder, columnSizing, columnVisibility, grouping, wrapCells} = layout;
+  const columnPinning = readPinning(layout.columnPinning);
   return {
     ...(isString(density) && Object.hasOwn(DENSITY_CONFIG, density) ? {density} : {}),
     ...(isListOf(columnOrder, isString) ? {columnOrder} : {}),
-    ...(isPinning(columnPinning) ? {columnPinning} : {}),
+    ...(columnPinning ? {columnPinning} : {}),
     ...(isRecord(columnSizing) && isListOf(Object.values(columnSizing), isWidth) ? {columnSizing} : {}),
     ...(isRecord(columnVisibility) && isListOf(Object.values(columnVisibility), isBoolean) ? {columnVisibility} : {}),
     ...(isListOf(grouping, isString) ? {grouping} : {}),

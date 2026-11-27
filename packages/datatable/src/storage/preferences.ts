@@ -5,15 +5,34 @@ import type {PersistedTableState} from '../types';
 /**
  * The shape version written into every entry. An entry without it was written by an earlier
  * build, which stored the whole resolved column layout, defaults included. Such an entry is
- * read as preferences and written back once in this shape.
+ * read as preferences and written back once in this shape. Version 2 is the same shape with
+ * pinning stored as 1.x's `{left, right}`, which `readPinning` reads as `{start, end}`.
  */
-export const PERSISTED_STATE_VERSION = 2;
+export const PERSISTED_STATE_VERSION = 3;
 
 /** The column layout the column defs and the `initial*` props declare, or the user changed. */
 export interface ColumnLayout {
   readonly columnOrder: ColumnOrderState;
   readonly columnPinning: ColumnPinningState;
   readonly columnVisibility: ColumnVisibilityState;
+}
+
+function readSide(value: unknown): string[] | null {
+  if (value === undefined) return [];
+  return Array.isArray(value) && value.every((id): id is string => typeof id === 'string') ? value : null;
+}
+
+/**
+ * A pinning as `{start, end}`, read from either that shape or 1.x's `{left, right}`, with a
+ * missing side read as empty. `null` when it is not an object or a side is not a list of
+ * column ids. Where both names for a side are given, `start` and `end` win.
+ */
+export function readPinning(value: unknown): ColumnPinningState | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
+  const {start, end, left, right} = value as Partial<Record<'start' | 'end' | 'left' | 'right', unknown>>;
+  const startIds = readSide(start === undefined ? left : start);
+  const endIds = readSide(end === undefined ? right : end);
+  return startIds && endIds && {start: startIds, end: endIds};
 }
 
 function pinnedIds(pinning: ColumnPinningState): string {
@@ -50,16 +69,16 @@ export function dropStaleColumns(state: PersistedTableState, columnIds: readonly
   const isKnown = (id: string) => known.has(id);
   const pick = <TValue>(map: Record<string, TValue> | undefined) =>
     map && Object.fromEntries(Object.entries(map).filter(([id]) => isKnown(id)));
-  const {columnOrder, columnPinning, columnSizing, columnVisibility} = state;
+  const {columnOrder, columnSizing, columnVisibility} = state;
+  const columnPinning = readPinning(state.columnPinning);
 
   return {
     ...state,
     columnSizing: pick(columnSizing),
     columnVisibility: pick(columnVisibility),
     columnOrder: columnOrder?.filter(isKnown),
-    columnPinning: columnPinning && {
-      start: columnPinning.start.filter(isKnown),
-      end: columnPinning.end.filter(isKnown),
-    },
+    columnPinning: columnPinning
+      ? {start: columnPinning.start.filter(isKnown), end: columnPinning.end.filter(isKnown)}
+      : undefined,
   };
 }

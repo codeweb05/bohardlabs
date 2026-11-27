@@ -101,7 +101,7 @@ describe('DataTable, a column declared sticky', () => {
   });
 
   it('lets a runtime pin take over, so the offset is the measured one', () => {
-    render(<DataTable columns={stickyColumns} data={data} initialColumnPinning={{start: ['name'], end: []}} />);
+    render(<DataTable columns={stickyColumns} data={data} initialColumnPinning={{start: ['name']}} />);
 
     for (const cell of [screen.getByRole('columnheader', {name: 'Name'}), screen.getByRole('cell', {name: 'Role 1'})]) {
       expect(cell).toHaveStyle({position: 'sticky'});
@@ -242,14 +242,10 @@ describe('DataTable, resizing a column without a mouse', () => {
 describe('DataTable, freezing a column on a table that starts with an empty pinning state', () => {
   it('freezes the column from the Columns popover', async () => {
     const user = userEvent.setup();
+    // `{}` is what a consumer restores from storage that only ever held end pins, or passes
+    // to say "nothing frozen" without spelling out the two arrays.
     render(
-      <DataTable
-        columns={columns}
-        data={data}
-        enableColumnVisibility
-        enableColumnPinning
-        initialColumnPinning={{start: [], end: []}}
-      />,
+      <DataTable columns={columns} data={data} enableColumnVisibility enableColumnPinning initialColumnPinning={{}} />,
     );
     await user.click(screen.getByRole('button', {name: 'Columns'}));
 
@@ -296,12 +292,7 @@ describe('DataTable, under a dark theme', () => {
   it('gives a frozen cell the same tint, since it paints over the row', () => {
     render(
       <ThemeProvider theme={dark}>
-        <DataTable
-          columns={columns}
-          data={data}
-          enableColumnPinning
-          initialColumnPinning={{start: ['name'], end: []}}
-        />
+        <DataTable columns={columns} data={data} enableColumnPinning initialColumnPinning={{start: ['name']}} />
       </ThemeProvider>,
     );
 

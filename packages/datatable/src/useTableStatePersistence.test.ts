@@ -1,6 +1,7 @@
 import {act, renderHook} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
+import {dropStaleColumns} from './storage/preferences';
 import {getTableStateStorageKey} from './storage/storageKey';
 import type {PersistedTableState} from './types';
 import {useTableStatePersistence} from './useTableStatePersistence';
@@ -539,7 +540,7 @@ describe('useTableStatePersistence, filters and a reset during a pending write',
 
   it('restores a saved layout', () => {
     const state: PersistedTableState = {
-      version: 2,
+      version: 3,
       density: 'compact',
       columnOrder: ['status', 'name'],
       columnPinning: {start: ['status'], end: []},
@@ -554,15 +555,61 @@ describe('useTableStatePersistence, filters and a reset during a pending write',
     expect(result.current.loadPersistedState()).toEqual(state);
   });
 
-  it.each([{start: 'status'}, {start: ['status'], end: [3]}])('drops pinning it cannot read: %j', (columnPinning) => {
+  it('reads a version 3 layout unchanged', () => {
+    const state: PersistedTableState = {version: 3, columnPinning: {start: ['status'], end: ['name']}};
+    localStorageMock.setItem(getTableStateStorageKey('filter-table'), JSON.stringify(state));
+    const {result} = renderHook(() => useTableStatePersistence('filter-table'));
+
+    expect(result.current.loadPersistedState()).toEqual(state);
+  });
+
+  it("reads a version 2 layout's left and right pins as start and end", () => {
+    // What 1.x wrote.
     localStorageMock.setItem(
       getTableStateStorageKey('filter-table'),
-      JSON.stringify({density: 'compact', columnPinning}),
+      JSON.stringify({version: 2, columnPinning: {left: ['a'], right: ['z']}}),
     );
     const {result} = renderHook(() => useTableStatePersistence('filter-table'));
 
-    expect(result.current.loadPersistedState()).toEqual({density: 'compact'});
+    expect(result.current.loadPersistedState()).toEqual({version: 2, columnPinning: {start: ['a'], end: ['z']}});
   });
+
+  it('reads a saved pinning with a side left out as empty on that side', () => {
+    localStorageMock.setItem(
+      getTableStateStorageKey('filter-table'),
+      JSON.stringify({version: 2, columnPinning: {right: ['z']}}),
+    );
+    const {result} = renderHook(() => useTableStatePersistence('filter-table'));
+
+    expect(result.current.loadPersistedState()?.columnPinning).toEqual({start: [], end: ['z']});
+  });
+
+  it('drops pins for columns that no longer exist after the move to start and end', () => {
+    localStorageMock.setItem(
+      getTableStateStorageKey('filter-table'),
+      JSON.stringify({version: 2, columnPinning: {left: ['gone', 'status'], right: ['name']}}),
+    );
+    const {result} = renderHook(() => useTableStatePersistence('filter-table'));
+    const loaded = result.current.loadPersistedState();
+
+    expect(loaded && dropStaleColumns(loaded, ['status', 'name']).columnPinning).toEqual({
+      start: ['status'],
+      end: ['name'],
+    });
+  });
+
+  it.each([{start: 'status'}, {left: 'status'}, {start: ['status'], end: [3]}])(
+    'drops pinning it cannot read: %j',
+    (columnPinning) => {
+      localStorageMock.setItem(
+        getTableStateStorageKey('filter-table'),
+        JSON.stringify({density: 'compact', columnPinning}),
+      );
+      const {result} = renderHook(() => useTableStatePersistence('filter-table'));
+
+      expect(result.current.loadPersistedState()).toEqual({density: 'compact'});
+    },
+  );
 
   it.each([
     {name: 'a column width that is not a number', saved: {columnSizing: {name: '240'}}},

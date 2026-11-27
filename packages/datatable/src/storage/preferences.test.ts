@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 
-import {dropStaleColumns, toColumnPreferences} from './preferences';
+import {dropStaleColumns, readPinning, toColumnPreferences} from './preferences';
 import type {ColumnLayout} from './preferences';
 
 const DEFAULTS: ColumnLayout = {
@@ -54,6 +54,40 @@ describe('toColumnPreferences', () => {
     );
 
     expect(preferences.columnPinning).toEqual({start: [], end: ['total']});
+  });
+});
+
+describe('readPinning', () => {
+  it('reads start and end unchanged', () => {
+    expect(readPinning({start: ['a'], end: ['z']})).toEqual({start: ['a'], end: ['z']});
+  });
+
+  it("reads 1.x's left and right as start and end", () => {
+    expect(readPinning({left: ['a'], right: ['z']})).toEqual({start: ['a'], end: ['z']});
+  });
+
+  it.each([
+    {name: 'no side at all', value: {}, expected: {start: [], end: []}},
+    {name: 'no end side', value: {start: ['a']}, expected: {start: ['a'], end: []}},
+    {name: 'no start side', value: {end: ['z']}, expected: {start: [], end: ['z']}},
+    {name: 'no left side', value: {right: ['z']}, expected: {start: [], end: ['z']}},
+  ])('reads a pinning with $name, as empty on the missing side', ({value, expected}) => {
+    expect(readPinning(value)).toEqual(expected);
+  });
+
+  it('prefers start and end where both names for a side are given', () => {
+    expect(readPinning({start: ['a'], left: ['b'], end: [], right: ['c']})).toEqual({start: ['a'], end: []});
+  });
+
+  it.each([
+    {name: 'a side that is a string', value: {left: 'a'}},
+    {name: 'a side holding a number', value: {start: ['a'], end: [3]}},
+    {name: 'a side that is null', value: {start: null}},
+    {name: 'a list', value: [['a'], []]},
+    {name: 'null', value: null},
+    {name: 'a string', value: 'start'},
+  ])('rejects a pinning value with $name', ({value}) => {
+    expect(readPinning(value)).toBeNull();
   });
 });
 

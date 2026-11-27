@@ -644,6 +644,18 @@ export interface ServerTableState {
 }
 
 /**
+ * The 1.x shape of `initialColumnPinning`: `left` is read as `start` and `right` as `end`.
+ *
+ * @deprecated Since 2.0. Pass `{start, end}`; this shape is removed in 3.0.
+ */
+export interface LegacyColumnPinningState {
+  /** @deprecated Since 2.0. Use `start`. */
+  readonly left?: string[];
+  /** @deprecated Since 2.0. Use `end`. */
+  readonly right?: string[];
+}
+
+/**
  * Persisted table state (saved to localStorage). The column layout fields hold only what the
  * user changed; the column defs and the `initial*` props fill in the rest at mount.
  */
@@ -901,8 +913,11 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
   readonly enableColumnVisibility?: boolean;
   /** Column order for the first render, overridden by a persisted order. */
   readonly initialColumnOrder?: ColumnOrderState;
-  /** Pinned columns for the first render, e.g. `{start: ['reference'], end: []}`. */
-  readonly initialColumnPinning?: ColumnPinningState;
+  /**
+   * Pinned columns for the first render, e.g. `{start: ['reference']}`. A side left out pins
+   * nothing there.
+   */
+  readonly initialColumnPinning?: Partial<ColumnPinningState> | LegacyColumnPinningState;
   /** Hidden columns for the first render: `{internalId: false}`. */
   readonly initialColumnVisibility?: ColumnVisibilityState;
   /** Notification only. The table already persists the order; nothing needs feeding back. */

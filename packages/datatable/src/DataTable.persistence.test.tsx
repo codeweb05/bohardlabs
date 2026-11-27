@@ -568,7 +568,7 @@ describe('DataTable Persistence, preferences only', () => {
     await toggleColumn('Created');
 
     await waitFor(() => expect(stored().columnVisibility).toEqual({createdAt: false}));
-    expect(stored().version).toBe(2);
+    expect(stored().version).toBe(3);
   });
 
   it('lets a default flipped in a later release reach a user who never touched it', async () => {
@@ -595,7 +595,7 @@ describe('DataTable Persistence, preferences only', () => {
   });
 
   it('keeps a user who showed a default-hidden column seeing it', () => {
-    localStorageMock.setItem(storageKey, JSON.stringify({version: 2, columnVisibility: {description: true}}));
+    localStorageMock.setItem(storageKey, JSON.stringify({version: 3, columnVisibility: {description: true}}));
 
     render(
       <DataTable
@@ -641,7 +641,7 @@ describe('DataTable Persistence, preferences only', () => {
   it('drops a stored column the table no longer has', async () => {
     localStorageMock.setItem(
       storageKey,
-      JSON.stringify({version: 2, columnVisibility: {removed: false, createdAt: false}, columnSizing: {removed: 90}}),
+      JSON.stringify({version: 3, columnVisibility: {removed: false, createdAt: false}, columnSizing: {removed: 90}}),
     );
 
     render(<DataTable tableId={tableId} columns={testColumns} data={testData.slice(0, 5)} enableColumnVisibility />);
@@ -668,7 +668,7 @@ describe('DataTable Persistence, preferences only', () => {
     );
 
     expect(headerTexts()).not.toContain('Description');
-    await waitFor(() => expect(stored().version).toBe(2));
+    await waitFor(() => expect(stored().version).toBe(3));
     expect(stored()).toMatchObject({pageSize: 25, columnVisibility: {description: false}});
     expect(stored().columnVisibility).toEqual({description: false});
     unmount();
@@ -682,11 +682,23 @@ describe('DataTable Persistence, preferences only', () => {
     expect(localStorageMock.setItem).not.toHaveBeenCalled();
   });
 
+  it("carries a 1.x entry's pinned columns over and writes them back as start and end", async () => {
+    localStorageMock.setItem(storageKey, JSON.stringify({version: 2, columnPinning: {left: ['roleType'], right: []}}));
+
+    render(<DataTable tableId={tableId} columns={testColumns} data={testData.slice(0, 5)} enableColumnPinning />);
+
+    const [first] = screen.getAllByRole('columnheader');
+    expect(first.dataset.columnId).toBe('roleType');
+    expect(first).toHaveStyle({position: 'sticky'});
+    await waitFor(() => expect(stored().version).toBe(3));
+    expect(stored().columnPinning).toEqual({start: ['roleType'], end: []});
+  });
+
   it('clears all four column preferences from the Columns menu and keeps the rest', async () => {
     localStorageMock.setItem(
       storageKey,
       JSON.stringify({
-        version: 2,
+        version: 3,
         sorting: [{id: 'name', desc: true}],
         columnOrder: ['createdAt', 'name', 'roleType', 'description'],
         columnPinning: {start: ['roleType'], end: []},

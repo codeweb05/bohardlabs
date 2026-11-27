@@ -12,6 +12,7 @@ import {defaultFilterFn} from './filters/filterFns';
 import {useFullscreen} from './hooks/useFullscreen';
 import {useIdentityVersion} from './hooks/useIdentityVersion';
 import {DataTableLabelsProvider} from './i18n';
+import {readInitialPinning} from './initialPinning';
 import {CardView} from './mobile/CardView';
 import {DataTablePagination} from './pagination/DataTablePagination';
 import {EmptyState} from './states/EmptyState';
@@ -117,7 +118,7 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
     enableColumnPinning = true,
     enableColumnVisibility = true,
     initialColumnOrder = [],
-    initialColumnPinning = {start: [], end: []},
+    initialColumnPinning,
     initialColumnVisibility = {},
     onColumnOrderChange,
     onColumnVisibilityChange,
@@ -202,7 +203,7 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
     initialFilters,
     initialGlobalFilter,
     initialColumnOrder,
-    initialColumnPinning,
+    initialColumnPinning: readInitialPinning(initialColumnPinning),
     // A column declared `hidden` starts hidden; `initialColumnVisibility` has the last word.
     initialColumnVisibility: {
       ...Object.fromEntries(

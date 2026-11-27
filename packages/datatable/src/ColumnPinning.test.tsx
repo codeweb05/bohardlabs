@@ -173,6 +173,46 @@ describe('DataTable column pinning', () => {
   });
 });
 
+describe('DataTable column pinning, the initialColumnPinning prop', () => {
+  it.each([{}, {end: []}])('reorders a column when the prop has no start side: %j', async (initialColumnPinning) => {
+    render(<DataTable data={testData} columns={testColumns} initialColumnPinning={initialColumnPinning} />);
+
+    const popover = await openColumnsPopover();
+    within(popover)
+      .getByRole('button', {name: /^Reorder Name/})
+      .focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.keyboard('{Escape}');
+
+    await waitFor(() => {
+      expect(headerOrder()).toEqual(['roleType', 'name', 'description']);
+    });
+  });
+
+  it('freezes the start side when the prop has no end side', () => {
+    render(<DataTable data={testData} columns={testColumns} initialColumnPinning={{start: ['description']}} />);
+
+    expect(headerOrder()[0]).toBe('description');
+    expect(screen.getAllByRole('columnheader')[0]).toHaveStyle({position: 'sticky'});
+  });
+
+  it('accepts the deprecated left and right shape in initialColumnPinning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const {unmount} = render(
+      <DataTable data={testData} columns={testColumns} initialColumnPinning={{left: ['description']}} />,
+    );
+
+    expect(headerOrder()[0]).toBe('description');
+    expect(screen.getAllByRole('columnheader')[0]).toHaveStyle({position: 'sticky'});
+    unmount();
+    render(<DataTable data={testData} columns={testColumns} initialColumnPinning={{left: ['roleType']}} />);
+    expect(headerOrder()[0]).toBe('roleType');
+    // Once per page load, not once per table or per render.
+    expect(warn).toHaveBeenCalledOnce();
+  });
+});
+
 describe('DataTable column pinning on a mobile layout', () => {
   beforeEach(() => {
     // The mobile branch renders cards, so there is no scrollable row of columns for a
