@@ -13,6 +13,7 @@ import {useFullscreen} from './hooks/useFullscreen';
 import {useIdentityVersion} from './hooks/useIdentityVersion';
 import {DataTableLabelsProvider} from './i18n';
 import {readInitialPinning} from './initialPinning';
+import {readSortingFn} from './legacySortingFn';
 import {CardView} from './mobile/CardView';
 import {DataTablePagination} from './pagination/DataTablePagination';
 import {EmptyState} from './states/EmptyState';
@@ -236,7 +237,8 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
       cols.push(chromeColumn<TData>('select', 48));
     }
 
-    const columnsWithDefaults = columns.map((col) => {
+    const columnsWithDefaults = columns.map((column) => {
+      const col = readSortingFn(column);
       // Only where the column brought none of its own. Spread in rather than assigned,
       // because an explicit `filterFn: undefined` switches TanStack's automatic choice off.
       const filterFn = col.filterFn ?? defaultFilterFn<TData>(col.filterConfig?.type, valueFormat);

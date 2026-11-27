@@ -84,11 +84,11 @@ describe('public API', () => {
 describe('public types', () => {
   type Row = {id: number; name: string};
 
-  it('takes a named sort function as `sortFn`, and has no `sortingFn` any more', () => {
+  it('takes a named sort function as `sortFn`, and as the deprecated `sortingFn` until 3.0', () => {
     expectTypeOf({id: 'name', accessorKey: 'name', header: 'Name', sortFn: 'alphanumeric'} as const).toExtend<
       DataTableColumnDef<Row>
     >();
-    expectTypeOf<DataTableColumnDef<Row>>().not.toHaveProperty('sortingFn');
+    expectTypeOf<DataTableColumnDef<Row>['sortingFn']>().toEqualTypeOf<DataTableColumnDef<Row>['sortFn']>();
   });
 
   it('types a cell renderer with the exported feature set', () => {

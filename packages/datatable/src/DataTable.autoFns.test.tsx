@@ -1,13 +1,13 @@
 import {screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {describe, expect, it} from 'vitest';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {DataTable} from './DataTable';
 import {DEFAULT_LABELS as L} from './i18n';
 import {render} from './test/test-utils';
 import type {DataTableColumnDef} from './types';
 
-// A column that brings no `filterFn` or `sortingFn` of its own gets one picked by TanStack
+// A column that brings no `filterFn` or `sortFn` of its own gets one picked by TanStack
 // from the values it holds. These pin what that automatic choice does today, so a move to
 // an engine that only resolves registered functions shows up here and not in an app.
 
@@ -107,5 +107,42 @@ describe('DataTable with no filter or sort function on a column', () => {
     await user.type(screen.getByRole('textbox', {name: L.globalSearch}), 'bet');
 
     await waitFor(() => expect(column(0)).toEqual(['Two']));
+  });
+});
+
+describe('DataTable with the deprecated sortingFn on a column', () => {
+  const shortMixed = items([{name: 'item 10'}, {name: 'item 2'}, {name: 'item 1'}]);
+
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('sorts by it as sortFn', () => {
+    render(
+      <DataTable
+        columns={[{...nameColumn, sortingFn: 'basic'}]}
+        data={shortMixed}
+        initialSorting={[{id: 'name', desc: false}]}
+      />,
+    );
+
+    // Code-point order, not the alphanumeric order the automatic choice gives this column.
+    expect(column(0)).toEqual(['item 1', 'item 10', 'item 2']);
+  });
+
+  it('sorts by sortFn when both are set', () => {
+    render(
+      <DataTable
+        columns={[{...nameColumn, sortFn: 'alphanumeric', sortingFn: 'basic'}]}
+        data={shortMixed}
+        initialSorting={[{id: 'name', desc: false}]}
+      />,
+    );
+
+    expect(column(0)).toEqual(['item 1', 'item 2', 'item 10']);
   });
 });

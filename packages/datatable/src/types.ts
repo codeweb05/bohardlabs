@@ -25,6 +25,7 @@ import type {
   PaginationState,
   Row,
   RowSelectionState,
+  SortFnOption,
   SortingState,
   Table,
   ColumnVisibilityState,
@@ -259,6 +260,14 @@ export interface DataTableColumnDef<TData extends RowData, TValue = unknown> ext
    * in `cell` instead.
    */
   readonly accessorFn?: (row: TData, index: number) => TValue;
+
+  /**
+   * 1.x's name for `sortFn`, read as `sortFn` until 3.0 with one warning per column in
+   * development. When both are set, `sortFn` wins.
+   *
+   * @deprecated Use `sortFn`. Removed in 3.0.
+   */
+  readonly sortingFn?: SortFnOption<DataTableFeatures, TData>;
 
   /**
    * Header text, or a render function for a header that needs its own markup.
