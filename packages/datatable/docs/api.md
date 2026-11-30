@@ -340,7 +340,8 @@ at the persisted page size.
 With `views`, the seed starts from the tab the table will open on, as `getInitialServerState`
 does. With `search` and `columns`, the seed reads the URL the way a table with `urlState` does, so
 the first request matches the table's mount emit. `search` without `columns` is ignored, with a
-warning in development.
+warning in development. With `views`, pass `columns` as well: a saved view's sort or filter on a
+column the table no longer has is then dropped, as the table drops it.
 
 Returns `{serverState: ServerTableState, onServerStateChange}`. `onServerStateChange` is
 stable. The options are read once, at mount. Give the table the same defaults, since its mount

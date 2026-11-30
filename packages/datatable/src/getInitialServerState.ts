@@ -120,7 +120,8 @@ export function getInitialServerState<TData extends RowData = RowData>(
     /**
      * The table has `views`. The seed then starts from the tab the table will open on. A remote
      * `viewStore`'s default view cannot be read here, so on a new device the first query may
-     * differ from the one the table settles on.
+     * differ from the one the table settles on. Pass `columns` too, so a view's sort or filter on a
+     * column the table no longer has is dropped, as the table drops it.
      */
     readonly views?: boolean;
   },
@@ -137,11 +138,25 @@ export function getInitialServerState<TData extends RowData = RowData>(
   const stored = readStored(tableId);
   const below = options?.views && stored ? {...stored, pageIndex: 0} : stored;
   if (!url && !view && !below) return defaults;
-  return resolveInitialState({
+  const resolved = resolveInitialState({
     url,
     view: view ?? undefined,
     stored: below,
     defaults,
     ownedFilterIds: new Set(urlFilterColumns(options?.columns ?? []).map(({id}) => id)),
   });
+  return options?.views && options.columns ? withoutStaleColumns(resolved, options.columns) : resolved;
+}
+
+/** A tab opens without the sorts and filters of columns the table no longer has, as the table drops them. */
+function withoutStaleColumns<TData extends RowData>(
+  state: ServerTableState,
+  columns: readonly DataTableColumnDef<TData>[],
+): ServerTableState {
+  const known = new Set(columns.map(({id}) => id));
+  return {
+    ...state,
+    sorting: state.sorting.filter(({id}) => known.has(id)),
+    columnFilters: state.columnFilters.filter(({id}) => known.has(id)),
+  };
 }

@@ -158,4 +158,20 @@ describe('getInitialServerState with views agrees with the mount emit', () => {
     const {seed, emit} = seedAndEmit('roleType=ADMIN&q=~');
     expect(emit).toEqual(seed);
   });
+
+  it('when a view still holds a sort and a filter on a column the table no longer has', () => {
+    seedTabs(
+      [
+        {
+          id: 'a',
+          name: 'A',
+          isDefault: false,
+          state: view({sorting: [{id: 'removed', desc: false}], columnFilters: [{id: 'removed', value: 'x'}]}),
+        },
+      ],
+      'a',
+    );
+    const {seed, emit} = seedAndEmit('');
+    expect(emit).toEqual(seed);
+  });
 });
