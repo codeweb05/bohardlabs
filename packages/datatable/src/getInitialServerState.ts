@@ -1,6 +1,12 @@
 import {isDevelopment} from './isDevelopment';
 import {getTableStateStorageKey} from './storage/storageKey';
-import type {DataTableColumnDef, PersistedTableState, RowData, ServerTableState} from './types';
+import {
+  DEFAULT_PAGE_SIZE,
+  type DataTableColumnDef,
+  type PersistedTableState,
+  type RowData,
+  type ServerTableState,
+} from './types';
 import {resolveInitialState, type StateLayer} from './url/resolveInitialState';
 import {ownedKeys, parseTableSearch, urlFilterColumns, type ParsedTableSearch} from './url/searchCodec';
 
@@ -74,10 +80,12 @@ function readUrl<TData extends RowData>(
  * search holding any of the table's keys then decides every slice, exactly as the table
  * reads it on mount. A search without `columns` is ignored, since filters cannot be parsed
  * without them.
+ *
+ * A slice missing from `defaults` starts empty, at page 1 of `DEFAULT_PAGE_SIZE`.
  */
 export function getInitialServerState<TData extends RowData = RowData>(
   tableId: string | undefined,
-  defaults: ServerTableState,
+  partialDefaults: Partial<ServerTableState>,
   options?: {
     /** The URL's search params, from the same place the table's `urlState` adapter reads. */
     readonly search?: URLSearchParams;
@@ -85,6 +93,12 @@ export function getInitialServerState<TData extends RowData = RowData>(
     readonly columns?: readonly DataTableColumnDef<TData>[];
   },
 ): ServerTableState {
+  const defaults: ServerTableState = {
+    pagination: partialDefaults.pagination ?? {pageIndex: 0, pageSize: DEFAULT_PAGE_SIZE},
+    sorting: partialDefaults.sorting ?? [],
+    columnFilters: partialDefaults.columnFilters ?? [],
+    globalFilter: partialDefaults.globalFilter ?? '',
+  };
   const url = readUrl(options?.search, options?.columns, defaults);
   const stored = readStored(tableId);
   if (!url && !stored) return defaults;

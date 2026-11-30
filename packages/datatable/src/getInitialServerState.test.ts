@@ -10,7 +10,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {getInitialServerState} from './getInitialServerState';
 import {getTableStateStorageKey} from './storage/storageKey';
-import type {DataTableColumnDef, PersistedTableState, ServerTableState} from './types';
+import {DEFAULT_PAGE_SIZE, type DataTableColumnDef, type PersistedTableState, type ServerTableState} from './types';
 
 const TABLE_ID = 'server-state-table';
 
@@ -158,6 +158,15 @@ describe('getInitialServerState', () => {
       };
 
       expect(getInitialServerState(TABLE_ID, seededDefaults)).toEqual(seededDefaults);
+    });
+  });
+
+  it('fills the slices missing from partial defaults', () => {
+    expect(getInitialServerState(TABLE_ID, {sorting: [{id: 'total', desc: true}]})).toEqual({
+      pagination: {pageIndex: 0, pageSize: DEFAULT_PAGE_SIZE},
+      sorting: [{id: 'total', desc: true}],
+      columnFilters: [],
+      globalFilter: '',
     });
   });
 
