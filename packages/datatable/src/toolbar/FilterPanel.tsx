@@ -183,6 +183,8 @@ export function FilterPanel<TData extends RowData>({
     </Box>
   );
 
+  const filterIcon = <FilterListIcon sx={{fontSize: {xs: '1.25rem', sm: '1.5rem'}}} />;
+
   return (
     <>
       <Tooltip title={labels.filters}>
@@ -197,19 +199,25 @@ export function FilterPanel<TData extends RowData>({
             p: {xs: 0.5, sm: 1},
           }}
         >
-          <Badge
-            badgeContent={activeFilterCount}
-            color="primary"
-            sx={{
-              '& .MuiBadge-badge': {
-                fontSize: '0.625rem',
-                height: 16,
-                minWidth: 16,
-              },
-            }}
-          >
-            <FilterListIcon sx={{fontSize: {xs: '1.25rem', sm: '1.5rem'}}} />
-          </Badge>
+          {/* No Badge at zero: MUI keeps the last count in the DOM while it hides, and axe reads
+              that digit as visible text missing from the name. */}
+          {activeFilterCount > 0 ? (
+            <Badge
+              badgeContent={activeFilterCount}
+              color="primary"
+              sx={{
+                '& .MuiBadge-badge': {
+                  fontSize: '0.625rem',
+                  height: 16,
+                  minWidth: 16,
+                },
+              }}
+            >
+              {filterIcon}
+            </Badge>
+          ) : (
+            filterIcon
+          )}
         </IconButton>
       </Tooltip>
 
