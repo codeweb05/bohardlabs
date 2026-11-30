@@ -135,7 +135,7 @@ Encode the live `ServerTableState` into router search params, so a table configu
 
 **What is missing:** a serializer (short keys, omit defaults, keep URLs readable), a Zod schema per table for validation, and precedence rules. Suggested precedence: URL beats localStorage beats defaults, because a pasted link must win over whatever the recipient had configured.
 
-**[lib]** TanStack Router cannot be a hard dependency. Expose the serializer plus a `state <-> params` adapter interface, and ship the TanStack binding as a separate entry point.
+**[lib]** TanStack Router cannot be a hard dependency. Expose the serializer plus a `state <-> params` adapter interface, and ship the TanStack binding as a separate entry point. Changed at review on 2026-11-30: no router binding ships at all. The package exports the adapter interface, the serializer and one zero-dependency `useBrowserUrlState`, and the recipes show how to wire TanStack Router, React Router and Next.js in consumer code ([spec](../../superpowers/specs/2026-11-30-datatable-views-url-detail.md)).
 
 **Risk:** long filter values (multi-select building ids) bloat the URL. Cap what goes in and fall back to persistence for the rest.
 

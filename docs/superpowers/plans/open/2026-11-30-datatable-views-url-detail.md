@@ -8,13 +8,14 @@ the URL (#3); saved views as browser-style tabs (#2); and a row detail panel wit
 **Architecture:** One internal addition to `useDataTableState`, `applySnapshot`, lets a mounted table
 take a whole new state (back/forward, a tab switch). URL state is a pure codec
 (`serializeTableSearch` / `parseTableSearch`) plus a hook that reads and writes through a
-router-agnostic adapter; a TanStack Router adapter ships on its own subpath. Saved views are a pure
+router-agnostic adapter, with one zero-dependency adapter over the History API
+(`useBrowserUrlState`) and no router binding. Saved views are a pure
 device-record reducer, a store adapter (localStorage by default) and a tab strip above the toolbar;
 they reuse the URL codec to match a URL to a tab. The row detail panel is an MUI `Drawer` rendered by
 the table, tracking the open row by id and driving the page itself when prev/next crosses a page.
 
-**Tech Stack:** React 19, MUI 7/9, `@tanstack/react-table` 9.3.1, `@tanstack/react-router` 1.x
-(optional peer, new), Vitest, Storybook with `@storybook/addon-vitest` and the axe gate.
+**Tech Stack:** React 19, MUI 7/9, `@tanstack/react-table` 9.3.1, the browser History API,
+Vitest, Storybook with `@storybook/addon-vitest` and the axe gate. No new dependency or peer.
 
 **Spec:** [`../../specs/2026-11-30-datatable-views-url-detail.md`](../../specs/2026-11-30-datatable-views-url-detail.md).
 Its "Where the code disagrees with the brief" and "Decisions not in the brief" sections are what
@@ -25,14 +26,19 @@ review settles before Task 1.
 lands against a panel that exists (C adds that hook-up). Line numbers below are from `31780e8`;
 re-grep before starting.
 
+**Revised at review (2026-11-30):** the first draft's TanStack Router binding, its
+`@vt-labs/datatable/tanstack-router` subpath and the optional `@tanstack/react-router` peer are
+dropped. Task 8 is now the built-in browser adapter; router wiring is recipe code in Task 10.
+The task count is unchanged.
+
 ## Global Constraints
 
-- Every new export goes through `src/index.ts` (or `src/tanstack-router.ts` for the binding) and is
-  added to `PUBLIC_API` in `src/index.test.ts` in the same commit.
-- `@tanstack/react-router`: optional peer `"^1.0.0"` (written out, never `catalog:`), listed in
-  `peerDependenciesMeta` as optional, in datatable's `devDependencies` as `catalog:`, and in the
-  catalog in `pnpm-workspace.yaml`. Reached only from `src/tanstack-router.ts`
-  ([decision 0009](../../../decisions/0009-optional-peers-get-a-subpath.md)).
+- Every new export goes through `src/index.ts` and is added to `PUBLIC_API` in
+  `src/index.test.ts` in the same commit. No new entry point.
+- No router is imported anywhere in `packages/datatable/src`, not even as a devDependency for a
+  story. No new peer.
+- SSR: nothing in the URL code touches `window`, `document` or `history` at import time or during
+  a server render.
 - Every user-facing string is a `DataTableLabels` key with an English default in `DEFAULT_LABELS`
   ([decision 0010](../../../decisions/0010-new-label-key-is-a-minor.md): each new key is a minor).
 - No hardcoded colours: theme tokens only (`action.selected`, `divider`, `text.secondary`).
@@ -62,7 +68,7 @@ re-grep before starting.
    is authoritative for every slice. Pinned by Task 4 and Task 14.
 4. **History pollution.** Search typing must replace; mount normalisation and tab switches must
    replace; back/forward must not write at all. Pinned by Task 5.
-5. **The root entry reaching the router.** Pinned by the peer-isolation test in Task 8.
+5. **`window` during a server render, or at import.** Pinned by Task 8's SSR tests.
 6. **Losing a user's views.** Closing a named tab never deletes; a view deleted on the server stays
    open as a draft; a failed save is visible and retryable. Pinned by Tasks 12, 14 and 15.
 7. **The panel stepping into nowhere** when the next server page is slow, empty, errored, or
@@ -72,20 +78,22 @@ re-grep before starting.
 
 ## Decisions this plan needs
 
-Settled in review of the spec before Task 1. If any answer differs, the tasks that cite it change.
+Reviewed 2026-11-30. D1, D2 and D4 to D10 were accepted as written. D3 was changed, and the
+TanStack Router binding (the first draft's Task 8, its subpath and its optional peer) was dropped
+at the same review, so nothing in this plan depends on a router.
 
-| #   | Question                                                      | Spec's answer         | Tasks  |
-| --- | ------------------------------------------------------------- | --------------------- | ------ |
-| D1  | Add `size` to the URL                                         | yes                   | 2, 4   |
-| D2  | Value cap and overflow marker                                 | 200 chars, `~`        | 3      |
-| D3  | Back/forward by adapter identity rather than `subscribe`      | identity              | 5, 8   |
-| D4  | Widen `getInitialServerState` / `useTableServerState`         | yes, additive options | 7, 20  |
-| D5  | Unnamed tabs are device-local drafts                          | yes                   | 12, 14 |
-| D6  | First tab ever seeds from #1 preferences, not column defaults | #1 preferences        | 14     |
-| D7  | Density, wrap, grouping per view                              | no, device-wide       | 11     |
-| D8  | Row click with both `onRowClick` and `renderRowDetail`        | `onRowClick` wins     | 26     |
-| D9  | `RowAction.onClick` second argument                           | `{openRowDetail}`     | 26     |
-| D10 | Labels instead of string props for the panel                  | labels                | 25     |
+| #   | Question                                                      | Spec's answer                                                                                  | Tasks  |
+| --- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------ |
+| D1  | Add `size` to the URL                                         | yes                                                                                            | 2, 4   |
+| D2  | Value cap and overflow marker                                 | 200 chars, `~`                                                                                 | 3      |
+| D3  | How back/forward reaches the table                            | optional `subscribe` on the adapter; identity re-read kept as the fallback (changed at review) | 5, 8   |
+| D4  | Widen `getInitialServerState` / `useTableServerState`         | yes, additive options                                                                          | 7, 20  |
+| D5  | Unnamed tabs are device-local drafts                          | yes                                                                                            | 12, 14 |
+| D6  | First tab ever seeds from #1 preferences, not column defaults | #1 preferences                                                                                 | 14     |
+| D7  | Density, wrap, grouping per view                              | no, device-wide                                                                                | 11     |
+| D8  | Row click with both `onRowClick` and `renderRowDetail`        | `onRowClick` wins                                                                              | 26     |
+| D9  | `RowAction.onClick` second argument                           | `{openRowDetail}`                                                                              | 26     |
+| D10 | Labels instead of string props for the panel                  | labels                                                                                         | 25     |
 
 ## File structure
 
@@ -95,12 +103,9 @@ packages/datatable/src/
 ├── url/
 │   ├── searchCodec.ts              # serializeTableSearch, parseTableSearch (exported)
 │   ├── filterCodec.ts              # per filterConfig.type encode/decode, escaping, cap
-│   ├── useUrlState.ts              # read on mount and on adapter change, write with push/replace
+│   ├── useUrlState.ts              # read on mount, on subscribe and on adapter change; write with push/replace
+│   ├── useBrowserUrlState.ts       # built-in adapter: history + popstate, SSR-safe (exported)
 │   └── *.test.ts(x)
-├── tanstack-router.ts              # subpath entry: useTanStackRouterUrlState
-├── tanstack-router/
-│   ├── useTanStackRouterUrlState.ts
-│   └── useTanStackRouterUrlState.test.tsx
 ├── views/
 │   ├── viewState.ts                # live state <-> SavedViewState, stale columns
 │   ├── deviceRecord.ts             # pure reducer over the open tabs
@@ -118,8 +123,7 @@ packages/datatable/src/
 │   ├── RowDetailPanel.tsx          # the Drawer
 │   ├── RowDetail.stories.tsx
 │   └── *.test.ts(x)
-├── url/UrlState.stories.tsx
-└── tanstack-router/TanStackRouter.stories.tsx
+└── url/UrlState.stories.tsx
 ```
 
 ---
@@ -277,14 +281,17 @@ packages/datatable/src/
   - `replaces on a search-only change`.
   - `writes once, as a push, when a filter change also resets the page`.
   - `keeps params the table does not own`.
-  - `applies the URL when the adapter object changes and the search differs`.
-  - `does nothing when the new adapter returns what the table last wrote` (echo).
+  - `applies the URL when subscribe notifies and the search differs`.
+  - `unsubscribes on unmount and when the adapter changes`.
+  - `applies the URL when the adapter object changes and the search differs` (the fallback for adapters without `subscribe`).
+  - `does nothing when the read returns what the table last wrote` (echo, from either signal).
+  - `reads once when an adapter with subscribe also changes identity for the same URL`.
   - `does not write back a state that came from the URL`.
   - `emits onServerStateChange once per back step`.
 
 - [ ] **Step 2: Run** `vitest run --project @vt-labs/datatable src/url`. Expected: fail.
 
-- [ ] **Step 3: Implement.** Track the last written or applied string; compare on adapter identity change.
+- [ ] **Step 3: Implement.** Track the last written or applied string; compare on every `subscribe` notification and on adapter identity change.
 
 - [ ] **Step 4: Run** the same. Expected: pass.
 
@@ -296,7 +303,7 @@ packages/datatable/src/
 
 **Files:**
 
-- Modify: `packages/datatable/src/types.ts` (`DataTableUrlState`, `urlState` prop with JSDoc in the persistence group), `packages/datatable/src/DataTable.tsx`, `packages/datatable/src/index.ts`
+- Modify: `packages/datatable/src/types.ts` (`DataTableUrlState` with the optional `subscribe`, `urlState` prop with JSDoc in the persistence group), `packages/datatable/src/DataTable.tsx`, `packages/datatable/src/index.ts`
 - Test: `packages/datatable/src/index.test.ts`, `packages/datatable/src/DataTable.urlState.test.tsx` (create)
 
 - [ ] **Step 1: Write the failing tests**
@@ -345,36 +352,43 @@ packages/datatable/src/
 
 ---
 
-### Task 8: The TanStack Router binding
+### Task 8: The built-in browser adapter
 
 **Files:**
 
-- Modify: `pnpm-workspace.yaml` (catalog), `packages/datatable/package.json` (exports `./tanstack-router`, optional peer, devDependency), `packages/datatable/vite.config.ts` (`lib.entry.tanstack-router`), `apps/storybook/package.json` (devDependency, for the story), `pnpm-lock.yaml`
-- Create: `packages/datatable/src/tanstack-router.ts`, `packages/datatable/src/tanstack-router/useTanStackRouterUrlState.ts`
-- Test: `packages/datatable/src/tanstack-router/useTanStackRouterUrlState.test.tsx`, `packages/datatable/src/index.test.ts`
+- Create: `packages/datatable/src/url/useBrowserUrlState.ts`
+- Modify: `packages/datatable/src/index.ts`
+- Test: `packages/datatable/src/url/useBrowserUrlState.test.tsx`, `packages/datatable/src/url/useBrowserUrlState.ssr.test.tsx` (node environment, `react-dom/server`), `packages/datatable/src/index.test.ts`
 
 Read the `library-boundaries` skill first.
 
-- [ ] **Step 1: Confirm the peer floor.** Find the oldest `@tanstack/react-router` 1.x that has
-      `router.navigate({href, replace})` and `router.state.location.searchStr`, from its changelog or
-      tarballs. The peer range starts there; record the finding in the commit body.
+**Interfaces:**
 
-- [ ] **Step 2: Write the failing tests**
+- Consumes: `DataTableUrlState` from Task 6.
+- Produces: `useBrowserUrlState(): DataTableUrlState`, exported from the root.
 
-  - `never reaches @tanstack/react-router from the main entry` (extend `bareImportsFrom`).
-  - `does reach it from the tanstack-router entry`.
-  - `reads the raw search string, not the parsed search` (`?status=10` stays the string `"10"` through a memory router).
-  - `writes with href so the URL stays readable` (no JSON quoting).
-  - `returns a new adapter when the location's search changes`, `the same adapter otherwise`.
-  - `replace: true does not add a history entry`.
+- [ ] **Step 1: Write the failing tests**
 
-- [ ] **Step 3: Run** `vitest run --project @vt-labs/datatable src/tanstack-router src/index.test.ts`. Expected: fail.
+  - `reads window.location.search`.
+  - `pushes a new entry, keeping path, hash and history.state`.
+  - `replaces without a new entry`.
+  - `notifies subscribers on popstate and stops after unsubscribe`.
+  - `does not notify for its own pushState or replaceState`.
+  - `back after a filter change restores the previous rows` (with a `DataTable`).
+  - `importing the module touches no browser global` (node environment, no `window`).
+  - `renders on the server without touching window` (`renderToString`).
+  - `applies the URL after hydration` (`hydrateRoot` over server markup; the table shows the URL's filter after the first effect).
+  - `index.test.ts`: `PUBLIC_API` gains `useBrowserUrlState`; the root graph reaches no router package.
 
-- [ ] **Step 4: Implement**, then `pnpm install` to update the lockfile.
+- [ ] **Step 2: Run** `vitest run --project @vt-labs/datatable src/url src/index.test.ts`. Expected: fail.
 
-- [ ] **Step 5: Run** the same, plus `pnpm --filter @vt-labs/datatable build` and check `dist/tanstack-router.js` exists and `dist/index.js` has no `@tanstack/react-router` import. Expected: pass.
+- [ ] **Step 3: Implement** with `useSyncExternalStore`: the server snapshot is an inert adapter
+      (empty `read`, no-op `write` and `subscribe`), the client snapshot the live one, both
+      module-level so identity changes only at hydration.
 
-- [ ] **Step 6: Commit** the files by name: `feat(datatable): add a tanstack router adapter for url state`.
+- [ ] **Step 4: Run** the same. Expected: pass.
+
+- [ ] **Step 5: Commit** the files by name: `feat(datatable): add a zero-dependency browser url state adapter`.
 
 ---
 
@@ -382,7 +396,7 @@ Read the `library-boundaries` skill first.
 
 **Files:**
 
-- Create: `packages/datatable/src/url/UrlState.stories.tsx`, `packages/datatable/src/tanstack-router/TanStackRouter.stories.tsx`
+- Create: `packages/datatable/src/url/UrlState.stories.tsx`
 
 Read the `storybook-stories` skill first.
 
@@ -393,9 +407,11 @@ Read the `storybook-stories` skill first.
     `?q=acme&status=pending` (page reset by the search), press Back twice, assert the rows and bar.
   - `SharedLink`: mounts with `?sort=-created&status=failed&page=2`; `play` asserts the chip, the
     sort arrow and "page 2".
-  - `TanStackRouter`: a memory router; `play` filters and asserts `router.state.location.search`.
+  - `Browser`: `useBrowserUrlState` against the story iframe's real history; `play` filters,
+    asserts `location.search`, calls `history.back()`, and asserts the rows. Resets the URL in
+    a `beforeEach` so story order does not matter.
 
-- [ ] **Step 2: Run** `vitest run --project storybook src/url src/tanstack-router`. Expected: pass, axe clean.
+- [ ] **Step 2: Run** `vitest run --project storybook src/url`. Expected: pass, axe clean.
 
 - [ ] **Step 3: Commit**: `test(datatable): add url state stories`.
 
@@ -406,7 +422,7 @@ Read the `storybook-stories` skill first.
 **Files:**
 
 - Create: `.changeset/datatable-url-state.md` (`minor`, text in the spec)
-- Modify: `packages/datatable/docs/api.md` (Entry points: the new subpath; DataTable props: `urlState`; a URL state section with the key table; the seeding helpers' new options), `packages/datatable/docs/recipes.md` (a recipe: URL state with TanStack Router, and one with a `popstate` adapter via `useSyncExternalStore`), `packages/datatable/docs/gotchas.md` (Peers: the router is optional; a new URL state section: `validateSearch` must pass the table's keys through, one table per URL, reserved ids, the 200-character cap, `%2C`), `packages/datatable/README.md` (one paragraph under Persistence; the new entry under Public surface), `docs/packages/datatable/roadmap.md` (row 3: `done (date)`), `docs/roadmap.md` (backlog counts)
+- Modify: `packages/datatable/docs/api.md` (DataTable props: `urlState`; `DataTableUrlState` including `subscribe`; `useBrowserUrlState`; a URL state section with the key table; the seeding helpers' new options), `packages/datatable/docs/recipes.md` (URL state: `useBrowserUrlState` first, then short consumer-side wiring for TanStack Router, React Router and Next.js App Router, each a few lines that read and write the raw search string; the package depends on none of them), `packages/datatable/docs/gotchas.md` (a new URL state section: a router that validates or reshapes search params, such as TanStack Router's `validateSearch` or a schema in any router, must let the table's keys through untouched; one owner of the URL, so no `useBrowserUrlState` beside a router; SSR renders defaults until hydration; one table per URL; reserved ids; the 200-character cap; `%2C`), `packages/datatable/README.md` (one paragraph under Persistence; the new export under Public surface), `docs/packages/datatable/roadmap.md` (row 3: `done (date)`), `docs/roadmap.md` (backlog counts)
 
 - [ ] **Step 1: Write** the docs and the changeset. Follow the `shipping-a-change` skill.
 

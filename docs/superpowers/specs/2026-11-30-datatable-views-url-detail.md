@@ -9,6 +9,12 @@ serializer to decide which tab a URL belongs to; then #2; then #9 (row detail pa
 touches neither. Each is opt-in, so a table that sets none of the new props renders and
 behaves exactly as it does today.
 
+**Revised at review, 2026-11-30.** The design is not tied to any router. The first draft shipped a
+TanStack Router binding on its own subpath with the router as an optional peer; that is dropped.
+The core keeps the router-agnostic `urlState` adapter, gains an optional `subscribe` for
+back/forward, and ships one zero-dependency adapter over the History API. Wiring for TanStack
+Router, React Router and Next.js lives in recipes as consumer-side code.
+
 Everything the brief did not settle, and this file had to, is collected in
 [Decisions not in the brief](#decisions-not-in-the-brief) at the end, and marked **[flagged]**
 where it appears. Places where today's code disagrees with the brief are in
@@ -22,8 +28,8 @@ where it appears. Places where today's code disagrees with the brief are in
 |   2   | 2   | Saved views as tabs             |  XL  | minor | #3 (serializer), #1 (preferences)  |
 |   3   | 9   | Row detail panel with prev/next |  L   | minor | nothing; `getRowId` is recommended |
 
-All three add props, exports, label keys ([decision 0010](../../decisions/0010-new-label-key-is-a-minor.md)),
-an optional peer and a subpath entry. None removes or narrows anything, so each is a minor.
+All three add props, exports and label keys ([decision 0010](../../decisions/0010-new-label-key-is-a-minor.md)).
+No new peer, no new entry point. None removes or narrows anything, so each is a minor.
 `.changeset/` already holds a pending major (`datatable-remove-dead-props.md`), so the next
 release is 3.0.0; if these land before it ships, their minor changesets fold into 3.0.0 and
 the changelog lists them under it. If 3.0.0 ships first, they become 3.1.0, 3.2.0 and 3.3.0
@@ -56,23 +62,38 @@ elsewhere shows the same rows; back and forward step through what the user did.
 ```ts
 /** The table's only contact with a router. The table never imports one. */
 export interface DataTableUrlState {
-  /** The current search params. Called on mount and whenever this object's identity changes. */
+  /**
+   * The current search params. Called on mount, when `subscribe` reports a change, and when
+   * this object's identity changes.
+   */
   read(): URLSearchParams;
   /**
    * Write new params. `params` is the full search string: whatever `read()` returned, with
    * the table's own keys replaced or removed. `replace: true` means "do not add a history entry".
    */
   write(params: URLSearchParams, options: {replace: boolean}): void;
+  /**
+   * Optional. Call `listener` whenever the URL changes from outside the table (back, forward,
+   * a link). Return an unsubscribe function. Without it, the table only notices a change
+   * when it receives a new adapter object.
+   */
+  subscribe?(listener: () => void): () => void;
 }
 
 interface DataTableProps<TData> {
   /**
    * Keep filters, search, sort, page and page size in the URL. Column layout never goes
-   * there. Pass an adapter: `useTanStackRouterUrlState()` from
-   * `@vt-labs/datatable/tanstack-router`, or your own (see recipes).
+   * there. Pass `useBrowserUrlState()` when nothing else owns the URL, or wrap your router
+   * (see recipes).
    */
   urlState?: DataTableUrlState;
 }
+
+/**
+ * A `DataTableUrlState` over `window.history` and `popstate`. No dependencies. Safe to call
+ * during a server render: it touches `window` only on the client, after hydration.
+ */
+export function useBrowserUrlState(): DataTableUrlState;
 
 export interface TableSearchOptions<TData extends RowData> {
   /** The same columns the table gets. Only filterable columns with a `filterConfig.type` get a key. */
@@ -106,19 +127,29 @@ export function parseTableSearch<TData extends RowData>(
 ): ParsedTableSearch;
 ```
 
-New entry point `@vt-labs/datatable/tanstack-router`:
+Everything above is exported from the root entry. There is no router binding and no router
+peer: the package imports no router, and the docs show the few lines that wrap one.
 
-```ts
-/** A `DataTableUrlState` bound to the nearest TanStack Router. Call inside a route component. */
-export function useTanStackRouterUrlState(): DataTableUrlState;
-```
+### The built-in adapter
 
-`@tanstack/react-router` becomes an optional peer (`"^1.0.0"`, `peerDependenciesMeta.optional`),
-reached only from that subpath, under [decision 0009](../../decisions/0009-optional-peers-get-a-subpath.md).
-The root entry must never import it; `index.test.ts`'s peer-isolation test gains that assertion.
-The lowest version the range names is checked in the binding's task against the oldest
-release that has `router.navigate({href, replace})` and `router.state.location.searchStr`; if
-that is later than 1.0.0 the range starts there.
+`useBrowserUrlState()` is for an app where no router owns the URL, and is the reference for
+anyone writing their own adapter.
+
+- `read()` returns `new URLSearchParams(window.location.search)`.
+- `write(params, {replace})` calls `history.replaceState` or `history.pushState` with the same
+  path and hash and the new search, keeping `history.state`.
+- `subscribe(listener)` listens to `popstate`. `pushState` and `replaceState` do not fire it, so
+  the table's own writes never echo back.
+- **SSR.** The module touches nothing at import. The hook uses `useSyncExternalStore` with a
+  server snapshot, so during a server render and the hydration pass it returns an adapter whose
+  `read()` is empty and whose `write` and `subscribe` are no-ops. After hydration it returns the
+  real adapter (a new identity), and the table re-reads the URL then. The cost: on an SSR page a
+  URL with state renders defaults first and applies the URL one commit later, which is one extra
+  `onServerStateChange` on load. An app that wants the first render right passes the request's
+  search to `getInitialServerState` on the server and uses its router's adapter (see recipes).
+- It only sees changes that come through `popstate` or through the table. If a router also
+  pushes to history, use that router's adapter instead; the two would not see each other's
+  writes until the next back or forward.
 
 ### The URL format
 
@@ -199,13 +230,23 @@ resets the page to 1 is one push, not two, because both land in one commit.
 
 ### Back and forward
 
-The adapter has no `subscribe` **[flagged]**. Instead, the table calls `read()` on mount and
-again whenever the `urlState` object's identity changes, compares the result with the last string
-it wrote or applied, and if they differ applies the parsed state through `applySnapshot`. The
-TanStack hook returns a new adapter object when the location's search string changes, so back
-and forward re-render the table with a new adapter. A hand-written adapter does the same with
-`useSyncExternalStore` over `popstate` (a recipe shows it). The echo check means the table's own
-writes, which also change the location, are no-ops.
+Back and forward reach the table through the adapter's optional `subscribe`. The table
+subscribes on mount and unsubscribes on unmount or when the adapter changes. On each call it
+runs `read()`, compares the result with the last search string it wrote or applied, and if they
+differ applies the parsed state through `applySnapshot`. The echo check makes a listener that
+also fires for the table's own writes harmless.
+
+The table **also** re-reads when the `urlState` object's identity changes. That fallback stays,
+for two reasons:
+
+1. Hook-based routers have no subscription to offer. React Router's `useSearchParams` and
+   Next.js's `useSearchParams` re-render the component with new params; an adapter built in that
+   render is a new object, and identity is how the table hears about it. Their recipes leave
+   `subscribe` out.
+2. `useBrowserUrlState` itself hands over a new adapter after hydration (see above).
+
+An adapter with both a `subscribe` and a changing identity is read on both signals; the echo
+check makes the second one a no-op.
 
 Applying a URL state does not clear the selection unless the page changed (server mode already
 clears it on a page change).
@@ -252,19 +293,24 @@ default synchronously (see [Risks](#risks)).
   and `~`; escaping; every `ignored` reason; unknown params pass through; `parse` of random
   junk never throws (a small table-driven fuzz).
 - Hook: precedence rows 1 to 4; push versus replace per row of the history table; echo
-  suppression; adapter identity change applies state; one `onServerStateChange` per step.
+  suppression; a `subscribe` notification applies state; an adapter identity change applies
+  state; one `onServerStateChange` per step; unsubscribe on unmount and on adapter change.
+- `useBrowserUrlState`: push and replace keep path, hash and `history.state`; `popstate`
+  notifies; importing the module and rendering on the server never touch `window`; after
+  hydration the URL is applied.
 - Story `DataTable/URL state`: an in-memory adapter with a visible address bar and Back/Forward
   buttons. `play` filters, pages, searches, goes back, and asserts the rows and the bar.
-- Story under a TanStack memory router: the binding end to end, `play` asserts the URL.
-- `index.test.ts`: the new exports in `PUBLIC_API`; the root graph never reaches
-  `@tanstack/react-router`; the subpath does.
+- Story `DataTable/URL state/Browser`: `useBrowserUrlState` against the story iframe's real
+  history; `play` filters, calls `history.back()`, and asserts the rows.
+- `index.test.ts`: the new exports in `PUBLIC_API`; the root graph still reaches no router.
 
 ### Changeset
 
-`minor`: "Tables can keep their filters, search, sort and page in the URL. Pass `urlState`; the
-new `@vt-labs/datatable/tanstack-router` entry provides an adapter for TanStack Router, and
-`serializeTableSearch` / `parseTableSearch` let you build one for anything else.
-`getInitialServerState` and `useTableServerState` accept the URL so the first request matches."
+`minor`: "Tables can keep their filters, search, sort and page in the URL. Pass `urlState`:
+`useBrowserUrlState()` works with the browser's history and no router, and the docs show how to
+wrap TanStack Router, React Router or Next.js in a few lines. `serializeTableSearch` /
+`parseTableSearch` are exported for adapters of your own. `getInitialServerState` and
+`useTableServerState` accept the URL so the first request matches."
 
 ---
 
@@ -602,11 +648,20 @@ These are not resolved silently; each needs a reviewer's eye before the plan sta
   "not arrived yet" until the timeout. This deserves its own story.
 - **Server-mode ids without `getRowId`** are indexes, so the panel's "track by id" degrades to
   "track by position" after a refetch. Dev warning only; not enforced.
-- **TanStack Router's own search handling.** The router parses and re-stringifies search with
-  JSON rules by default (a numeric-looking string becomes a number; strings gain quotes), and a
-  route's `validateSearch` can strip keys it does not know. The binding writes `href` directly
-  and reads the raw `searchStr` to avoid the first; gotchas.md must tell consumers to let the
-  table's keys pass through `validateSearch`. Commas show as `%2C` in some browsers' address bars.
+- **Routers that own the search string.** A router that validates or reshapes search params
+  (TanStack Router's `validateSearch`, a schema in any router) can strip the table's keys, and
+  some re-stringify values (TanStack Router turns `10` into a number and quotes strings by
+  default). The adapter must read and write the raw search string; the recipes do, and
+  gotchas.md tells consumers to let the table's keys pass through their validation. Commas show
+  as `%2C` in some browsers' address bars.
+- **Adapters are consumer code now.** With no shipped binding, each app writes its five to ten
+  lines from a recipe, and a router's breaking change lands in the app, not in a release of this
+  package. The recipes are not type-checked against any router, so they can drift.
+- **Two writers on one history.** `useBrowserUrlState` alongside a router that also pushes
+  entries means neither sees the other's changes until back or forward. Documented: one owner of
+  the URL.
+- **SSR with the browser adapter** renders defaults, then applies the URL after hydration: one
+  extra commit and one extra `onServerStateChange` on load.
 - **Bundle cost.** The tab strip, its menus and dialogs, and the drawer add code to every
   consumer's root entry, even with the features off, because they ship in the main bundle. Lazy
   loading is possible but not planned; the size is measured in the plan's last task of each phase.
@@ -625,13 +680,14 @@ Each of these was decided here and is open to change in review.
 5. The cap is 200 characters per value; the overflow marker is `~`, escaped as `\~`.
 6. A URL with any of the table's keys is authoritative for every slice: missing keys mean default.
 7. Unknown params are passed through on write.
-8. No `subscribe` on the adapter: the table re-reads when the adapter's identity changes.
+8. Back/forward through the adapter's optional `subscribe`; the identity re-read stays as a
+   fallback for hook-based routers and for the browser adapter's hydration (changed at review).
 9. Search writes replace without an extra debounce (GlobalSearch's 300 ms already applies).
 10. Normalising the URL on mount is a replace.
 11. `parseTableSearch` returns `{state, keptLocal, ignored}` rather than state alone.
 12. The seeding helpers gain `search` / `columns` / `views` options.
-13. `@tanstack/react-router` peer range `^1.0.0`, to be confirmed against the oldest release with
-    the APIs the binding uses.
+13. One built-in adapter, `useBrowserUrlState`, exported from the root. No router binding and no
+    router peer (dropped at review, 2026-11-30); router wiring is recipe code.
 
 **Saved views (#2)**
 
