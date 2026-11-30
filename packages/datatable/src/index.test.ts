@@ -42,6 +42,7 @@ const PUBLIC_API = [
   'getTableStateStorageKey',
   'parseTableSearch',
   'serializeTableSearch',
+  'useBrowserUrlState',
   'useDataTable',
   'useDataTableContext',
   'useInlineEdit',
@@ -195,6 +196,15 @@ describe('peer isolation', () => {
    */
   it('never reaches React Query from the main entry', () => {
     expect([...bareImportsFrom('./index.ts')]).not.toContain('@tanstack/react-query');
+  });
+
+  /**
+   * URL state goes through an adapter the consumer passes, so the table works under any
+   * router or none. An import of one would force it on every consumer.
+   */
+  it('reaches no router from the main entry', () => {
+    const routers = [...bareImportsFrom('./index.ts')].filter((specifier) => /router/i.test(specifier));
+    expect(routers).toEqual([]);
   });
 
   it('does reach it from the server entry, which is the point of the split', () => {

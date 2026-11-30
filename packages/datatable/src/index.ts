@@ -87,7 +87,9 @@ export {useTableServerState} from './useTableServerState';
 export type {UseTableServerStateOptions, UseTableServerStateResult} from './useTableServerState';
 
 // URL state. The table reads and writes the URL through a `DataTableUrlState` adapter and
-// imports no router; the codec is exported for anyone writing an adapter of their own.
+// imports no router. `useBrowserUrlState` is the built-in adapter over `history`; the codec
+// is exported for anyone writing an adapter of their own.
+export {useBrowserUrlState} from './url/useBrowserUrlState';
 export {parseTableSearch, serializeTableSearch} from './url/searchCodec';
 export type {ParsedTableSearch, TableSearchOptions} from './url/searchCodec';
 
