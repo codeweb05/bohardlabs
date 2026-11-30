@@ -45,15 +45,15 @@ pnpm add react react-dom @mui/material @mui/icons-material @emotion/react @emoti
   @tanstack/react-table @mui/x-date-pickers dayjs
 ```
 
-| Peer                                         | Required | Needed for                                           |
-| -------------------------------------------- | -------- | ---------------------------------------------------- |
-| `react` ^19, `react-dom` ^19                 | yes      | everything                                           |
-| `@mui/material` ^7, `@mui/icons-material` ^7 | yes      | the entire shell: table, toolbar, dialogs, icons     |
-| `@emotion/react` ^11, `@emotion/styled` ^11  | yes      | MUI's styling engine                                 |
-| `@tanstack/react-table` ^9.3.1               | yes      | the table engine (rows, columns, sorting model)      |
-| `@mui/x-date-pickers` ^8, `dayjs` ^1.11      | yes      | the date filter, imported statically by the panel    |
-| `@tanstack/react-query` ^5                   | optional | only `useServerSidePagination`, behind its own entry |
-| `write-excel-file` ^4                        | optional | only `xlsx` export, and only when a user clicks it   |
+| Peer                                                         | Required | Needed for                                           |
+| ------------------------------------------------------------ | -------- | ---------------------------------------------------- |
+| `react` ^19, `react-dom` ^19                                 | yes      | everything                                           |
+| `@mui/material` ^7 \|\| ^9, `@mui/icons-material` ^7 \|\| ^9 | yes      | the entire shell: table, toolbar, dialogs, icons     |
+| `@emotion/react` ^11, `@emotion/styled` ^11                  | yes      | MUI's styling engine                                 |
+| `@tanstack/react-table` ^9.3.1                               | yes      | the table engine (rows, columns, sorting model)      |
+| `@mui/x-date-pickers` ^8 \|\| ^9, `dayjs` ^1.11              | yes      | the date filter, imported statically by the panel    |
+| `@tanstack/react-query` ^5                                   | optional | only `useServerSidePagination`, behind its own entry |
+| `write-excel-file` ^4                                        | optional | only `xlsx` export, and only when a user clicks it   |
 
 The last two are the only genuinely optional ones, and they are the two marked `optional` in
 `peerDependenciesMeta`. `@mui/x-date-pickers` and `dayjs` look conditional but are not: the

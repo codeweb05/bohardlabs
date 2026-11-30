@@ -22,15 +22,15 @@ pnpm add react react-dom @mui/material @mui/icons-material @emotion/react @emoti
   @tanstack/react-table @mui/x-date-pickers dayjs
 ```
 
-| Peer                                         | Required | Needed for                                        |
-| -------------------------------------------- | -------- | ------------------------------------------------- |
-| `react` ^19, `react-dom` ^19                 | yes      | everything                                        |
-| `@mui/material` ^7, `@mui/icons-material` ^7 | yes      | the shell: table, toolbar, dialogs, icons         |
-| `@emotion/react` ^11, `@emotion/styled` ^11  | yes      | MUI's styling engine                              |
-| `@tanstack/react-table` ^9.3.1               | yes      | the table engine                                  |
-| `@mui/x-date-pickers` ^8, `dayjs` ^1.11      | yes      | the date filter, imported statically by the panel |
-| `@tanstack/react-query` ^5                   | optional | only `useServerSidePagination`                    |
-| `write-excel-file` ^4                        | optional | only `xlsx` export                                |
+| Peer                                                         | Required | Needed for                                        |
+| ------------------------------------------------------------ | -------- | ------------------------------------------------- |
+| `react` ^19, `react-dom` ^19                                 | yes      | everything                                        |
+| `@mui/material` ^7 \|\| ^9, `@mui/icons-material` ^7 \|\| ^9 | yes      | the shell: table, toolbar, dialogs, icons         |
+| `@emotion/react` ^11, `@emotion/styled` ^11                  | yes      | MUI's styling engine                              |
+| `@tanstack/react-table` ^9.3.1                               | yes      | the table engine                                  |
+| `@mui/x-date-pickers` ^8 \|\| ^9, `dayjs` ^1.11              | yes      | the date filter, imported statically by the panel |
+| `@tanstack/react-query` ^5                                   | optional | only `useServerSidePagination`                    |
+| `write-excel-file` ^4                                        | optional | only `xlsx` export                                |
 
 Only the last two are marked `optional` in `peerDependenciesMeta`, and only they really are.
 `@mui/x-date-pickers` and `dayjs` read as conditional but the filter panel imports
@@ -119,18 +119,18 @@ this package is shaped around.
 
 ## Turning features on
 
-Everything is off by default, because a table that ships with ten toolbars is a table you
-spend your first hour switching off. Add what the page needs:
+Some features are on by default: pagination, sorting, per-column filtering
+(`enableFiltering`), the search box (`enableGlobalFilter`), column reordering
+(`enableColumnOrdering`), column pinning (`enableColumnPinning`) and the Columns menu for
+showing and hiding columns (`enableColumnVisibility`). Pass `false` to turn one off. The rest
+are off until you ask for them:
 
 ```tsx
 <DataTable
   columns={columns}
   data={orders}
   tableId="orders" // persists sorting, filters, sizing, density and page size
-  enableFiltering // per-column filters, from each column's filterConfig
-  enableGlobalFilter // the search box
   enableRowSelection // checkboxes, and bulkActions in the toolbar
-  enableColumnVisibility // the show/hide columns menu
   enableDensityToggle // compact / comfortable / spacious
   enableDisplayMenu // wrap cells, fullscreen, fit columns to content
   enableExport // the export menu
