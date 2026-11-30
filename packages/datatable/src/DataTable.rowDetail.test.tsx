@@ -2,8 +2,10 @@
  * The detail panel wired into the table: what opens it, what it marks, and where focus goes when
  * it closes. The panel itself and the stepping rules have their own tests under `rowDetail/`.
  */
+import {Button, Menu, MenuItem, TextField} from '@mui/material';
 import {act, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import {useState} from 'react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {DataTable} from './DataTable';
@@ -85,6 +87,25 @@ function mockMobileViewport() {
       removeEventListener: vi.fn(),
       dispatchEvent: vi.fn(),
     })),
+  );
+}
+
+/** A panel body with a select and a menu, both of which use the arrow keys themselves. */
+function DetailWithControls({role}: {readonly role: TestRole}) {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  return (
+    <>
+      <p>{`Detail of ${role.name}`}</p>
+      <TextField select label="Status" defaultValue="a">
+        <MenuItem value="a">Active</MenuItem>
+        <MenuItem value="b">Blocked</MenuItem>
+      </TextField>
+      <Button onClick={(event) => setAnchor(event.currentTarget)}>More</Button>
+      <Menu open={anchor !== null} anchorEl={anchor} onClose={() => setAnchor(null)}>
+        <MenuItem>Archive</MenuItem>
+        <MenuItem>Delete</MenuItem>
+      </Menu>
+    </>
   );
 }
 
@@ -188,6 +209,64 @@ describe('DataTable row detail', () => {
     await userEvent.click(screen.getByText('Role 5'));
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(rowOf('Role 5')).toHaveFocus());
+  });
+
+  it('a focus returned on close is not taken again when the row remounts', async () => {
+    renderTable();
+    await userEvent.click(screen.getByRole('button', {name: 'Next page'}));
+    await userEvent.click(screen.getByText('Role 13'));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(rowOf('Role 13')).toHaveFocus());
+
+    // Away to page 1 and back: Role 13 mounts again, and page 3 keeps "Next page" enabled.
+    await userEvent.click(screen.getByRole('button', {name: 'Previous page'}));
+    await userEvent.click(screen.getByRole('button', {name: 'Next page'}));
+
+    expect(rowOf('Role 13')).toBeInTheDocument();
+    expect(screen.getByRole('button', {name: 'Next page'})).toHaveFocus();
+  });
+
+  it('leaves the arrow keys to a select and a menu inside the panel', async () => {
+    renderTable({renderRowDetail: (role) => <DetailWithControls role={role} />});
+    await userEvent.click(screen.getByText('Role 3'));
+
+    screen.getByRole('combobox', {name: 'Status'}).focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(await screen.findByRole('listbox')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+    expect(within(panel()).getByText('3 of 30')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', {name: 'More'}));
+    await screen.findByRole('menu');
+    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.keyboard('j');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    expect(within(panel()).getByText('3 of 30')).toBeInTheDocument();
+  });
+
+  it('follows rows by their own id in server mode without getRowId, and does not warn', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const props = {getRowId: undefined, manualPagination: true, totalRows: 30} as const;
+    const {rerender} = renderTable({...props, data: rows.slice(0, 10)});
+    await userEvent.click(screen.getByText('Role 3'));
+
+    // A refetch that reorders the page leaves the panel on the same record.
+    rerender(
+      <DataTable
+        columns={columns}
+        data={rows.slice(0, 10).toReversed()}
+        pageSize={10}
+        renderRowDetail={detailOf}
+        ariaLabel="Roles"
+        {...props}
+      />,
+    );
+
+    expect(within(panel()).getByRole('heading', {name: 'Role 3'})).toBeInTheDocument();
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('getRowId'));
+    warn.mockRestore();
   });
 
   it('a sort from Back closes the panel without moving focus to the row', async () => {

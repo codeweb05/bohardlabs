@@ -14,7 +14,6 @@ export interface UseTableRowDetailOptions<TData extends RowData> {
   readonly pagination: PaginationState;
   readonly manualPagination: boolean;
   readonly totalRows: number | undefined;
-  readonly hasRowId: boolean;
   readonly loading: boolean;
   readonly error: boolean;
   /** Changes with the user's filters, search, sort or tab, each of which closes the panel. */
@@ -34,11 +33,10 @@ export function useTableRowDetail<TData extends RowData>(
 ): TableRowDetail<TData> {
   // The rows come off the stable `table`, so a compiled cache would keep the previous page.
   'use no memo';
-  const {enabled, table, pagination, manualPagination, totalRows, hasRowId, loading, error, queryKey} = options;
+  const {enabled, table, pagination, manualPagination, totalRows, loading, error, queryKey} = options;
   const rows: RowDetailRow<TData>[] = table.getRowModel().rows.map(({id, original}) => ({id, original}));
 
   const detail = useRowDetail({
-    enabled,
     rows,
     pageIndex: pagination.pageIndex,
     pageSize: pagination.pageSize,
@@ -47,8 +45,6 @@ export function useTableRowDetail<TData extends RowData>(
       totalRows,
       filteredCount: table.getFilteredRowModel().rows.length,
     }),
-    manual: manualPagination,
-    hasRowId,
     loading,
     error,
     queryKey,
@@ -59,10 +55,12 @@ export function useTableRowDetail<TData extends RowData>(
   // Focus goes back to the row only when the user closed the panel, not when a new search did.
   const [closedOn, setClosedOn] = useState<string | null>(null);
   const [returnId, setReturnId] = useState<string | null>(null);
+  const [refocusing, setRefocusing] = useState(false);
 
   const open = (row: RowDetailRow<TData>) => {
     setClosedOn(null);
     setReturnId(null);
+    setRefocusing(false);
     detail.open(row);
   };
 
@@ -76,6 +74,7 @@ export function useTableRowDetail<TData extends RowData>(
     link: {
       openId,
       returnId,
+      refocus: refocusing ? () => setRefocusing(false) : undefined,
       open: enabled
         ? (rowId) => {
             const {id, original} = table.getRow(rowId);
@@ -83,6 +82,9 @@ export function useTableRowDetail<TData extends RowData>(
           }
         : undefined,
     },
-    onExited: () => setReturnId(closedOn),
+    onExited: () => {
+      setReturnId(closedOn);
+      setRefocusing(true);
+    },
   };
 }

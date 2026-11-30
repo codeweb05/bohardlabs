@@ -1,6 +1,5 @@
 import {useEffect, useState} from 'react';
 
-import {isDevelopment} from '../isDevelopment';
 import {
   IDLE,
   PAGE_CROSSING_TIMEOUT_MS,
@@ -17,18 +16,12 @@ export interface RowDetailRow<TData> {
 }
 
 export interface UseRowDetailOptions<TData> {
-  /** `renderRowDetail` is set. */
-  readonly enabled: boolean;
   /** The rows on the current page, in the order the user sees them. */
   readonly rows: readonly RowDetailRow<TData>[];
   readonly pageIndex: number;
   readonly pageSize: number;
   /** How many rows there are across every page (`rowDetailTotal`). */
   readonly total: number;
-  /** The server pages the rows (`manualPagination`). */
-  readonly manual: boolean;
-  /** The consumer passed `getRowId`. */
-  readonly hasRowId: boolean;
   readonly loading: boolean;
   readonly error: boolean;
   /** Changes when the user changes filters, search or sort, which closes the panel. */
@@ -80,19 +73,10 @@ function reach(index: number | null, total: number, crossing: PageCrossing) {
  * on the same record, and the stepping across page boundaries, client and server alike.
  */
 export function useRowDetail<TData>(options: UseRowDetailOptions<TData>): RowDetailState<TData> {
-  const {enabled, rows, pageIndex, pageSize, total, manual, hasRowId, loading, error, queryKey, setPageIndex} = options;
+  const {rows, pageIndex, pageSize, total, loading, error, queryKey, setPageIndex} = options;
   const [shown, setShown] = useState<Shown<TData> | null>(null);
   const [crossing, setCrossing] = useState<PageCrossing>(IDLE);
   const [seenQuery, setSeenQuery] = useState(queryKey);
-
-  const indexIds = enabled && manual && !hasRowId;
-  useEffect(() => {
-    if (indexIds && isDevelopment()) {
-      console.warn(
-        '[DataTable] `renderRowDetail` with `manualPagination` needs `getRowId`, or a refetch that reorders the rows can move the detail panel to another record.',
-      );
-    }
-  }, [indexIds]);
 
   // A different list from the user's own filters, search or sort: what was open is not in it.
   if (seenQuery !== queryKey) {

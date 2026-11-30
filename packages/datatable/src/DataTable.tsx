@@ -343,7 +343,6 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
     pagination: state.pagination,
     manualPagination,
     totalRows,
-    hasRowId: getRowId !== undefined,
     loading: isLoading || isFetching,
     error: isError,
     // A tab switch closes the panel too, even onto a view with the same filters.

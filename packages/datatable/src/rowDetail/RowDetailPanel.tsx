@@ -59,6 +59,9 @@ export function RowDetailPanel<TData extends RowData>({
   const shown = current ?? held;
 
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    // A control that used the key (a select opening on ArrowDown) keeps it, and so does a menu
+    // or dialog opened from the panel, whose keys reach here through the portal.
+    if (event.defaultPrevented || !event.nativeEvent.composedPath().includes(event.currentTarget)) return;
     const direction = isStepKey(event);
     if (!direction) return;
     // The arrows would scroll the panel as well.

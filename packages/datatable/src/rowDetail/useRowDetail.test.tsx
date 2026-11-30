@@ -14,13 +14,10 @@ function page(ids: readonly string[], suffix = ''): RowDetailRow<Person>[] {
 }
 
 const BASE: UseRowDetailOptions<Person> = {
-  enabled: true,
   rows: page(['a', 'b']),
   pageIndex: 0,
   pageSize: 2,
   total: 4,
-  manual: false,
-  hasRowId: true,
   loading: false,
   error: false,
   queryKey: '',
@@ -136,7 +133,7 @@ describe('useRowDetail', () => {
   });
 
   it('crosses into the next server page and opens its first row when data arrives', () => {
-    const {detail, open, update} = setup({manual: true});
+    const {detail, open, update} = setup();
     open('b');
     act(() => detail().step('next'));
     // The old rows stay on screen under the new page while it loads.
@@ -150,7 +147,7 @@ describe('useRowDetail', () => {
   });
 
   it('disables prev and next while a page is pending', () => {
-    const {detail, open} = setup({manual: true});
+    const {detail, open} = setup();
     open('b');
     act(() => detail().step('next'));
     expect(detail().pending).toBe(true);
@@ -160,7 +157,7 @@ describe('useRowDetail', () => {
 
   it('lets the user step again when the next page never arrives', () => {
     vi.useFakeTimers();
-    const {detail, open} = setup({manual: true});
+    const {detail, open} = setup();
     open('b');
     act(() => detail().step('next'));
     act(() => vi.advanceTimersByTime(PAGE_CROSSING_TIMEOUT_MS));
@@ -170,28 +167,12 @@ describe('useRowDetail', () => {
   });
 
   it('stays on the current row and disables next when the next page fails', () => {
-    const {detail, open, update} = setup({manual: true});
+    const {detail, open, update} = setup();
     open('b');
     act(() => detail().step('next'));
     update({pageIndex: 1, error: true});
     expect(detail().current).toMatchObject({id: 'b', index: 2});
     expect(detail().canNext).toBe(false);
     expect(detail().canPrevious).toBe(true);
-  });
-
-  it('warns once in development in server mode without getRowId', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const {update} = setup({manual: true, hasRowId: false});
-    update({rows: page(['c'])});
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls[0]?.[0]).toContain('getRowId');
-  });
-
-  it('does not warn with getRowId, in client mode, or with no panel', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    setup({manual: true});
-    setup({hasRowId: false});
-    setup({enabled: false, manual: true, hasRowId: false});
-    expect(warn).not.toHaveBeenCalled();
   });
 });
