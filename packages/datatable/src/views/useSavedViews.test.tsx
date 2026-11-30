@@ -371,3 +371,43 @@ describe('useSavedViews', () => {
     expect(localStorage).toHaveLength(0);
   });
 });
+
+describe('useSavedViews, back and forward', () => {
+  it('lets the tab in front take a layout change under the same query', () => {
+    storeDevice([tab('a', FAILED), tab('b', PENDING)], 'a');
+    const {result, apply} = render({viewStore: deferredStore().store});
+    const reordered: SavedViewState = {...FAILED, columnOrder: ['created']};
+
+    act(() => result.current?.follow(reordered, 0));
+
+    expect(result.current?.record.tabs).toEqual([tab('a', reordered), tab('b', PENDING)]);
+    expect(apply).not.toHaveBeenCalled();
+  });
+
+  it('brings the open tab that holds the query to the front, with its own layout, at the page given', () => {
+    storeDevice([tab('a', FAILED), tab('b', PENDING)], 'a');
+    const {result, apply} = render({viewStore: deferredStore().store});
+
+    act(() => result.current?.follow({...BLANK, columnFilters: PENDING.columnFilters}, 3));
+
+    expect(result.current?.record).toEqual({version: 1, tabs: [tab('a', FAILED), tab('b', PENDING)], activeId: 'b'});
+    expect(apply).toHaveBeenCalledWith(
+      expect.objectContaining({columnOrder: ['name'], pagination: {pageIndex: 3, pageSize: 25}}),
+    );
+  });
+
+  it('opens a draft for a query no open tab holds, and leaves the open tabs as they were', () => {
+    storeDevice([tab('a', FAILED)], 'a');
+    const {result, apply} = render({viewStore: deferredStore().store});
+    const searched: SavedViewState = {...FAILED, globalFilter: 'acme'};
+
+    act(() => result.current?.follow(searched, 0));
+
+    expect(result.current?.record.tabs).toEqual([
+      tab('a', FAILED),
+      {id: expect.any(String), name: null, stored: false, state: searched},
+    ]);
+    expect(activeTab(result)?.state).toEqual(searched);
+    expect(apply).not.toHaveBeenCalled();
+  });
+});

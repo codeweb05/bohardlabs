@@ -3,7 +3,7 @@
  * flows back into the tab. The strip, the menus and the dialogs have their own tests under
  * `views/`; here it is enough that a switch lands as one state change, the way back/forward does.
  */
-import {screen, waitFor, within} from '@testing-library/react';
+import {act, screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
@@ -73,15 +73,28 @@ function readTab(id: string): SavedViewState | undefined {
   return record?.tabs.find((tab) => tab.id === id)?.state;
 }
 
+/** An address bar in memory. `navigate` is back, forward or a link. */
 function memoryUrl() {
   let params = new URLSearchParams();
+  const listeners = new Set<() => void>();
   const adapter = {
     read: vi.fn(() => new URLSearchParams(params)),
     write: vi.fn((next: URLSearchParams) => {
       params = new URLSearchParams(next);
     }),
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
   } satisfies DataTableUrlState;
-  return adapter;
+  return {
+    adapter,
+    search: () => params.toString(),
+    navigate(next: string) {
+      params = new URLSearchParams(next);
+      for (const listener of listeners) listener();
+    },
+  };
 }
 
 // Before, not after: the #1 entry is flushed when the table unmounts, which can land after an
@@ -139,7 +152,7 @@ describe('DataTable views', () => {
       <DataTable
         tableId={TABLE_ID}
         views
-        urlState={url}
+        urlState={url.adapter}
         enableRowSelection
         onRowSelectionChange={onRowSelectionChange}
         onServerStateChange={onServerStateChange}
@@ -153,15 +166,65 @@ describe('DataTable views', () => {
     if (!first) throw new Error('no row checkbox');
     await user.click(first);
     expect(Object.keys(onRowSelectionChange.mock.lastCall?.[0] ?? {})).toHaveLength(1);
-    url.write.mockClear();
+    url.adapter.write.mockClear();
 
     await user.click(screen.getByRole('tab', {name: 'Everyone'}));
     expect(onRowSelectionChange).toHaveBeenLastCalledWith({});
     expect(onServerStateChange).toHaveBeenLastCalledWith(
       expect.objectContaining({pagination: {pageIndex: 0, pageSize: 10}}),
     );
-    expect(url.write).toHaveBeenCalledTimes(1);
-    expect(url.write).toHaveBeenLastCalledWith(expect.any(URLSearchParams), {replace: true});
+    expect(url.adapter.write).toHaveBeenCalledTimes(1);
+    expect(url.adapter.write).toHaveBeenLastCalledWith(expect.any(URLSearchParams), {replace: true});
+  });
+
+  it('Back after a tab switch shows the URL in a draft and leaves the tab it switched to alone', async () => {
+    seedViews();
+    const user = userEvent.setup();
+    const url = memoryUrl();
+    render(
+      <DataTable tableId={TABLE_ID} views urlState={url.adapter} columns={columns} data={rows} ariaLabel="Roles" />,
+    );
+    const unsorted = url.search();
+    // A sort is a step in history; the switch that follows replaces it, so Back lands before the sort.
+    await user.click(screen.getByText('Name'));
+    await waitFor(() => expect(readTab('admins')?.sorting).toEqual([{id: 'name', desc: false}]));
+    await user.click(screen.getByRole('tab', {name: 'Everyone'}));
+
+    act(() => url.navigate(unsorted));
+
+    expect(screen.getByRole('tab', {name: L.untitledView})).toHaveAttribute('aria-selected', 'true');
+    expect(readTab('everyone')).toEqual(EVERYONE);
+    expect(readTab('admins')?.sorting).toEqual([{id: 'name', desc: false}]);
+  });
+
+  it('a URL that matches an open tab brings that tab to the front, at the URL’s page', async () => {
+    seedViews();
+    const user = userEvent.setup();
+    const onServerStateChange = vi.fn();
+    const url = memoryUrl();
+    render(
+      <DataTable
+        tableId={TABLE_ID}
+        views
+        urlState={url.adapter}
+        onServerStateChange={onServerStateChange}
+        columns={columns}
+        data={rows}
+        ariaLabel="Roles"
+      />,
+    );
+    await user.click(screen.getByRole('button', {name: L.nextPage}));
+    const secondPage = url.search();
+    await user.click(screen.getByRole('tab', {name: 'Everyone'}));
+
+    act(() => url.navigate(secondPage));
+
+    expect(screen.getByRole('tab', {name: 'Admins'})).toHaveAttribute('aria-selected', 'true');
+    expect(onServerStateChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({pagination: {pageIndex: 1, pageSize: 5}, columnFilters: ADMINS.columnFilters}),
+    );
+    expect(readTab('everyone')).toEqual(EVERYONE);
+    expect(readTab('admins')).toEqual(ADMINS);
   });
 
   it('Reset to Default resets the active tab only', async () => {

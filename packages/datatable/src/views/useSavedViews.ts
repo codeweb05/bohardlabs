@@ -57,6 +57,11 @@ export interface SavedViews {
   readonly status: ViewSaveStatus | null;
   /** Changes the device record at once; an edit to a stored view reaches the store 800 ms later. */
   readonly dispatch: (action: DeviceAction) => void;
+  /**
+   * Back, forward or a link moved the table to `state`. The tab in front takes it only when it
+   * already holds that query; otherwise the open tab that does comes to the front, or a draft holds it.
+   */
+  readonly follow: (state: SavedViewState, pageIndex: number) => void;
   /** Sends the tab in front again, with its latest state. */
   readonly retry: () => void;
   /** Makes a view the default, or unsets it. The view that loses the flag is saved too. */
@@ -481,6 +486,31 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
     [commit, context, flush, schedule, send],
   );
 
+  const follow = useCallback(
+    (state: SavedViewState, pageIndex: number) => {
+      const viewOptions = latest.current.options;
+      const query = viewKey(serverStateOf(state), viewOptions);
+      const holds = (tab: DeviceTab) => viewKey(serverStateOf(tab.state), viewOptions) === query;
+      const current = recordRef.current;
+      const match = current.tabs.find((tab) => tab.id === current.activeId && holds(tab)) ?? current.tabs.find(holds);
+      // The tab in front already holds the query, so only the layout moved under it.
+      if (match?.id === current.activeId) {
+        dispatch({type: 'update', id: match.id, state});
+        return;
+      }
+      touched.current = true;
+      flush();
+      const tab = match ?? {id: createId(), name: null, stored: false, state};
+      commit(reduceDeviceRecord(current, {type: 'open', tab}, context));
+      // The table already shows the URL's query. A matching tab brings its own layout, at the URL's page.
+      if (match) {
+        const snapshot = fromViewState(match.state, viewOptions);
+        latest.current.apply({...snapshot, pagination: {...snapshot.pagination, pageIndex}});
+      }
+    },
+    [commit, context, dispatch, flush],
+  );
+
   const retry = useCallback(() => send(recordRef.current.activeId), [send]);
 
   /** Makes one view the default, or unsets it. The view that loses the flag is saved too. */
@@ -539,5 +569,5 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
   if (!mounted) return null;
   const front = activeOf(record);
   const status = front?.stored ? (pending.get(front.id) ?? 'saved') : null;
-  return {record, views, initial: mounted.initial, status, dispatch, retry, setDefault, remove};
+  return {record, views, initial: mounted.initial, status, dispatch, follow, retry, setDefault, remove};
 }

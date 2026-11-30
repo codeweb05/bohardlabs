@@ -7,7 +7,7 @@ import {act, renderHook} from '@testing-library/react';
 import {describe, expect, it, vi} from 'vitest';
 
 import type {DataTableColumnDef, RowData} from '../types';
-import type {TableSnapshot} from '../useDataTableState';
+import type {ChangeSource, TableSnapshot} from '../useDataTableState';
 import type {SavedViews} from './useSavedViews';
 import {useViewSync} from './useViewSync';
 import type {ViewOptions} from './viewState';
@@ -50,6 +50,7 @@ function views(): SavedViews {
     },
     status: null,
     dispatch: vi.fn(),
+    follow: vi.fn(),
     retry: vi.fn(),
     setDefault: vi.fn(),
     remove: vi.fn(async () => undefined),
@@ -57,9 +58,11 @@ function views(): SavedViews {
 }
 
 function render(saved: SavedViews | null, rowSelection: RowSelectionState = {}) {
+  const lastChangeSource: {current: ChangeSource} = {current: 'user'};
   const table = {
     ...BLANK,
     rowSelection,
+    lastChangeSource,
     applySnapshot: vi.fn(),
     handleRowSelectionChange: vi.fn(),
   };
@@ -88,6 +91,15 @@ describe('useViewSync', () => {
       id: 'a',
       state: expect.objectContaining({globalFilter: 'acme'}),
     });
+  });
+
+  it('hands back, forward or a link to the views to follow, at the page it landed on', () => {
+    const saved = views();
+    const {rerender, table} = render(saved);
+    table.lastChangeSource.current = 'url';
+    rerender({...table, internalPagination: {pageIndex: 2, pageSize: 25}, globalFilter: 'acme'});
+    expect(saved.follow).toHaveBeenCalledWith(expect.objectContaining({globalFilter: 'acme'}), 2);
+    expect(saved.dispatch).not.toHaveBeenCalled();
   });
 
   it('writes nothing while views are off', () => {

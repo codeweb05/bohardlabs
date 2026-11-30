@@ -10,6 +10,8 @@ import {toViewState, type LiveViewState, type ViewOptions} from './viewState';
 interface SyncedTable extends Omit<LiveViewState, 'pagination'> {
   readonly internalPagination: LiveViewState['pagination'];
   readonly rowSelection: RowSelectionState;
+  /** Who made the last server-facing change. A `'url'` one is back, forward or a link. */
+  readonly lastChangeSource: {readonly current: ChangeSource};
   readonly applySnapshot: (snapshot: TableSnapshot, options: {readonly source: Exclude<ChangeSource, 'user'>}) => void;
   readonly handleRowSelectionChange: (selection: RowSelectionState) => void;
 }
@@ -19,6 +21,7 @@ interface SyncedTable extends Omit<LiveViewState, 'pagination'> {
  * (and, for a stored one, reaches the store after the autosave delay). The other way, it points
  * `applyRef` at the table: a view brought to the front lands in one commit, at page 1, with the
  * selection cleared, as a replace in the URL. That state is not a change, so it is not mirrored back.
+ * Back and forward are not edits either: they bring the tab holding the URL to the front.
  */
 export function useViewSync<TData extends RowData>(
   views: SavedViews | null,
@@ -57,6 +60,9 @@ export function useViewSync<TData extends RowData>(
     const first = last.current === null;
     last.current = key;
     // The table mounted showing the tab in front, so there is nothing to write yet.
-    if (!first) views.dispatch({type: 'update', id: views.record.activeId, state});
+    if (first) return;
+    // History is not an edit: it finds the tab that holds the URL rather than overwriting this one.
+    if (table.lastChangeSource.current === 'url') views.follow(state, pagination.pageIndex);
+    else views.dispatch({type: 'update', id: views.record.activeId, state});
   });
 }
