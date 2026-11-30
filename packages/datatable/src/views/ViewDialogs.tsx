@@ -39,6 +39,8 @@ export function useViewDialogs({onClose, onRename, onRemove}: Readonly<ViewDialo
   const [request, setRequest] = useState<DialogRequest | null>(null);
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
+  // "Name it" waits for the dialog to leave: its focus restore would take focus from the name field.
+  const [renameAfter, setRenameAfter] = useState<string | null>(null);
 
   const ask = (kind: DialogRequest['kind'], tab: DeviceTab) => {
     setRequest({kind, tab});
@@ -82,9 +84,13 @@ export function useViewDialogs({onClose, onRename, onRemove}: Readonly<ViewDialo
         secondaryAction={{
           label: labels.nameIt,
           onClick: () => {
+            setRenameAfter(id);
             dismiss();
-            onRename(id);
           },
+        }}
+        onExited={() => {
+          if (renameAfter !== null) onRename(renameAfter);
+          setRenameAfter(null);
         }}
       />
     );

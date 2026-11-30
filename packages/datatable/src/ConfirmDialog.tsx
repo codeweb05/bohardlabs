@@ -42,6 +42,8 @@ export function ConfirmDialog(props: Readonly<DataTableConfirmProps>) {
 interface ConfirmDialogFrameProps extends DataTableConfirmProps {
   /** A third button between Cancel and Confirm. Internal, so the exported props stay as they are. */
   readonly secondaryAction?: {readonly label: string; readonly onClick: () => void};
+  /** Called once the dialog has left the screen and handed focus back. */
+  readonly onExited?: () => void;
 }
 
 /** `ConfirmDialog` with room for a third button, for the table's own dialogs. Not exported. */
@@ -56,6 +58,7 @@ export function ConfirmDialogFrame({
   confirmColor = 'primary',
   isLoading = false,
   secondaryAction,
+  onExited,
 }: Readonly<ConfirmDialogFrameProps>) {
   const labels = useLabels();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -95,6 +98,7 @@ export function ConfirmDialogFrame({
             m: {xs: 2, sm: 3},
           },
         },
+        transition: {onExited},
       }}
     >
       <DialogTitle

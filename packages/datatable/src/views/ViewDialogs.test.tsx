@@ -71,8 +71,10 @@ describe('useViewDialogs', () => {
     const {user, onClose, onRename} = renderHarness(DRAFT);
     await user.click(screen.getByRole('button', {name: 'request close'}));
     await user.click(await screen.findByRole('button', {name: 'Name it'}));
-    expect(onRename).toHaveBeenCalledWith('draft');
+    // Not before the dialog has gone, or its focus restore would pull focus off the name field.
+    expect(onRename).not.toHaveBeenCalled();
     await dialogGone();
+    await waitFor(() => expect(onRename).toHaveBeenCalledWith('draft'));
     expect(onClose).not.toHaveBeenCalled();
   });
 

@@ -862,7 +862,7 @@ Read the `component-authoring` skill first.
 
 - Create: `packages/datatable/src/views/SavedViews.stories.tsx`
 
-- [ ] **Step 1: Write the stories with `play` functions.**
+- [x] **Step 1: Write the stories with `play` functions.**
 
   - `LocalStore`: create with +, rename by double-click, set a filter (status reads Saved),
     duplicate, set as default, close the named tab (no dialog), reopen it from the menu.
@@ -873,9 +873,21 @@ Read the `component-authoring` skill first.
     opens a new draft.
   - `KeyboardReorder`: Move right from the tab menu.
 
-- [ ] **Step 2: Run** `vitest run --project storybook src/views`. Expected: pass, axe clean in light and dark.
+- [x] **Step 2: Run** `vitest run --project storybook src/views`. Expected: pass, axe clean in light and dark.
 
-- [ ] **Step 3: Commit**: `test(datatable): add saved view stories`.
+- [x] **Step 3: Commit**: `test(datatable): add saved view stories`.
+
+**As built:**
+
+- The six stories as planned. `WithUrlState` mounts the table again from an "Open a shared link"
+  button to stand in for a page load, so the shared link and the switching share one story.
+- The first run failed `CloseUnnamed` for a real bug: after "Name it" the rename field took
+  focus, then the close dialog's restore-focus handed it back to the "View options" button.
+  jsdom has no transition timing, so the unit test had not seen it. `useViewDialogs` now starts
+  the rename from the dialog's `onExited` (a new internal `onExited` prop on
+  `ConfirmDialogFrame`), and Cancel and Escape still restore focus. `ViewDialogs.test.tsx` now
+  asserts the rename waits for the dialog to go (red first), and the story checks both focus
+  paths.
 
 ---
 
