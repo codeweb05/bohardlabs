@@ -103,18 +103,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * MUI's `primary.main` (#1976d2) at 13px lands just under AA (4.26:1) on the tints this
- * table paints it against: the active-filter chip on paper, and the bulk bar's outlined
- * buttons on their own 6% primary wash. It comes from stock MUI's palette rather than
- * anything the table chose, and darkening those labels is a decision about the library's
- * default look, not a fix to make a story pass. Only this rule is switched off, and only
- * where it fires, so a new violation still fails the story. See docs/packages/datatable/port.md.
- */
-const KNOWN_CONTRAST_EXCEPTION = {
-  a11y: {config: {rules: [{id: 'color-contrast', enabled: false}]}},
-};
-
-/**
  * Narrows a story's controls to the props that story is demonstrating. `DataTable` takes
  * 77 props; a panel listing all of them on every story tells a reader nothing about which
  * ones the story is actually about, and burying the three that matter is worse than
@@ -190,7 +178,6 @@ export const ErrorState: Story = {
  */
 export const Filtering: Story = {
   parameters: {
-    ...KNOWN_CONTRAST_EXCEPTION,
     ...showcase(
       'enableFiltering',
       'enableGlobalFilter',
@@ -454,7 +441,6 @@ export const FilterTypes: Story = {
  */
 export const FilterChips: Story = {
   parameters: {
-    ...KNOWN_CONTRAST_EXCEPTION,
     ...showcase('enableFilterChips', 'enableFiltering', 'initialFilters', 'onServerStateChange'),
   },
   args: {
@@ -530,7 +516,6 @@ const bulkActions: BulkAction<Order>[] = [
  */
 export const Selection: Story = {
   parameters: {
-    ...KNOWN_CONTRAST_EXCEPTION,
     ...showcase(
       'enableRowSelection',
       'enableMultiRowSelection',
@@ -565,7 +550,6 @@ const DECLINED = new Set(['order-2', 'order-4']);
 export const SelectionPartialFailure: Story = {
   name: 'Bulk actions, partial failure',
   parameters: {
-    ...KNOWN_CONTRAST_EXCEPTION,
     ...showcase('bulkActions', 'onBulkActionResult', 'getRowId'),
   },
   args: {
@@ -625,7 +609,6 @@ const archiveOrders = fn();
 export const StickyBulkBar: Story = {
   name: 'Sticky bulk bar',
   parameters: {
-    ...KNOWN_CONTRAST_EXCEPTION,
     ...showcase('bulkActions', 'bulkActionsPosition', 'totalRows', 'manualPagination'),
   },
   args: {
@@ -1104,7 +1087,6 @@ const PERSISTED_TABLE_ID = 'storybook-orders';
 export const PersistedState: Story = {
   parameters: {
     ...showcase('tableId', 'enableFiltering', 'enableColumnVisibility', 'enableDensityToggle'),
-    ...KNOWN_CONTRAST_EXCEPTION,
   },
   args: {
     tableId: PERSISTED_TABLE_ID,
@@ -1242,7 +1224,7 @@ function sumTotals(orders: readonly Order[]): string {
  */
 export const Totals: Story = {
   // The search leaves the active-filter chip on screen, as in Filtering.
-  parameters: {...KNOWN_CONTRAST_EXCEPTION, ...showcase('aggregates', 'manualPagination')},
+  parameters: {...showcase('aggregates', 'manualPagination')},
   args: {
     data: TOTALS_ORDERS,
     pageSize: 10,
@@ -1789,7 +1771,6 @@ export const TranslatedLabels: Story = {
     // `columns` and `labels` are driven by the picker in this story, so they are not
     // offered as controls: two ways to set the same prop, one of them silently losing.
     ...showcase('enableFiltering', 'enableGlobalFilter', 'enableExport'),
-    ...KNOWN_CONTRAST_EXCEPTION,
   },
   render: (args) => <LocaleSwitcher {...args} />,
   args: {
@@ -1948,7 +1929,6 @@ function ServerDrivenOrders() {
  */
 export const ServerSide: Story = {
   parameters: {
-    ...KNOWN_CONTRAST_EXCEPTION,
     ...showcase(
       'totalRows',
       'manualPagination',

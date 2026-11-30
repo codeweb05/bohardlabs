@@ -8,6 +8,7 @@ import type {DataTableFeatures} from '../core/features';
 import {useLabels} from '../i18n';
 import type {BulkAction, BulkActionResult, RowData} from '../types';
 import {performBulkAction, selectionKey} from './performBulkAction';
+import {primaryOnTint} from './primaryOnTint';
 
 interface BulkActionsProps<TData extends RowData> {
   readonly table: Table<DataTableFeatures, TData>;
@@ -170,7 +171,7 @@ export function BulkActions<TData extends RowData>({
         <Button
           size="small"
           onClick={() => setAllMatchingFor({key: matchKey, count: offerCount})}
-          sx={{whiteSpace: 'nowrap'}}
+          sx={{whiteSpace: 'nowrap', color: primaryOnTint}}
         >
           {labels.selectAllMatching(offerCount)}
         </Button>
@@ -204,6 +205,8 @@ export function BulkActions<TData extends RowData>({
                 py: {xs: 0.5, sm: 0.75},
                 px: {xs: 1, sm: 1.5},
                 minWidth: 'auto',
+                // Another colour is the consumer's choice; the default one has to clear AA on the wash.
+                color: (action.color ?? 'primary') === 'primary' ? primaryOnTint : undefined,
               }}
             >
               {action.label}

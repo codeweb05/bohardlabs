@@ -35,7 +35,7 @@ Status words, used the same way in every table below:
 | [3. New packages](#3-new-packages)               | 5 plans written, image-editor and form done  | start plan 2, admin-ui-kit                                          |
 | [4. Deferred candidates](#4-deferred-candidates) | 4 deferred                                   | nothing until a trigger fires                                       |
 | [5. Repo and tooling](#5-repo-and-tooling)       | hooks, jscpd; 3 upgrades deferred            | the monthly `pnpm outdated -r`                                      |
-| [6. Decisions](#6-decisions)                     | 12 made, 2 open                              | answer B before plan 4 starts                                       |
+| [6. Decisions](#6-decisions)                     | 13 made, 1 open                              | answer B before plan 4 starts                                       |
 
 ## 1. Publishing
 
@@ -73,7 +73,7 @@ one a demo, an interaction test and an axe check.
 | MUI 9 and pickers 9 support, peer ranges widened                    | done (2026-08-29)                                                                       | [decision 0006](decisions/0006-mui-version.md)                                                                                   |
 | `ConfirmDialog` exported, out of `src/internal/`                    | done (2026-08-29)                                                                       | [`packages/datatable/port.md`](packages/datatable/port.md#what-is-public)                                                        |
 | Turn on `noUncheckedIndexedAccess`                                  | ready, in its own change                                                                | [decision 0004](decisions/0004-no-unchecked-indexed-access.md)                                                                   |
-| Default palette contrast                                            | open                                                                                    | [open question A](decisions/open-questions.md#a-the-default-palettes-contrast)                                                   |
+| Default palette contrast                                            | done (2026-11-30)                                                                       | [decision 0013](decisions/0013-datatable-label-contrast.md)                                                                      |
 | Lint findings left in the ported code (refs read in render, others) | done, ESLint findings now fail as errors                                                | port.md, "Left alone"                                                                                                            |
 | `@tanstack/react-table` 9, shipped as datatable 2.0.0               | on `main` (2026-11-30), changeset pending; waits on `pnpm version-packages` and release | [plan](superpowers/plans/done/2026-11-27-datatable-react-table-9.md), [decision 0012](decisions/0012-datatable-react-table-9.md) |
 
@@ -164,13 +164,12 @@ Nothing else is open on the tooling side. [`repo/tooling.md`](repo/tooling.md) a
 
 ## 6. Decisions
 
-Twelve made, two open. The log is [`decisions/README.md`](decisions/README.md); the open ones
+Thirteen made, one open. The log is [`decisions/README.md`](decisions/README.md); the open ones
 are in [`decisions/open-questions.md`](decisions/open-questions.md).
 
-| Question                                            | Status | Blocks                                             |
-| --------------------------------------------------- | ------ | -------------------------------------------------- |
-| A. The default palette's contrast                   | open   | nothing today; the first publish raises the stakes |
-| B. Shared response envelope across the two backends | open   | plan 4, api-client                                 |
+| Question                                            | Status | Blocks             |
+| --------------------------------------------------- | ------ | ------------------ |
+| B. Shared response envelope across the two backends | open   | plan 4, api-client |
 
 Work that a decision created and that is still pending appears in the sections above (the
 npm org in 1, `noUncheckedIndexedAccess` in 2) rather than here.

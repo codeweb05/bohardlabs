@@ -38,6 +38,7 @@ import {ExportMenu} from './ExportMenu';
 import {FilterPanel} from './FilterPanel';
 import {GlobalSearch} from './GlobalSearch';
 import {performBulkAction} from './performBulkAction';
+import {primaryOnTint} from './primaryOnTint';
 
 interface DataTableToolbarProps<TData extends RowData> {
   readonly table: Table<DataTableFeatures, TData>;
@@ -250,6 +251,7 @@ export function DataTableToolbar<TData extends RowData>({
             sx={{
               height: 28,
               fontSize: '0.75rem',
+              color: primaryOnTint,
             }}
           />
         )}

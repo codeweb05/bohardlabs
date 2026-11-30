@@ -97,10 +97,8 @@ one-liners with no visual change:
 
 - Contrast, 4.26:1. MUI's `primary.main` at 13px on the tints the table paints it
   against: the active-filter chip, and the bulk bar's outlined buttons on their own 6%
-  primary wash. It comes from stock MUI's palette, not from a choice this component made,
-  and darkening those labels is a decision about the library's default look. The
-  `color-contrast` rule is switched off on the two stories where it fires, and only that
-  rule, so a new violation still fails.
+  primary wash. Resolved by [decision 0013](../../decisions/0013-datatable-label-contrast.md):
+  those labels take `primary.dark` in light mode, and the `color-contrast` opt-outs are gone.
 - `core/TableRow.tsx` and `mobile/CardItem.tsx`: `action.onClick(row.original)` is typed
   `void | Promise<void>` and the result is dropped. A consumer's async row action that
   rejects becomes an unhandled rejection. (`pnpm lint:types`)
@@ -112,8 +110,8 @@ one-liners with no visual change:
   separate change; two live copies is the failure mode to avoid.
 - `noUncheckedIndexedAccess` ([decision 0004](../../decisions/0004-no-unchecked-indexed-access.md))
   can now be turned on, in its own change.
-- The contrast finding above, as a decision about the default palette
-  ([open question A](../../decisions/open-questions.md#a-the-default-palettes-contrast)).
+- The contrast finding above was resolved by
+  [decision 0013](../../decisions/0013-datatable-label-contrast.md).
 
 Stories are done: `src/DataTable.stories.tsx` covers the states (default, empty, loading,
 error), the features (filtering, selection with bulk actions, row actions, expansion,
