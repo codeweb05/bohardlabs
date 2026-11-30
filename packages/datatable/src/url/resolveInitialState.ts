@@ -15,7 +15,7 @@ export interface StateLayer {
 export interface ResolveInitialStateInput {
   /** The parsed URL, only when it holds a key the table owns. Then it decides every slice. */
   readonly url?: ParsedTableSearch;
-  /** The default saved view. Always `undefined` until views exist. */
+  /** The saved view the table opens on, below the URL and above the stored preferences. */
   readonly view?: StateLayer;
   /** The stored entry (#1), or the current state when a mounted table applies a URL. */
   readonly stored?: StateLayer | null;

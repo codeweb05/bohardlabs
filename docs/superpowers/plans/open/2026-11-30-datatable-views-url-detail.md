@@ -562,10 +562,10 @@ Read the `storybook-stories` skill first.
 **Files:**
 
 - Create: `packages/datatable/src/views/useSavedViews.ts`
-- Modify: `packages/datatable/src/url/useUrlState.ts` (`resolveInitialState` gains the view slot)
+- Modify: `packages/datatable/src/url/resolveInitialState.ts` (the view slot's doc), `packages/datatable/src/views/localViewStore.ts` (exports a sync `readLocalViews`)
 - Test: `packages/datatable/src/views/useSavedViews.test.tsx`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
   - `activates the open tab whose key matches the URL`.
   - `opens a draft with the URL's filters on the current layout when no tab matches`.
@@ -577,13 +577,31 @@ Read the `storybook-stories` skill first.
   - `keeps a tab open as a draft when its view is gone from the server`.
   - `does nothing and warns in development when views is set without tableId`.
 
-- [ ] **Step 2: Run** `vitest run --project @vt-labs/datatable src/views src/url`. Expected: fail.
+- [x] **Step 2: Run** `vitest run --project @vt-labs/datatable src/views src/url`. Expected: fail.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
-- [ ] **Step 4: Run** the same. Expected: pass.
+- [x] **Step 4: Run** the same. Expected: pass.
 
-- [ ] **Step 5: Commit**: `feat(datatable): resolve the active view from the url, the default and the device`.
+- [x] **Step 5: Commit**: `feat(datatable): resolve the active view from the url, the default and the device`.
+
+**As built:**
+
+- `useSavedViews` takes the #1 `preferences` entry and an `apply(snapshot)` callback as inputs,
+  so it never reaches into the table state hook; Task 20 wires both.
+- `useUrlState.ts` needed no change. The hook feeds the matched view into the existing `view`
+  slot of `resolveInitialState`, whose doc comment now says what the slot is.
+- On a new device with a remote store, the first tab is provisional: when `list()` resolves with
+  a default, that default replaces it, but only when neither the URL nor a local default decided
+  the tab and the user has not touched anything yet.
+- A tab with an update since mount keeps its local copy during reconcile; the server copy wins
+  only for tabs the user has not changed.
+- The local default is read synchronously (`readLocalViews`) when no `viewStore` is given, so the
+  first render already shows it. A rejected `list()` keeps the cached tabs and warns in
+  development.
+- Two tests beyond the list: `views` off returns `null`, and a rejected `list()` keeps the cache.
+- A draft opened from the URL holds the filters as the #3 codec decodes them, so a single select
+  value is a plain value, not a one-element array. `viewKey` treats both the same.
 
 ---
 

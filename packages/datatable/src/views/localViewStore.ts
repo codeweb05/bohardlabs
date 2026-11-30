@@ -12,7 +12,7 @@ function readView(value: unknown): SavedView | null {
 }
 
 /** The stored views, skipping any this build cannot read. A missing or broken entry is no views. */
-function readViews(storage: Storage, tableId: string): SavedView[] {
+export function readLocalViews(storage: Storage, tableId: string): SavedView[] {
   let parsed: unknown;
   try {
     parsed = JSON.parse(storage.getItem(getSavedViewsStorageKey(tableId)) ?? 'null');
@@ -36,9 +36,9 @@ export function createLocalViewStore(storage?: Storage): DataTableViewStore {
   // Read lazily, so creating the store during a server render does not touch `localStorage`.
   const target = () => storage ?? localStorage;
   return {
-    list: async (tableId) => readViews(target(), tableId),
+    list: async (tableId) => readLocalViews(target(), tableId),
     save: async (tableId, view) => {
-      const views = readViews(target(), tableId).map((stored) =>
+      const views = readLocalViews(target(), tableId).map((stored) =>
         view.isDefault && stored.isDefault ? {...stored, isDefault: false} : stored,
       );
       const known = views.some(({id}) => id === view.id);
@@ -53,7 +53,7 @@ export function createLocalViewStore(storage?: Storage): DataTableViewStore {
       writeViews(
         target(),
         tableId,
-        readViews(target(), tableId).filter(({id}) => id !== viewId),
+        readLocalViews(target(), tableId).filter(({id}) => id !== viewId),
       );
     },
   };
