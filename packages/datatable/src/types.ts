@@ -666,6 +666,40 @@ export interface DataTableUrlState {
 }
 
 /**
+ * What a saved view holds. Plain JSON, safe to store as-is in a database column. It never holds
+ * the page number or the selection; density, wrap and grouping stay device-wide.
+ */
+export interface SavedViewState {
+  readonly version: 1;
+  readonly sorting: SortingState;
+  readonly columnFilters: ColumnFiltersState;
+  readonly globalFilter: string;
+  readonly pageSize: number;
+  /** Layout as preferences: only what differs from the column defaults. */
+  readonly columnOrder?: ColumnOrderState;
+  readonly columnVisibility?: ColumnVisibilityState;
+  readonly columnSizing?: Record<string, number>;
+  readonly columnPinning?: ColumnPinningState;
+}
+
+/** A named view, as a {@link DataTableViewStore} keeps it. */
+export interface SavedView {
+  readonly id: string;
+  readonly name: string;
+  /** At most one view per table is the default; the table enforces it. */
+  readonly isDefault: boolean;
+  readonly state: SavedViewState;
+}
+
+/** Where saved views are kept. The table's default keeps them in localStorage under `tableId`. */
+export interface DataTableViewStore {
+  list(tableId: string): Promise<SavedView[]>;
+  /** Create or update by `id`. Resolve with the stored view; its `id` may differ, and the table adopts it. */
+  save(tableId: string, view: SavedView): Promise<SavedView>;
+  remove(tableId: string, viewId: string): Promise<void>;
+}
+
+/**
  * The 1.x shape of `initialColumnPinning`: `left` is read as `start` and `right` as `end`.
  *
  * @deprecated Since 2.0. Pass `{start, end}`; this shape is removed in 3.0.
