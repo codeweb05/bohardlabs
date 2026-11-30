@@ -8,6 +8,7 @@ import type {
   SortingState,
 } from '@tanstack/react-table';
 
+import {isRecord} from '../isRecord';
 import {dropStaleColumns, readPinning, toColumnPreferences, type ColumnLayout} from '../storage/preferences';
 import type {DataTableColumnDef, RowData, SavedViewState, ServerTableState} from '../types';
 import {serializeTableSearch} from '../url/searchCodec';
@@ -71,10 +72,6 @@ export function fromViewState<TData extends RowData>(
     columnVisibility: {...layout.columnVisibility, ...clean.columnVisibility},
     columnSizing: clean.columnSizing ?? {},
   };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isStringList(value: unknown): value is string[] {

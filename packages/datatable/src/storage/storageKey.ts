@@ -25,3 +25,13 @@ export const DEFAULT_STORAGE_PREFIX = 'dataTableState_';
 export function getTableStateStorageKey(tableId: string, prefix: string = DEFAULT_STORAGE_PREFIX): string {
   return `${prefix}${tableId}`;
 }
+
+/** The tabs open on this device, with `views` on. Private: neither view key is exported. */
+export function getDeviceRecordStorageKey(tableId: string): string {
+  return `dataTableViews_${tableId}`;
+}
+
+/** The saved views, when the table keeps them itself because no `viewStore` was given. */
+export function getSavedViewsStorageKey(tableId: string): string {
+  return `dataTableSavedViews_${tableId}`;
+}

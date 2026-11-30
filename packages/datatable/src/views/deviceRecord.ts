@@ -1,3 +1,4 @@
+import {isRecord} from '../isRecord';
 import type {SavedViewState} from '../types';
 import {readViewState} from './viewState';
 
@@ -111,10 +112,6 @@ export function reduceDeviceRecord(record: DeviceRecord, action: DeviceAction, c
     case 'markDeleted':
       return replaceTab(record, index, {...tab, stored: false});
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function readTab(value: unknown): DeviceTab | null {

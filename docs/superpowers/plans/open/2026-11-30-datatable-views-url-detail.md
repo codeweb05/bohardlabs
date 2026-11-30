@@ -529,7 +529,7 @@ Read the `storybook-stories` skill first.
 - Modify: `packages/datatable/src/storage/storageKey.ts` (private key builders for both records)
 - Test: `packages/datatable/src/views/localViewStore.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
   - `lists nothing for a new table`.
   - `saves, lists and removes a view`.
@@ -538,13 +538,22 @@ Read the `storybook-stories` skill first.
   - `survives a storage that throws on write` (quota, private mode) by rejecting, not throwing synchronously.
   - `ignores an entry that is not valid JSON`.
 
-- [ ] **Step 2: Run** `vitest run --project @vt-labs/datatable src/views`. Expected: fail.
+- [x] **Step 2: Run** `vitest run --project @vt-labs/datatable src/views`. Expected: fail.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
-- [ ] **Step 4: Run** the same. Expected: pass.
+- [x] **Step 4: Run** the same. Expected: pass.
 
-- [ ] **Step 5: Commit**: `feat(datatable): keep saved views in localStorage by default`.
+- [x] **Step 5: Commit**: `feat(datatable): keep saved views in localStorage by default`.
+
+**As built:**
+
+- Saving a view with `isDefault: true` clears the flag on every other stored view, so the local
+  store holds at most one default even when a caller forgets to save the old one. A remote
+  `viewStore` is not required to do the same; the table saves both views itself.
+- `createLocalViewStore(storage?)` takes the `Storage` to use, read lazily, so a test can hand
+  it one that throws and a server render never touches `localStorage`.
+- `isRecord` moved into `src/isRecord.ts`, shared by the three view modules.
 
 ---
 
