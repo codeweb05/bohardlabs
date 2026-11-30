@@ -12,6 +12,7 @@ import {getPinnedInfo, pinnedBodyCellSx, type SxSlot} from '../hooks/useColumnPi
 import {useLabels} from '../i18n';
 import {visibleRowActions} from '../rowActions';
 import {RowActionsMenu} from '../RowActionsMenu';
+import {rowDetailRef, rowOpener, useRowDetailLink} from '../rowDetail/RowDetailContext';
 import type {CellOverflowMode, DataTableColumnDef, ExpandTrigger, RowAction, RowData} from '../types';
 import {DENSITY_CONFIG} from '../types';
 import type {DataTableFeatures} from './features';
@@ -58,6 +59,7 @@ export function TableRow<TData extends RowData>({
   // P0 fix (1.1): Use granular hooks instead of merged context
   const {density, expanded, rowSelection, columnVisibility, columnOrder} = useTableUI();
   const {isEditing} = useTableEditingContext<TData>();
+  const link = useRowDetailLink();
 
   const densityConfig = DENSITY_CONFIG[density];
   // Serialized column order — a render input so a reorder re-renders the cells of this row.
@@ -76,12 +78,14 @@ export function TableRow<TData extends RowData>({
   const isSelected = rowSelection ? Boolean(rowSelection[row.id]) : row.getIsSelected();
   const isRowEditing = isEditing(String(row.original.id));
   const isExpanded = isRowExpanded(row, enableExpanding, expanded);
+  const open = rowOpener(onClick, link, row.id);
+  const isDetailOpen = link.openId === row.id;
 
   const handleRowClick = () => {
     if (enableExpanding && (expandTrigger === 'row' || expandTrigger === 'both')) {
       row.toggleExpanded(!isExpanded);
     }
-    onClick?.();
+    open?.();
   };
 
   const visibleActions = visibleRowActions(row.original, rowActions);
@@ -94,12 +98,16 @@ export function TableRow<TData extends RowData>({
         data-pinned-columns={pinnedColumns}
         data-columns-version={columnsVersion}
         selected={isSelected}
+        ref={rowDetailRef<HTMLTableRowElement>(link, row.id)}
+        // Focusable only from code: the detail panel puts focus back here when it closes.
+        tabIndex={isDetailOpen || link.returnId === row.id ? -1 : undefined}
+        aria-current={isDetailOpen ? 'true' : undefined}
         onClick={handleRowClick}
         onDoubleClick={onDoubleClick}
         sx={{
           height: densityConfig.rowHeight,
-          cursor: onClick || (enableExpanding && expandTrigger !== 'icon') ? 'pointer' : 'default',
-          bgcolor: isRowEditing ? 'action.selected' : undefined,
+          cursor: open || (enableExpanding && expandTrigger !== 'icon') ? 'pointer' : 'default',
+          bgcolor: isRowEditing || isDetailOpen ? 'action.selected' : undefined,
           '&.Mui-selected': {
             bgcolor: 'action.selected',
           },
@@ -228,6 +236,7 @@ export function TableRow<TData extends RowData>({
         <RowActionsMenu
           actions={visibleActions}
           row={row.original}
+          rowId={row.id}
           anchorEl={actionsAnchor}
           onClose={() => setActionsAnchor(null)}
         />

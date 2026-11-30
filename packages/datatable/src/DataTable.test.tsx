@@ -638,7 +638,10 @@ describe('DataTable', () => {
       const viewMenuItem = await screen.findByText('View');
       await userEvent.click(viewMenuItem);
 
-      expect(viewAction.onClick).toHaveBeenCalledWith(testData[0]);
+      expect(viewAction.onClick).toHaveBeenCalledWith(
+        testData[0],
+        expect.objectContaining({openRowDetail: expect.any(Function)}),
+      );
     });
 
     it('closes the menu on Escape without running an action', async () => {

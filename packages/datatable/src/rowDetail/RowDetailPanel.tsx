@@ -22,6 +22,8 @@ export interface RowDetailPanelProps<TData extends RowData> {
   readonly renderRowDetail: (row: TData) => ReactNode;
   /** The heading. Defaults to the row's value in the card's title column. */
   readonly renderTitle?: (row: TData) => ReactNode;
+  /** The panel has finished sliding out. */
+  readonly onExited?: () => void;
 }
 
 /** The row's value in the column a card uses as its title, when it is text to show. */
@@ -46,6 +48,7 @@ export function RowDetailPanel<TData extends RowData>({
   fullScreen,
   renderRowDetail,
   renderTitle,
+  onExited,
 }: Readonly<RowDetailPanelProps<TData>>) {
   const labels = useLabels();
   const {current} = detail;
@@ -73,6 +76,7 @@ export function RowDetailPanel<TData extends RowData>({
       disableRestoreFocus
       slotProps={{
         backdrop: {invisible: true},
+        transition: {onExited},
         paper: {
           role: 'dialog',
           'aria-modal': true,

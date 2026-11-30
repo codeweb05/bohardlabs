@@ -246,7 +246,10 @@ describe('CardItem — row actions', () => {
     await userEvent.click(await screen.findByRole('menuitem', {name: 'Edit'}));
 
     expect(onEdit).toHaveBeenCalledTimes(1);
-    expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({id: 'role-1'}));
+    expect(onEdit).toHaveBeenCalledWith(
+      expect.objectContaining({id: 'role-1'}),
+      expect.objectContaining({openRowDetail: expect.any(Function)}),
+    );
   });
 
   it('closes the menu on Escape without running an action', async () => {

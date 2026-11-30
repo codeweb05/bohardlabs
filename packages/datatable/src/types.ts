@@ -423,7 +423,7 @@ export interface RowAction<TData> {
    * What the action does. Return type is `void | Promise<void>`, and the table does not
    * await it: an async handler owns its own errors and its own toast.
    */
-  readonly onClick: (row: TData) => void | Promise<void>;
+  readonly onClick: (row: TData, context: RowActionContext) => void | Promise<void>;
   /** Greyed out but still visible, which tells the user the action exists and why it is unavailable. */
   readonly disabled?: boolean | ((row: TData) => boolean);
   /** Removed from the menu entirely. Use for actions that make no sense for this row. */
@@ -432,6 +432,12 @@ export interface RowAction<TData> {
   readonly color?: 'inherit' | 'primary' | 'secondary' | 'error' | 'warning' | 'success' | 'info';
   /** Draw a divider above this item, to separate a destructive action from the routine ones. */
   readonly divider?: boolean;
+}
+
+/** What a row action is handed besides the row. A handler that takes only the row can ignore it. */
+export interface RowActionContext {
+  /** Opens the detail panel on this row. A no-op when `renderRowDetail` is not set. */
+  readonly openRowDetail: () => void;
 }
 
 /**
@@ -1407,6 +1413,31 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    * was always `'select'`.
    */
   readonly cardTapAction?: 'open' | 'select';
+
+  // Row detail
+  /**
+   * Turns on the row detail panel and renders its body. Gets the row's record, as
+   * `renderMobileCard` does.
+   *
+   * A row click opens it when `onRowClick` is not set; with both set, `onRowClick` keeps the
+   * click and the panel opens from a row action through `context.openRowDetail()`. A card tap
+   * opens it too, and `cardTapAction` defaults to `'open'`. In the panel, J or the down arrow
+   * steps to the next row and K or the up arrow to the previous one, across pages, server
+   * pages included. Escape closes it and puts focus back on the row.
+   *
+   * The panel follows the row by its id, so pass `getRowId` with `manualPagination`: without it
+   * a refetch that reorders the page can move the panel to another record.
+   */
+  readonly renderRowDetail?: (row: TData) => ReactNode;
+  /**
+   * Where the detail panel opens on a wide screen: a 480 px column on the right, or the bottom
+   * half of the screen. Below `mobileBreakpoint` it is full screen either way.
+   *
+   * @defaultValue `'right'`
+   */
+  readonly rowDetailPosition?: 'right' | 'bottom';
+  /** The detail panel's heading. Defaults to the row's value in the card title column. */
+  readonly rowDetailTitle?: (row: TData) => ReactNode;
 
   // Accessibility
   /**

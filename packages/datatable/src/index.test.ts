@@ -23,6 +23,8 @@ import type {
   DataTableUrlState,
   DataTableViewStore,
   ParsedTableSearch,
+  RowAction,
+  RowActionContext,
   RowData,
   SavedView,
   SavedViewState,
@@ -152,6 +154,25 @@ describe('public types', () => {
     expectTypeOf<DataTableViewStore['save']>().returns.toEqualTypeOf<Promise<SavedView>>();
     expectTypeOf<SavedView['state']>().toEqualTypeOf<SavedViewState>();
     expectTypeOf(dataTable.getInitialServerState).parameter(2).toExtend<{readonly views?: boolean} | undefined>();
+  });
+
+  it('takes a row detail renderer, position and title', () => {
+    expectTypeOf<DataTableProps<Row>['renderRowDetail']>().toEqualTypeOf<((row: Row) => ReactNode) | undefined>();
+    expectTypeOf<DataTableProps<Row>['rowDetailPosition']>().toEqualTypeOf<'right' | 'bottom' | undefined>();
+    expectTypeOf<DataTableProps<Row>['rowDetailTitle']>().toEqualTypeOf<((row: Row) => ReactNode) | undefined>();
+  });
+
+  it('hands a row action a context that opens the detail panel, and still takes a one-argument handler', () => {
+    expectTypeOf<RowAction<Row>['onClick']>().parameter(1).toEqualTypeOf<RowActionContext>();
+    expectTypeOf<RowActionContext['openRowDetail']>().toEqualTypeOf<() => void>();
+    const oneArgument: RowAction<Row> = {
+      id: 'edit',
+      label: 'Edit',
+      onClick: (row: Row) => {
+        expectTypeOf(row).toEqualTypeOf<Row>();
+      },
+    };
+    expectTypeOf(oneArgument.onClick).toBeFunction();
   });
 });
 

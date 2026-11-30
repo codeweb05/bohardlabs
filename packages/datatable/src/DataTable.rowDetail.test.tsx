@@ -1,0 +1,269 @@
+/**
+ * The detail panel wired into the table: what opens it, what it marks, and where focus goes when
+ * it closes. The panel itself and the stepping rules have their own tests under `rowDetail/`.
+ */
+import {act, screen, waitFor, within} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+
+import {DataTable} from './DataTable';
+import {getDeviceRecordStorageKey, getSavedViewsStorageKey} from './storage/storageKey';
+import type {TestRole} from './test/test-utils';
+import {generateTestRoles, render} from './test/test-utils';
+import type {
+  DataTableColumnDef,
+  DataTableProps,
+  DataTableUrlState,
+  RowAction,
+  SavedView,
+  SavedViewState,
+} from './types';
+
+const rows = generateTestRoles(30);
+
+const columns: DataTableColumnDef<TestRole>[] = [
+  {id: 'name', accessorKey: 'name', header: 'Name'},
+  {id: 'roleType', accessorKey: 'roleType', header: 'Type'},
+];
+
+const detailOf = (role: TestRole) => <p>{`Detail of ${role.name}`}</p>;
+
+function renderTable(props: Partial<DataTableProps<TestRole>> = {}) {
+  return render(
+    <DataTable
+      columns={columns}
+      data={rows}
+      pageSize={10}
+      getRowId={(role) => role.id}
+      renderRowDetail={detailOf}
+      ariaLabel="Roles"
+      {...props}
+    />,
+  );
+}
+
+const panel = () => screen.getByRole('dialog', {name: 'Row detail'});
+
+/** A table row by its name cell. The open panel hides the table from the accessibility tree. */
+const rowOf = (name: string) => screen.getByRole('row', {name: new RegExp(`^${name} `), hidden: true});
+
+/** An address bar in memory. `navigate` is back, forward or a link. */
+function memoryUrl() {
+  let params = new URLSearchParams();
+  const listeners = new Set<() => void>();
+  const adapter = {
+    read: () => new URLSearchParams(params),
+    write: (next: URLSearchParams) => {
+      params = new URLSearchParams(next);
+    },
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  } satisfies DataTableUrlState;
+  return {
+    adapter,
+    search: () => params.toString(),
+    navigate(next: string) {
+      params = new URLSearchParams(next);
+      for (const listener of listeners) listener();
+    },
+  };
+}
+
+/** Force every media query to match so the DataTable renders its card view. */
+function mockMobileViewport() {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes('max-width'),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  );
+}
+
+const scrollIntoView = vi.fn<(options?: ScrollIntoViewOptions) => void>();
+
+beforeEach(() => {
+  localStorage.clear();
+  // jsdom has no layout, so it has no scrollIntoView either.
+  Element.prototype.scrollIntoView = scrollIntoView;
+  scrollIntoView.mockClear();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('DataTable row detail', () => {
+  it('opens on a row click when onRowClick is not set', async () => {
+    renderTable();
+    await userEvent.click(screen.getByText('Role 3'));
+
+    const dialog = within(panel());
+    expect(dialog.getByRole('heading', {name: 'Role 3'})).toBeInTheDocument();
+    expect(dialog.getByText('3 of 30')).toBeInTheDocument();
+    expect(dialog.getByText('Detail of Role 3')).toBeInTheDocument();
+  });
+
+  it('leaves the click to onRowClick when both are set', async () => {
+    const onRowClick = vi.fn();
+    renderTable({onRowClick});
+    await userEvent.click(screen.getByText('Role 3'));
+
+    expect(onRowClick).toHaveBeenCalledWith(rows[2]);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('opens from a row action through context.openRowDetail', async () => {
+    const onRowClick = vi.fn();
+    const onClick = vi.fn<RowAction<TestRole>['onClick']>((_role, {openRowDetail}) => openRowDetail());
+    renderTable({onRowClick, rowActions: [{id: 'open', label: 'Open', onClick}]});
+    await userEvent.click(within(rowOf('Role 2')).getByRole('button', {name: 'Actions'}));
+    await userEvent.click(screen.getByRole('menuitem', {name: 'Open'}));
+
+    expect(onClick).toHaveBeenCalledWith(rows[1], expect.objectContaining({openRowDetail: expect.any(Function)}));
+    expect(within(panel()).getByRole('heading', {name: 'Role 2'})).toBeInTheDocument();
+    expect(onRowClick).not.toHaveBeenCalled();
+  });
+
+  it('a row action opens nothing without renderRowDetail', async () => {
+    const onClick = vi.fn<RowAction<TestRole>['onClick']>((_role, {openRowDetail}) => openRowDetail());
+    renderTable({renderRowDetail: undefined, rowActions: [{id: 'open', label: 'Open', onClick}]});
+    await userEvent.click(within(rowOf('Role 2')).getByRole('button', {name: 'Actions'}));
+    await userEvent.click(screen.getByRole('menuitem', {name: 'Open'}));
+
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('marks the open row with aria-current and scrolls it into view on each step', async () => {
+    renderTable();
+    await userEvent.click(screen.getByText('Role 3'));
+    expect(rowOf('Role 3')).toHaveAttribute('aria-current', 'true');
+    expect(scrollIntoView).toHaveBeenLastCalledWith({block: 'nearest'});
+    expect(scrollIntoView.mock.contexts.at(-1)).toBe(rowOf('Role 3'));
+
+    await userEvent.keyboard('j');
+    expect(within(panel()).getByText('4 of 30')).toBeInTheDocument();
+    expect(rowOf('Role 4')).toHaveAttribute('aria-current', 'true');
+    expect(rowOf('Role 3')).not.toHaveAttribute('aria-current');
+    expect(scrollIntoView.mock.contexts.at(-1)).toBe(rowOf('Role 4'));
+  });
+
+  it('steps across a client page and back', async () => {
+    renderTable();
+    await userEvent.click(screen.getByText('Role 10'));
+    await userEvent.keyboard('j');
+
+    expect(await within(panel()).findByText('11 of 30')).toBeInTheDocument();
+    expect(rowOf('Role 11')).toHaveAttribute('aria-current', 'true');
+    await userEvent.keyboard('k');
+    expect(await within(panel()).findByText('10 of 30')).toBeInTheDocument();
+  });
+
+  it('returns focus to the row on close', async () => {
+    renderTable();
+    await userEvent.click(screen.getByText('Role 3'));
+    await userEvent.keyboard('j');
+    await userEvent.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('row', {name: /^Role 4 /})).toHaveFocus();
+    expect(screen.getByRole('row', {name: /^Role 4 /})).not.toHaveAttribute('aria-current');
+  });
+
+  it('a closed panel opens again on another row, and its focus return follows it', async () => {
+    renderTable();
+    await userEvent.click(screen.getByText('Role 3'));
+    await userEvent.click(within(panel()).getByRole('button', {name: 'Close'}));
+    await waitFor(() => expect(rowOf('Role 3')).toHaveFocus());
+
+    await userEvent.click(screen.getByText('Role 5'));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(rowOf('Role 5')).toHaveFocus());
+  });
+
+  it('a sort from Back closes the panel without moving focus to the row', async () => {
+    const url = memoryUrl();
+    renderTable({urlState: url.adapter});
+    await userEvent.click(screen.getByText('Role 3'));
+
+    // The modal panel keeps the header out of reach, so the sort comes in through the address bar.
+    act(() => url.navigate('sort=-name'));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    // Role 3 is on another page now; nothing in the table took focus.
+    expect(document.body).toHaveFocus();
+  });
+
+  it('opens on a card tap when renderRowDetail is set and cardTapAction is unset', async () => {
+    mockMobileViewport();
+    renderTable();
+    await userEvent.click(screen.getByText('Role 2'));
+
+    expect(panel()).toHaveStyle({width: '100%', height: '100%'});
+    expect(within(panel()).getByRole('heading', {name: 'Role 2'})).toBeInTheDocument();
+  });
+
+  it('returns focus to the card in card view', async () => {
+    mockMobileViewport();
+    renderTable();
+    await userEvent.click(screen.getByText('Role 2'));
+    await userEvent.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.getByRole('group', {name: 'Role 2'})).toHaveFocus());
+  });
+
+  it('opens from a focused card on Enter', async () => {
+    mockMobileViewport();
+    renderTable();
+    screen.getByRole('group', {name: 'Role 2'}).focus();
+    await userEvent.keyboard('{Enter}');
+
+    expect(within(panel()).getByRole('heading', {name: 'Role 2'})).toBeInTheDocument();
+  });
+
+  it('a tab switch from Back closes the panel', async () => {
+    const admins: SavedViewState = {
+      version: 1,
+      sorting: [],
+      columnFilters: [{id: 'roleType', value: 'ADMIN'}],
+      globalFilter: '',
+      pageSize: 5,
+    };
+    const everyone: SavedViewState = {version: 1, sorting: [], columnFilters: [], globalFilter: '', pageSize: 10};
+    const views: SavedView[] = [
+      {id: 'admins', name: 'Admins', isDefault: false, state: admins},
+      {id: 'everyone', name: 'Everyone', isDefault: false, state: everyone},
+    ];
+    localStorage.setItem(getSavedViewsStorageKey('roles'), JSON.stringify({version: 1, views}));
+    localStorage.setItem(
+      getDeviceRecordStorageKey('roles'),
+      JSON.stringify({
+        version: 1,
+        tabs: views.map(({id, name, state}) => ({id, name, stored: true, state})),
+        activeId: 'admins',
+      }),
+    );
+    const url = memoryUrl();
+    renderTable({tableId: 'roles', views: true, urlState: url.adapter});
+    const onAdmins = url.search();
+    // A sort is a step in history; the switch that follows replaces it, so Back lands on Admins.
+    await userEvent.click(screen.getByText('Name'));
+    await userEvent.click(screen.getByRole('tab', {name: 'Everyone'}));
+    await userEvent.click(screen.getByText('Role 1'));
+    expect(panel()).toBeInTheDocument();
+
+    act(() => url.navigate(onAdmins));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.getByRole('tab', {name: 'Admins'})).toHaveAttribute('aria-selected', 'true');
+  });
+});

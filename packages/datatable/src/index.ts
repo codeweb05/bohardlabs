@@ -143,6 +143,7 @@ export type {
   MobileContentLayout,
   MobileOverflow,
   RowAction,
+  RowActionContext,
   RowData,
   RowEventHandlers,
   SavedView,

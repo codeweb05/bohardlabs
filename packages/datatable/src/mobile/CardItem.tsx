@@ -10,6 +10,7 @@ import type {DataTableFeatures} from '../core/features';
 import {useLabels} from '../i18n';
 import {visibleRowActions} from '../rowActions';
 import {RowActionsMenu} from '../RowActionsMenu';
+import {rowDetailRef, rowOpener, useRowDetailLink} from '../rowDetail/RowDetailContext';
 import type {DataTableColumnDef, RowAction, RowData} from '../types';
 
 /** The columns a card shows, sorted by `mobileOrder`; the first is its title, and the detail panel's. */
@@ -36,15 +37,15 @@ export function cardColumns<TData extends RowData>(table: Table<DataTableFeature
 function handleCardKey<TData extends RowData>(
   event: React.KeyboardEvent<HTMLElement>,
   row: Row<DataTableFeatures, TData>,
-  onRowClick: ((row: TData) => void) | undefined,
+  open: (() => void) | undefined,
   canSelectThisRow: boolean,
 ) {
   // Keys pressed on the checkbox, the chevron or the menu button bubble up here and belong
   // to them, so only a key pressed on the card itself is handled.
   if (event.target !== event.currentTarget) return;
-  if (event.key === 'Enter' && onRowClick) {
+  if (event.key === 'Enter' && open) {
     event.preventDefault();
-    onRowClick(row.original);
+    open();
   } else if (event.key === ' ' && canSelectThisRow) {
     // Without preventDefault the page scrolls as well.
     event.preventDefault();
@@ -77,6 +78,9 @@ export function CardItem<TData extends RowData>({
   const labels = useLabels();
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const titleId = useId();
+  const link = useRowDetailLink();
+  // The consumer's `onRowClick` when there is one, else the detail panel.
+  const open = rowOpener(onRowClick && (() => onRowClick(row.original)), link, row.id);
 
   // `table.options` is what the table was given, without TanStack's defaults, and selection
   // is on unless it was turned off.
@@ -96,7 +100,7 @@ export function CardItem<TData extends RowData>({
   const handleCardClick = () => {
     // One tap, one meaning: the checkbox and the chevron keep selection and expansion.
     if (opensOnTap) {
-      onRowClick?.(row.original);
+      open?.();
       return;
     }
     // Toggle selection when card is clicked (if selectable)
@@ -107,18 +111,18 @@ export function CardItem<TData extends RowData>({
     if (enableExpanding) {
       row.toggleExpanded();
     }
-    onRowClick?.(row.original);
+    open?.();
   };
 
   const handleCardKeyDown = (event: React.KeyboardEvent<HTMLElement>) =>
-    handleCardKey(event, row, onRowClick, canSelectThisRow);
+    handleCardKey(event, row, open, canSelectThisRow);
 
-  const tapDoesSomething = opensOnTap ? !!onRowClick : !!onRowClick || canSelect || enableExpanding;
+  const tapDoesSomething = opensOnTap ? !!open : !!open || canSelect || enableExpanding;
   // A tab stop only where a key has something to do: Enter opens, Space selects. A group
   // rather than a button: the card holds a checkbox and a menu button of its own, and a
   // button may not contain other controls.
   const focusProps =
-    onRowClick || canSelectThisRow
+    open || canSelectThisRow
       ? {
           role: 'group',
           tabIndex: 0,
@@ -134,6 +138,7 @@ export function CardItem<TData extends RowData>({
     <>
       <Card
         {...focusProps}
+        ref={rowDetailRef<HTMLDivElement>(link, row.id)}
         sx={{
           cursor: tapDoesSomething ? 'pointer' : 'default',
           bgcolor: isSelected ? 'action.selected' : 'background.paper',
@@ -248,9 +253,7 @@ export function CardItem<TData extends RowData>({
             )}
 
             {/* Says the card opens something when a tap does nothing else. */}
-            {opensOnTap && onRowClick && (
-              <ChevronRightIcon fontSize="small" sx={{flexShrink: 0, color: 'text.secondary'}} />
-            )}
+            {opensOnTap && open && <ChevronRightIcon fontSize="small" sx={{flexShrink: 0, color: 'text.secondary'}} />}
           </Box>
 
           {/* Secondary columns: label-value pairs, left to right */}
@@ -354,6 +357,7 @@ export function CardItem<TData extends RowData>({
         <RowActionsMenu
           actions={visibleActions}
           row={row.original}
+          rowId={row.id}
           anchorEl={anchorEl}
           onClose={() => setAnchorEl(null)}
         />

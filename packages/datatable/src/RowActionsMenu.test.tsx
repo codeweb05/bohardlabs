@@ -28,7 +28,7 @@ function anchor(): HTMLElement {
 describe('RowActionsMenu', () => {
   it('renders nothing for an empty action list', () => {
     // An empty menu would still open a popover: a blank paper with nothing to pick.
-    render(<RowActionsMenu<Item> actions={[]} row={row} anchorEl={anchor()} onClose={() => {}} />);
+    render(<RowActionsMenu<Item> actions={[]} row={row} rowId={row.id} anchorEl={anchor()} onClose={() => {}} />);
 
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
@@ -38,25 +38,26 @@ describe('RowActionsMenu', () => {
     const anchorEl = anchor();
     const onClose = vi.fn();
     const {rerender} = render(
-      <RowActionsMenu<Item> actions={actions} row={row} anchorEl={anchorEl} onClose={onClose} />,
+      <RowActionsMenu<Item> actions={actions} row={row} rowId={row.id} anchorEl={anchorEl} onClose={onClose} />,
     );
     const item = screen.getByRole('menuitem', {name: 'Edit'});
 
-    rerender(<RowActionsMenu<Item> actions={actions} row={row} anchorEl={anchorEl} onClose={onClose} />);
+    rerender(<RowActionsMenu<Item> actions={actions} row={row} rowId={row.id} anchorEl={anchorEl} onClose={onClose} />);
 
     expect(screen.getByRole('menuitem', {name: 'Edit'})).toBe(item);
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('picks up a new action list and still hands the row to the handler', async () => {
+  it('picks up a new action list and still hands the row and its context to the handler', async () => {
     const user = userEvent.setup();
     const anchorEl = anchor();
     const onClose = vi.fn();
-    const onArchive = vi.fn<(item: Item) => void>();
+    const onArchive = vi.fn<RowAction<Item>['onClick']>();
     const {rerender} = render(
       <RowActionsMenu<Item>
         actions={[{id: 'edit', label: 'Edit', onClick: () => {}}]}
         row={row}
+        rowId={row.id}
         anchorEl={anchorEl}
         onClose={onClose}
       />,
@@ -69,13 +70,14 @@ describe('RowActionsMenu', () => {
           {id: 'archive', label: 'Archive', onClick: onArchive},
         ]}
         row={row}
+        rowId={row.id}
         anchorEl={anchorEl}
         onClose={onClose}
       />,
     );
     await user.click(screen.getByRole('menuitem', {name: 'Archive'}));
 
-    expect(onArchive).toHaveBeenCalledWith(row);
+    expect(onArchive).toHaveBeenCalledWith(row, expect.objectContaining({openRowDetail: expect.any(Function)}));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

@@ -2,11 +2,13 @@ import {Box, Divider, ListItemIcon, ListItemText, MenuItem} from '@mui/material'
 
 import {AnchoredMenu} from './AnchoredMenu';
 import {isRowActionDisabled} from './rowActions';
+import {useRowDetailLink} from './rowDetail/RowDetailContext';
 import type {RowAction, RowData} from './types';
 
 interface RowActionsMenuProps<TData extends RowData> {
   readonly actions: readonly RowAction<TData>[];
   readonly row: TData;
+  readonly rowId: string;
   readonly anchorEl: HTMLElement | null;
   readonly onClose: () => void;
 }
@@ -14,9 +16,11 @@ interface RowActionsMenuProps<TData extends RowData> {
 export function RowActionsMenu<TData extends RowData>({
   actions,
   row,
+  rowId,
   anchorEl,
   onClose,
 }: Readonly<RowActionsMenuProps<TData>>) {
+  const {open} = useRowDetailLink();
   if (actions.length === 0) return null;
 
   return (
@@ -31,7 +35,7 @@ export function RowActionsMenu<TData extends RowData>({
               // handler owns its own progress and error reporting. Awaiting here would
               // freeze the menu open with no indication of why, and the contract in
               // `RowAction.onClick` says so.
-              void action.onClick(row);
+              void action.onClick(row, {openRowDetail: () => open?.(rowId)});
             }}
             disabled={isRowActionDisabled(row, action)}
             sx={{

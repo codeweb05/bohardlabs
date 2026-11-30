@@ -16,6 +16,9 @@ import {readInitialPinning} from './initialPinning';
 import {readSortingFn} from './legacySortingFn';
 import {CardView} from './mobile/CardView';
 import {DataTablePagination} from './pagination/DataTablePagination';
+import {RowDetailProvider} from './rowDetail/RowDetailContext';
+import {RowDetailPanel} from './rowDetail/RowDetailPanel';
+import {useTableRowDetail} from './rowDetail/useTableRowDetail';
 import {EmptyState} from './states/EmptyState';
 import {ErrorState} from './states/ErrorState';
 import {LoadingState} from './states/LoadingState';
@@ -192,6 +195,11 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
     renderMobileCard,
     cardTapAction,
 
+    // Row detail
+    renderRowDetail,
+    rowDetailPosition = 'right',
+    rowDetailTitle,
+
     // Events
     onRowClick,
     onRowDoubleClick,
@@ -329,6 +337,19 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
     enableGrouping,
   });
 
+  const rowDetail = useTableRowDetail({
+    enabled: renderRowDetail !== undefined,
+    table,
+    pagination: state.pagination,
+    manualPagination,
+    totalRows,
+    hasRowId: getRowId !== undefined,
+    loading: isLoading || isFetching,
+    error: isError,
+    // A tab switch closes the panel too, even onto a view with the same filters.
+    queryKey: JSON.stringify([state.sorting, state.columnFilters, state.globalFilter, savedViews?.record.activeId]),
+  });
+
   // Compute selected rows lazily — only when bulk actions or onSelectionChange exist
   const needsSelectedRows = (bulkActions && bulkActions.length > 0) || !!onSelectionChange;
   const selectedRows = useMemo(() => {
@@ -422,177 +443,192 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
           dataVersion={state.dataVersion}
           columnsVersion={columnsVersion}
         >
-          <Paper
-            ref={paperRef}
-            elevation={0}
-            sx={{
-              width: '100%',
-              overflow: 'hidden',
-              border: `1px solid ${theme.palette.divider}`,
-              borderRadius: 2,
-              bgcolor: 'background.paper',
-              ...containerSx,
-              // Over the page, under the table's own menus, drawers and dialogs
-              ...(fullscreen.isFullscreen && {
-                position: 'fixed',
-                inset: 0,
-                zIndex: theme.zIndex.appBar + 1,
-                overflow: 'auto',
-                border: 'none',
-                borderRadius: 0,
-              }),
-            }}
-          >
-            <SavedViewsBar views={savedViews} />
+          <RowDetailProvider value={rowDetail.link}>
+            <Paper
+              ref={paperRef}
+              elevation={0}
+              sx={{
+                width: '100%',
+                overflow: 'hidden',
+                border: `1px solid ${theme.palette.divider}`,
+                borderRadius: 2,
+                bgcolor: 'background.paper',
+                ...containerSx,
+                // Over the page, under the table's own menus, drawers and dialogs
+                ...(fullscreen.isFullscreen && {
+                  position: 'fixed',
+                  inset: 0,
+                  zIndex: theme.zIndex.appBar + 1,
+                  overflow: 'auto',
+                  border: 'none',
+                  borderRadius: 0,
+                }),
+              }}
+            >
+              <SavedViewsBar views={savedViews} />
 
-            {/* Toolbar */}
-            {showToolbar && (
-              <DataTableToolbar
-                table={table}
-                columns={tableColumns}
-                enableGlobalFilter={enableGlobalFilter}
-                globalFilterPlaceholder={globalFilterPlaceholder}
-                globalFilterHelperText={globalFilterHelperText}
-                globalFilter={state.globalFilter}
-                onGlobalFilterChange={state.handleGlobalFilterChange}
-                enableColumnOrdering={enableColumnOrdering}
-                enableColumnPinning={enableColumnPinning}
-                enableDensityToggle={enableDensityToggle}
-                density={state.density}
-                onDensityChange={state.setDensity}
-                enableDisplayMenu={enableDisplayMenu}
-                wrapCells={state.wrapCells}
-                onWrapCellsChange={state.setWrapCells}
-                isFullscreen={fullscreen.isFullscreen}
-                onFullscreenToggle={fullscreen.toggle}
-                onFitColumns={enableColumnResizing && !showMobileView ? handleFitColumns : undefined}
-                enableFiltering={enableFiltering}
-                columnFilters={state.columnFilters}
-                onFiltersReset={handleFiltersReset}
-                onResetToDefault={state.handleResetToDefault}
-                onResetColumns={state.handleResetColumns}
-                enableColumnVisibility={enableColumnVisibility}
-                enableExport={enableExport}
-                exportFormats={exportFormats}
-                exportFileName={exportFileName}
-                enableCsvFormulaGuard={enableCsvFormulaGuard}
-                onExport={onExport}
-                onExportStart={onExportStart}
-                onExportComplete={onExportComplete}
-                exportRows={exportRows}
-                exportRowLimit={exportRowLimit}
-                totalRows={totalRows}
-                manualPagination={manualPagination}
-                isMobile={isMobile}
-                bulkActions={bulkActions}
-                selectedRows={selectedRows}
-                onBulkActionResult={onBulkActionResult}
-                toolbarContent={toolbarContent}
-              />
-            )}
-
-            {/* What is narrowing the list. Every clear goes through the state handlers, which
-                reset the page. */}
-            {enableFilterChips && (
-              <FilterChips
-                columns={columns}
-                columnFilters={state.columnFilters}
-                globalFilter={state.globalFilter}
-                onRemove={(id) => state.handleFiltersChange((filters) => filters.filter((filter) => filter.id !== id))}
-                onClearAll={handleFiltersReset}
-              />
-            )}
-
-            {/* Bulk Actions Bar (desktop only; the sticky one floats over the page) */}
-            {showBulkActions && !isMobile && (
-              <BulkActions
-                table={table}
-                actions={bulkActions}
-                rowSelection={state.rowSelection}
-                onResult={onBulkActionResult}
-                position={bulkActionsPosition}
-                matchingCount={manualPagination ? totalRows : undefined}
-              />
-            )}
-
-            {/* Main Content */}
-            <Box sx={{position: 'relative'}} data-testid="data-table-content">
-              {/* Background fetch indicator */}
-              {isFetching && !isLoading && (
-                <LinearProgress
-                  sx={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    height: 2,
-                    zIndex: 1,
-                  }}
+              {/* Toolbar */}
+              {showToolbar && (
+                <DataTableToolbar
+                  table={table}
+                  columns={tableColumns}
+                  enableGlobalFilter={enableGlobalFilter}
+                  globalFilterPlaceholder={globalFilterPlaceholder}
+                  globalFilterHelperText={globalFilterHelperText}
+                  globalFilter={state.globalFilter}
+                  onGlobalFilterChange={state.handleGlobalFilterChange}
+                  enableColumnOrdering={enableColumnOrdering}
+                  enableColumnPinning={enableColumnPinning}
+                  enableDensityToggle={enableDensityToggle}
+                  density={state.density}
+                  onDensityChange={state.setDensity}
+                  enableDisplayMenu={enableDisplayMenu}
+                  wrapCells={state.wrapCells}
+                  onWrapCellsChange={state.setWrapCells}
+                  isFullscreen={fullscreen.isFullscreen}
+                  onFullscreenToggle={fullscreen.toggle}
+                  onFitColumns={enableColumnResizing && !showMobileView ? handleFitColumns : undefined}
+                  enableFiltering={enableFiltering}
+                  columnFilters={state.columnFilters}
+                  onFiltersReset={handleFiltersReset}
+                  onResetToDefault={state.handleResetToDefault}
+                  onResetColumns={state.handleResetColumns}
+                  enableColumnVisibility={enableColumnVisibility}
+                  enableExport={enableExport}
+                  exportFormats={exportFormats}
+                  exportFileName={exportFileName}
+                  enableCsvFormulaGuard={enableCsvFormulaGuard}
+                  onExport={onExport}
+                  onExportStart={onExportStart}
+                  onExportComplete={onExportComplete}
+                  exportRows={exportRows}
+                  exportRowLimit={exportRowLimit}
+                  totalRows={totalRows}
+                  manualPagination={manualPagination}
+                  isMobile={isMobile}
+                  bulkActions={bulkActions}
+                  selectedRows={selectedRows}
+                  onBulkActionResult={onBulkActionResult}
+                  toolbarContent={toolbarContent}
                 />
               )}
 
-              {/* Loading State — render skeleton rows at the resolved page size so the scroll
-                container keeps full height during the load. Without this, server-side tables
-                collapse to a short skeleton on the first render after a back-navigation, and
-                the router restores scroll against the short container (jumping toward the top)
-                before the real rows render a tick later. */}
-              {isLoading && (
-                <LoadingState columns={visibleColumnCount} rows={state.pagination.pageSize} density={state.density} />
+              {/* What is narrowing the list. Every clear goes through the state handlers, which
+                  reset the page. */}
+              {enableFilterChips && (
+                <FilterChips
+                  columns={columns}
+                  columnFilters={state.columnFilters}
+                  globalFilter={state.globalFilter}
+                  onRemove={(id) =>
+                    state.handleFiltersChange((filters) => filters.filter((filter) => filter.id !== id))
+                  }
+                  onClearAll={handleFiltersReset}
+                />
               )}
 
-              {/* Error State */}
-              {!isLoading && isError && <ErrorState error={error} onRetry={onRetry} />}
-
-              {/* Empty State */}
-              {!isLoading && !isError && !hasData && <EmptyState message={emptyMessage} />}
-
-              {/* Data Display */}
-              {!isLoading && !isError && hasData && (
-                <>
-                  {showMobileView ? (
-                    <CardView
-                      table={table}
-                      rowActions={rowActions}
-                      renderCard={renderMobileCard}
-                      onRowClick={onRowClick}
-                      cardTapAction={cardTapAction ?? (onRowClick ? 'open' : 'select')}
-                      enableSorting={enableSorting}
-                      enableExpanding={enableExpanding}
-                      renderExpandedRow={renderExpandedRow}
-                      animateExpansion={animateExpansion}
-                      ariaLabel={ariaLabel}
-                    />
-                  ) : (
-                    <TableContainer
-                      table={table}
-                      stickyHeader={stickyHeader}
-                      maxHeight={maxHeight}
-                      enableColumnResizing={enableColumnResizing}
-                      enableColumnPinning={enableColumnPinning}
-                      columnSizing={state.columnSizing}
-                      rowActions={rowActions}
-                      onRowClick={onRowClick}
-                      onRowDoubleClick={onRowDoubleClick}
-                      defaultOverflow={state.wrapCells ? 'wrap' : cellOverflow}
-                      headerCase={headerCase}
-                      enableExpanding={enableExpanding}
-                      expandTrigger={expandTrigger}
-                      renderExpandedRow={renderExpandedRow}
-                      animateExpansion={animateExpansion}
-                      getRowSx={getRowSx}
-                      ariaLabel={ariaLabel}
-                      totals={totals}
-                    />
-                  )}
-                </>
+              {/* Bulk Actions Bar (desktop only; the sticky one floats over the page) */}
+              {showBulkActions && !isMobile && (
+                <BulkActions
+                  table={table}
+                  actions={bulkActions}
+                  rowSelection={state.rowSelection}
+                  onResult={onBulkActionResult}
+                  position={bulkActionsPosition}
+                  matchingCount={manualPagination ? totalRows : undefined}
+                />
               )}
-            </Box>
 
-            {/* Pagination */}
-            {showPagination && enablePagination && (hasData || hasOtherPages) && !isLoading && !isError && (
-              <DataTablePagination table={table} totalRows={totalRows} pageSizeOptions={pageSizeOptions} />
-            )}
-          </Paper>
+              {/* Main Content */}
+              <Box sx={{position: 'relative'}} data-testid="data-table-content">
+                {/* Background fetch indicator */}
+                {isFetching && !isLoading && (
+                  <LinearProgress
+                    sx={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: 2,
+                      zIndex: 1,
+                    }}
+                  />
+                )}
+
+                {/* Loading State — render skeleton rows at the resolved page size so the scroll
+                  container keeps full height during the load. Without this, server-side tables
+                  collapse to a short skeleton on the first render after a back-navigation, and
+                  the router restores scroll against the short container (jumping toward the top)
+                  before the real rows render a tick later. */}
+                {isLoading && (
+                  <LoadingState columns={visibleColumnCount} rows={state.pagination.pageSize} density={state.density} />
+                )}
+
+                {/* Error State */}
+                {!isLoading && isError && <ErrorState error={error} onRetry={onRetry} />}
+
+                {/* Empty State */}
+                {!isLoading && !isError && !hasData && <EmptyState message={emptyMessage} />}
+
+                {/* Data Display */}
+                {!isLoading && !isError && hasData && (
+                  <>
+                    {showMobileView ? (
+                      <CardView
+                        table={table}
+                        rowActions={rowActions}
+                        renderCard={renderMobileCard}
+                        onRowClick={onRowClick}
+                        cardTapAction={cardTapAction ?? (onRowClick || renderRowDetail ? 'open' : 'select')}
+                        enableSorting={enableSorting}
+                        enableExpanding={enableExpanding}
+                        renderExpandedRow={renderExpandedRow}
+                        animateExpansion={animateExpansion}
+                        ariaLabel={ariaLabel}
+                      />
+                    ) : (
+                      <TableContainer
+                        table={table}
+                        stickyHeader={stickyHeader}
+                        maxHeight={maxHeight}
+                        enableColumnResizing={enableColumnResizing}
+                        enableColumnPinning={enableColumnPinning}
+                        columnSizing={state.columnSizing}
+                        rowActions={rowActions}
+                        onRowClick={onRowClick}
+                        onRowDoubleClick={onRowDoubleClick}
+                        defaultOverflow={state.wrapCells ? 'wrap' : cellOverflow}
+                        headerCase={headerCase}
+                        enableExpanding={enableExpanding}
+                        expandTrigger={expandTrigger}
+                        renderExpandedRow={renderExpandedRow}
+                        animateExpansion={animateExpansion}
+                        getRowSx={getRowSx}
+                        ariaLabel={ariaLabel}
+                        totals={totals}
+                      />
+                    )}
+                  </>
+                )}
+              </Box>
+
+              {/* Pagination */}
+              {showPagination && enablePagination && (hasData || hasOtherPages) && !isLoading && !isError && (
+                <DataTablePagination table={table} totalRows={totalRows} pageSizeOptions={pageSizeOptions} />
+              )}
+            </Paper>
+          </RowDetailProvider>
+          {renderRowDetail && (
+            <RowDetailPanel
+              table={table}
+              detail={rowDetail.detail}
+              position={rowDetailPosition}
+              fullScreen={isMobile}
+              renderRowDetail={renderRowDetail}
+              renderTitle={rowDetailTitle}
+              onExited={rowDetail.onExited}
+            />
+          )}
         </DataTableProvider>
       </DataTableConfigProvider>
     </DataTableLabelsProvider>
