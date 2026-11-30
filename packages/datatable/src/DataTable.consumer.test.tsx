@@ -146,4 +146,16 @@ describe('getInitialServerState with views agrees with the mount emit', () => {
     const {seed, emit} = seedAndEmit('roleType=ADMIN&sort=-name&page=2');
     expect(emit).toEqual(seed);
   });
+
+  it('when a link keeps the search on the device and the default is not the active tab', () => {
+    seedTabs(
+      [
+        {id: 'a', name: 'A', isDefault: true, state: view({globalFilter: 'from the default'})},
+        {id: 'b', name: 'B', isDefault: false, state: view({globalFilter: 'from the active tab'})},
+      ],
+      'b',
+    );
+    const {seed, emit} = seedAndEmit('roleType=ADMIN&q=~');
+    expect(emit).toEqual(seed);
+  });
 });

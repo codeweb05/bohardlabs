@@ -46,13 +46,17 @@ function readStored(tableId: string | undefined): StateLayer | null {
 }
 
 /**
- * With views on, the tab the table opens on when the URL does not decide: the local store's
- * default view, else the last active tab. Always at page 1, since a view holds no page.
+ * With views on, the tab the table opens on: the local store's default view, else the last active
+ * tab. When the URL decides, the last active tab only, since the table reads the URL over the tab
+ * in front: what the URL keeps on the device or has no key for comes from there. Always at page 1,
+ * since a view holds no page.
  */
-function readView(tableId: string | undefined): StateLayer | null {
+function readView(tableId: string | undefined, urlDecides: boolean): StateLayer | null {
   if (!tableId) return null;
   try {
-    const localDefault = readLocalViews(localStorage, tableId).find(({isDefault}) => isDefault);
+    const localDefault = urlDecides
+      ? undefined
+      : readLocalViews(localStorage, tableId).find(({isDefault}) => isDefault);
     const record = readDeviceRecord(JSON.parse(localStorage.getItem(getViewsStorageKey(tableId)) ?? 'null'));
     const tabOf = (id: string | undefined) => record?.tabs.find((tab) => tab.id === id)?.state;
     // A default already open keeps this device's changes to it, as the table does.
@@ -128,7 +132,7 @@ export function getInitialServerState<TData extends RowData = RowData>(
     globalFilter: partialDefaults.globalFilter ?? '',
   };
   const url = readUrl(options?.search, options?.columns, defaults);
-  const view = options?.views ? readView(tableId) : null;
+  const view = options?.views ? readView(tableId, url !== undefined) : null;
   // A first visit with views on opens a tab seeded from the stored entry, at page 1.
   const stored = readStored(tableId);
   const below = options?.views && stored ? {...stored, pageIndex: 0} : stored;
