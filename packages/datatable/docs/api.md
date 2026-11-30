@@ -154,23 +154,23 @@ calls `useTableEditing().startEdit(row)`.
 
 #### Layout and look
 
-| Prop                  | Type                                                   | Default          | What it does                                                                  |
-| --------------------- | ------------------------------------------------------ | ---------------- | ----------------------------------------------------------------------------- |
-| `density`             | `'compact' \| 'comfortable' \| 'spacious'`             | `'comfortable'`  | Row height and padding preset. See `DENSITY_CONFIG`. A persisted choice wins. |
-| `enableDensityToggle` | `boolean`                                              | `false`          | Density switch in the toolbar.                                                |
-| `enableDisplayMenu`   | `boolean`                                              | `false`          | Display menu: wrap cells, fullscreen, fit columns to content.                 |
-| `stickyHeader`        | `boolean`                                              | `false`          | Header stays while the body scrolls. Needs `maxHeight`.                       |
-| `maxHeight`           | `number \| string`                                     | no default       | Cap on the scroll container.                                                  |
-| `cellOverflow`        | `'ellipsis' \| 'wrap' \| 'truncate'`                   | `'ellipsis'`     | What a cell does with content wider than its column.                          |
-| `headerCase`          | `'capitalize' \| 'uppercase' \| 'lowercase' \| 'none'` | `'capitalize'`   | Casing applied to string headers. `'none'` keeps them verbatim.               |
-| `showToolbar`         | `boolean`                                              | `true`           | Render the toolbar. Hides the controls, not the features.                     |
-| `toolbarContent`      | `ReactNode`                                            | no default       | Your own controls, placed after the search box.                               |
-| `emptyMessage`        | `string`                                               | no default       | Text when there are no rows.                                                  |
-| `containerSx`         | `Record<string, unknown>`                              | no default       | `sx` for the outer container. Layout only.                                    |
-| `getRowSx`            | `(row: TData) => SxProps<Theme> \| undefined`          | no default       | Per-row styling. Use theme tokens.                                            |
-| `labels`              | `Partial<DataTableLabels>`                             | `DEFAULT_LABELS` | String overrides, merged over the English defaults.                           |
-| `slots`               | `DataTableSlots`                                       | no default       | `{confirmDialog}`: your dialog in place of the built-in one.                  |
-| `ariaLabel`           | `string`                                               | no default       | Accessible name for the table. Always set it.                                 |
+| Prop                  | Type                                                   | Default          | What it does                                                                                                                                                            |
+| --------------------- | ------------------------------------------------------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `density`             | `'compact' \| 'comfortable' \| 'spacious'`             | `'comfortable'`  | Row height and padding preset. See `DENSITY_CONFIG`. A persisted choice wins.                                                                                           |
+| `enableDensityToggle` | `boolean`                                              | `false`          | Density switch in the toolbar.                                                                                                                                          |
+| `enableDisplayMenu`   | `boolean`                                              | `false`          | Display menu: wrap cells, fullscreen, fit columns to content.                                                                                                           |
+| `stickyHeader`        | `boolean`                                              | `false`          | Header stays while the body scrolls. Needs `maxHeight`.                                                                                                                 |
+| `maxHeight`           | `number \| string`                                     | no default       | Cap on the scroll container.                                                                                                                                            |
+| `cellOverflow`        | `'ellipsis' \| 'wrap' \| 'truncate'`                   | `'ellipsis'`     | What a cell does with content wider than its column.                                                                                                                    |
+| `headerCase`          | `'capitalize' \| 'uppercase' \| 'lowercase' \| 'none'` | `'capitalize'`   | Casing applied to string headers. `'none'` keeps them verbatim.                                                                                                         |
+| `showToolbar`         | `boolean`                                              | `true`           | Render the toolbar. Hides the controls, not the features.                                                                                                               |
+| `toolbarContent`      | `ReactNode`                                            | no default       | Your own controls, placed after the search box.                                                                                                                         |
+| `emptyMessage`        | `string`                                               | no default       | Text when there are no rows.                                                                                                                                            |
+| `containerSx`         | `Record<string, unknown>`                              | no default       | `sx` for the outer container. Layout only.                                                                                                                              |
+| `getRowSx`            | `(row: TData) => SxProps<Theme> \| undefined`          | no default       | Per-row styling. Use theme tokens.                                                                                                                                      |
+| `labels`              | `Partial<DataTableLabels>`                             | `DEFAULT_LABELS` | String overrides, merged over the English defaults.                                                                                                                     |
+| `slots`               | `DataTableSlots`                                       | no default       | `{confirmDialog}`: your dialog in place of the built-in one, for bulk actions and deleting a view. Closing an unnamed tab keeps the built-in one: it has three buttons. |
+| `ariaLabel`           | `string`                                               | no default       | Accessible name for the table. Always set it.                                                                                                                           |
 
 #### Mobile
 

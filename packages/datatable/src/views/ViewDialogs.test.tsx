@@ -2,11 +2,13 @@
  * Closing and deleting: a named tab closes at once, a draft asks first because its state would be
  * lost, and Delete always asks, then removes the view from the store before the tab goes.
  */
+import {within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {describe, expect, it, vi} from 'vitest';
 
+import {DataTableConfigProvider} from '../config/ConfigContext';
 import {render, screen, waitFor} from '../test/test-utils';
-import type {SavedViewState} from '../types';
+import type {DataTableConfirmProps, SavedViewState} from '../types';
 import type {DeviceTab} from './deviceRecord';
 import {useViewDialogs} from './ViewDialogs';
 
@@ -41,6 +43,23 @@ function renderHarness(tab: DeviceTab, onRemove = vi.fn<(id: string) => Promise<
   const callbacks = {onClose: vi.fn(), onRename: vi.fn(), onRemove};
   render(<Harness tab={tab} {...callbacks} />);
   return {user: userEvent.setup(), ...callbacks};
+}
+
+/** Stands in for the host app's own dialog, passed through `slots.confirmDialog`. */
+function AppConfirmDialog({open, onConfirm, title, confirmLabel}: Readonly<DataTableConfirmProps>) {
+  if (!open) return null;
+  return (
+    <div role="dialog" aria-label={`App says: ${title}`}>
+      <button
+        type="button"
+        onClick={() => {
+          void onConfirm();
+        }}
+      >
+        {confirmLabel}
+      </button>
+    </div>
+  );
 }
 
 const dialogGone = async () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -117,5 +136,25 @@ describe('useViewDialogs', () => {
     expect(onClose).not.toHaveBeenCalled();
     // The dialog stays, ready for another try.
     expect(screen.getByRole('button', {name: 'Delete view'})).toBeEnabled();
+  });
+
+  it("asks through the consumer's confirm dialog when one is passed in slots", async () => {
+    const callbacks = {
+      onClose: vi.fn(),
+      onRename: vi.fn(),
+      onRemove: vi.fn<(id: string) => Promise<void>>().mockResolvedValue(),
+    };
+    render(
+      <DataTableConfigProvider slots={{confirmDialog: AppConfirmDialog}}>
+        <Harness tab={NAMED} {...callbacks} />
+      </DataTableConfigProvider>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', {name: 'request delete'}));
+    const dialog = await screen.findByRole('dialog', {name: 'App says: Delete "Failed jobs"?'});
+
+    await user.click(within(dialog).getByRole('button', {name: 'Delete view'}));
+    expect(callbacks.onRemove).toHaveBeenCalledWith('a');
+    await waitFor(() => expect(callbacks.onClose).toHaveBeenCalledWith('a'));
   });
 });

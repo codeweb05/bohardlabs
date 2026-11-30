@@ -1328,6 +1328,10 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    * different in the same product is the tell that a component was dropped in rather than
    * fitted. Pass yours and the table calls it instead.
    *
+   * With `views`, deleting a saved view asks through it too. Closing an unnamed tab does not:
+   * that dialog has three buttons (Cancel, Name it, Discard), one more than this slot's shape,
+   * so it stays the table's own.
+   *
    * Pass a stable component reference: a function declared inside render is a new
    * component type every render, which remounts the dialog and loses its state.
    *

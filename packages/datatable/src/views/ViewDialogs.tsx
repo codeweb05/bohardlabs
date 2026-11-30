@@ -1,6 +1,7 @@
 import type {ReactNode} from 'react';
 import {useState} from 'react';
 
+import {ConfirmSlot} from '../config/ConfigContext';
 import {ConfirmDialogFrame} from '../ConfirmDialog';
 import {useLabels} from '../i18n';
 import type {DeviceTab} from './deviceRecord';
@@ -69,6 +70,7 @@ export function useViewDialogs({onClose, onRename, onRemove}: Readonly<ViewDialo
   let dialogs: ReactNode = null;
   if (request?.kind === 'close') {
     const {id} = request.tab;
+    // Built in, not the slot: the slot's shape has two buttons, and this dialog needs three.
     dialogs = (
       <ConfirmDialogFrame
         open={open}
@@ -96,8 +98,9 @@ export function useViewDialogs({onClose, onRename, onRemove}: Readonly<ViewDialo
     );
   } else if (request?.kind === 'delete') {
     const {id} = request.tab;
+    // Through `slots.confirmDialog`, so it is the app's own dialog when it passed one.
     dialogs = (
-      <ConfirmDialogFrame
+      <ConfirmSlot
         open={open}
         onClose={dismiss}
         onConfirm={() => remove(id)}
