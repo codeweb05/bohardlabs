@@ -19,20 +19,20 @@ same props, different host.
 
 The usual sources of the difference, in order of how much they change:
 
-| Theme override                       | What moves                                                     |
-| ------------------------------------ | -------------------------------------------------------------- |
-| `palette.primary`                    | sort arrows, active filter chips, selection, the bulk bar      |
-| `palette.divider`                    | the container's border, and every cell rule                    |
-| `palette.action.hover` / `.selected` | row hover, a checked row, a row being edited, the detail panel |
-| `palette.background.paper`           | the table's own surface, and the sticky header behind it       |
-| `typography.fontFamily`              | every string in the table                                      |
-| `shape.borderRadius`                 | the container, the toolbar controls, the chips                 |
-| `MuiTableCell.styleOverrides.head`   | the header's tint, colour, font, letter spacing and rule       |
-| `MuiTableCell.styleOverrides.root`   | the cell rule, its weight and its style, and the body font     |
-| `MuiButton`, `MuiIconButton`         | every control in the toolbar, the bulk bar and the pager       |
-| `MuiOutlinedInput`                   | the search field and every filter input                        |
-| `MuiChip`                            | the active-filter chips and anything a `cell` renders as one   |
-| `MuiPaper` (`elevation8`)            | the column popover, the filter panel and the row action menu   |
+| Theme override                       | What moves                                                                                |
+| ------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `palette.primary`                    | sort arrows, active filter chips, selection, the bulk bar                                 |
+| `palette.divider`                    | the container's border, and every cell rule                                               |
+| `palette.action.hover` / `.selected` | row hover, a checked row, a row being edited, the detail panel, the saved views tab strip |
+| `palette.background.paper`           | the table's own surface, the sticky header behind it, the saved view tab in front         |
+| `typography.fontFamily`              | every string in the table                                                                 |
+| `shape.borderRadius`                 | the container, the toolbar controls, the chips                                            |
+| `MuiTableCell.styleOverrides.head`   | the header's tint, colour, font, letter spacing and rule                                  |
+| `MuiTableCell.styleOverrides.root`   | the cell rule, its weight and its style, and the body font                                |
+| `MuiButton`, `MuiIconButton`         | every control in the toolbar, the bulk bar and the pager                                  |
+| `MuiOutlinedInput`                   | the search field and every filter input                                                   |
+| `MuiChip`                            | the active-filter chips and anything a `cell` renders as one                              |
+| `MuiPaper` (`elevation8`)            | the column popover, the filter panel and the row action menu                              |
 
 Pick any preset other than the two stock ones in the theme toolbar above to see it. The six
 are each a plain `createTheme` call, and the difference between them is not only the palette:
@@ -49,6 +49,11 @@ through its own `sx`, and `sx` wins over `styleOverrides`, so a theme that sets 
 `textTransform` on `MuiTableCell` changes nothing and reads like a bug when someone later
 tries to work out why. Set them with the props: the **Density scale** and **Header casing**
 stories show every value of each.
+
+The saved views tab strip has three of the same kind, and no prop for them. Its `sx` hides the
+`MuiTabs` indicator, sets `textTransform: 'none'` on every tab, and colours the tab in front
+with `background.paper` and `text.primary`. A `MuiTab` or `MuiTabs` override for any of those
+changes nothing in the strip; move the palette tokens instead.
 
 Where the table scrolls is also a prop rather than a theme choice. Without `maxHeight` the
 table has no height of its own and the page scrolls; with it, the table scrolls and
