@@ -449,7 +449,7 @@ Read the `storybook-stories` skill first.
   `readViewState(value: unknown): SavedViewState | null`, `viewKey(state, columns): string`
   (the canonical serialized form, page left out, built on `serializeTableSearch`).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
   - `stores layout as preferences only`.
   - `never stores the page number, density, wrap or grouping`.
@@ -458,13 +458,20 @@ Read the `storybook-stories` skill first.
   - `gives two states with the same filters in a different order the same key`.
   - `ignores the page in the key`.
 
-- [ ] **Step 2: Run** `vitest run --project @vt-labs/datatable src/views`. Expected: fail.
+- [x] **Step 2: Run** `vitest run --project @vt-labs/datatable src/views`. Expected: fail.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
-- [ ] **Step 4: Run** the same. Expected: pass.
+- [x] **Step 4: Run** the same. Expected: pass.
 
-- [ ] **Step 5: Commit**: `feat(datatable): define saved view state`.
+- [x] **Step 5: Commit**: `feat(datatable): define saved view state`.
+
+**As built:**
+
+- The functions take `ViewOptions` (`{columns, defaults: {sorting, pageSize, layout}}`) rather than
+  the columns alone, because the layout defaults come from the `initial*` props.
+- `viewKey` sorts the params, so key order does not matter, and treats any two `~` values for
+  the same key as equal.
 
 ---
 
@@ -481,7 +488,7 @@ Read the `storybook-stories` skill first.
   reducer over actions `open`, `openDraft`, `close`, `activate`, `rename`, `duplicate`, `move`,
   `reset`, `update`, `adoptId`, `markDeleted`, and `readDeviceRecord(value: unknown)`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
   - `opens a draft on the column defaults`.
   - `closing the last tab leaves one draft on the defaults`.
@@ -493,13 +500,24 @@ Read the `storybook-stories` skill first.
   - `turns a tab whose view was deleted elsewhere into a draft with its old name`.
   - `reads a corrupt record as empty without throwing`.
 
-- [ ] **Step 2: Run** `vitest run --project @vt-labs/datatable src/views`. Expected: fail.
+- [x] **Step 2: Run** `vitest run --project @vt-labs/datatable src/views`. Expected: fail.
 
-- [ ] **Step 3: Implement.** Pure; no storage access.
+- [x] **Step 3: Implement.** Pure; no storage access.
 
-- [ ] **Step 4: Run** the same. Expected: pass.
+- [x] **Step 4: Run** the same. Expected: pass.
 
-- [ ] **Step 5: Commit**: `feat(datatable): track open view tabs in a device record`.
+- [x] **Step 5: Commit**: `feat(datatable): track open view tabs in a device record`.
+
+**As built:**
+
+- A tab carries `stored: boolean` beside `{id, name, state}`, so a view deleted elsewhere turns
+  into a draft that keeps its old name.
+- The reducer takes a context `{defaults, createId}`, so it stays pure; the table passes
+  `crypto.randomUUID`.
+- Duplicate activates the copy.
+- `move` takes a signed `by` and clamps it, so Move left/right and a drag share one action.
+- Runtime code avoids ES2023 array methods (`toSpliced`, `with`), so consumers' runtime
+  requirements stay where they are.
 
 ---
 
