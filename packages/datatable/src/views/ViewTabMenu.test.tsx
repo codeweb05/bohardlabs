@@ -217,6 +217,15 @@ describe('ViewTabMenu', () => {
     expect(screen.getByRole('menuitem', {name: 'Duplicate'})).toBeInTheDocument();
   });
 
+  it('drops the menu when its tab closes while it is open', () => {
+    const {rerender, callbacks} = renderTabs();
+    fireEvent.contextMenu(screen.getByRole('tab', {name: 'This week'}));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    const others = TABS.filter(({id}) => id !== 'b');
+    rerender(<ViewTabs tabs={others} activeId="a" defaultId={null} status="saved" editingId={null} {...callbacks} />);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
   it('renders the same menu again when nothing changed', () => {
     const anchor = {element: document.body, position: null};
     const props = {

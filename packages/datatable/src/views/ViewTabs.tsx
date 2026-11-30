@@ -94,7 +94,11 @@ export function ViewTabs({
   };
 
   return (
-    <Box sx={{display: 'flex', alignItems: 'flex-end', gap: 0.5, px: 1, pt: 0.5, bgcolor: 'action.hover'}}>
+    /* v8 ignore start: as below, for the strip's own children */
+    <Box
+      /* v8 ignore stop */
+      sx={{display: 'flex', alignItems: 'flex-end', gap: 0.5, px: 1, pt: 0.5, bgcolor: 'action.hover'}}
+    >
       {/* v8 ignore start: compiler cache check. The `tabs.map` closures below write refs, so the compiler never memoizes that block, every render of the strip hands its children a new tab list, and the operands after it are never compared */}
       <Box ref={strip} sx={{position: 'relative', minWidth: 0}}>
         <Tabs
@@ -181,8 +185,8 @@ export function ViewTabs({
           <MoreVertIcon fontSize="small" />
         </ToolbarIconButton>
       </Box>
-      {/* v8 ignore start: as above */}
       {menu && menuTab && (
+        /* v8 ignore start: as above */
         <ViewTabMenu
           /* v8 ignore stop */
           open={menu.open}
