@@ -222,7 +222,7 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
 
   // Saved views resolve the tab in front before the state is seeded, so the first query is its own.
   // The table's state is only there after the views, so a view reaches it through this ref.
-  const applyView = useRef<(snapshot: Required<TableSnapshot>) => void>(() => undefined);
+  const applyView = useRef<((snapshot: Required<TableSnapshot>) => void) | null>(null);
   const preferences = useViewPreferences(views, tableId);
   const savedViews = useSavedViews({
     enabled: views,
@@ -231,7 +231,7 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
     options: viewOptions,
     initialUrl,
     preferences,
-    apply: (snapshot) => applyView.current(snapshot),
+    apply: (snapshot) => applyView.current?.(snapshot),
   });
 
   // All state management extracted to hook

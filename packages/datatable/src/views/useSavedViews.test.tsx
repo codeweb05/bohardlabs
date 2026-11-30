@@ -77,7 +77,8 @@ function urlOf(search: string): InitialUrl {
 /** A remote store whose `list()` resolves when the test says so. */
 function deferredStore() {
   let resolveList: ((views: SavedView[]) => void) | undefined;
-  const store: DataTableViewStore = {
+  // `satisfies` keeps each member typed as its mock, so a test can read `store.list` unbound.
+  const store = {
     list: vi.fn(
       () =>
         new Promise<SavedView[]>((resolve) => {
@@ -86,7 +87,7 @@ function deferredStore() {
     ),
     save: vi.fn(async (_tableId: string, view: SavedView) => view),
     remove: vi.fn(async () => undefined),
-  };
+  } satisfies DataTableViewStore;
   return {store, answer: (views: SavedView[]) => resolveList?.(views)};
 }
 
@@ -111,8 +112,9 @@ const activeTab = (result: {current: ReturnType<typeof useSavedViews>}) =>
   result.current?.record.tabs.find(({id}) => id === result.current?.record.activeId);
 
 afterEach(() => {
-  localStorage.clear();
+  // Mocks first: one test blocks the storage getter, and clear() would throw through it.
   vi.restoreAllMocks();
+  localStorage.clear();
 });
 
 describe('useSavedViews', () => {
@@ -186,6 +188,67 @@ describe('useSavedViews', () => {
     );
   });
 
+  it('keeps the column defaults for any slice the preferences leave out', () => {
+    const preferences: PersistedTableState = {
+      version: 3,
+      columnPinning: {start: ['name'], end: []},
+      columnSizing: {name: 200},
+    };
+    const {result} = render({preferences});
+    expect(activeTab(result)?.state).toEqual({
+      ...BLANK,
+      columnPinning: {start: ['name'], end: []},
+      columnSizing: {name: 200},
+    });
+  });
+
+  it("starts a new device on the URL's filters in its one tab", () => {
+    const {result} = render({initialUrl: urlOf('status=failed&page=2')});
+    expect(result.current?.record.tabs).toEqual([
+      {
+        id: expect.any(String),
+        name: null,
+        stored: false,
+        state: {...BLANK, columnFilters: [{id: 'status', value: 'failed'}]},
+      },
+    ]);
+    expect(result.current?.initial.pagination).toEqual({pageIndex: 1, pageSize: 25});
+  });
+
+  it('opens the local default in place of the first tab on a new device', () => {
+    storeLocalViews([{id: 'd', name: 'Failed', isDefault: true, state: FAILED}]);
+    const {result} = render();
+    expect(result.current?.record).toEqual({version: 1, tabs: [tab('d', FAILED, 'Failed')], activeId: 'd'});
+  });
+
+  it('brings an open default view to the front with the changes this device made to it', () => {
+    storeDevice([tab('a', BLANK), tab('d', PENDING, 'Failed')], 'a');
+    storeLocalViews([{id: 'd', name: 'Failed', isDefault: true, state: FAILED}]);
+    const {result} = render();
+    expect(result.current?.record.tabs).toEqual([tab('a', BLANK), tab('d', PENDING, 'Failed')]);
+    expect(result.current?.record.activeId).toBe('d');
+    expect(result.current?.initial.columnFilters).toEqual([{id: 'status', value: ['pending']}]);
+  });
+
+  it('reads an unreadable device record as a new device', () => {
+    localStorage.setItem(getDeviceRecordStorageKey(TABLE_ID), '{not json');
+    const {result} = render();
+    expect(result.current?.record.tabs).toEqual([{id: expect.any(String), name: null, stored: false, state: BLANK}]);
+  });
+
+  it('opens one draft for this visit when the browser blocks storage', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new DOMException('The operation is insecure.', 'SecurityError');
+    });
+    const {result} = render();
+    expect(result.current?.record.tabs).toEqual([{id: expect.any(String), name: null, stored: false, state: BLANK}]);
+    act(() => result.current?.dispatch({type: 'openDraft'}));
+    expect(result.current?.record.tabs).toHaveLength(2);
+    // The local store cannot list either, which is a warning, not a crash.
+    await waitFor(() => expect(warn).toHaveBeenCalled());
+  });
+
   it('renders from the cached tab state before list() resolves', () => {
     storeDevice([tab('a', FAILED)], 'a');
     const {store} = deferredStore();
@@ -244,12 +307,62 @@ describe('useSavedViews', () => {
     expect(result.current?.record.tabs).toEqual([tab('a', FAILED)]);
   });
 
+  it('ignores a list() that answers after the table unmounted', async () => {
+    const {store, answer} = deferredStore();
+    const {apply, unmount} = render({viewStore: store});
+    const written = localStorage.getItem(getDeviceRecordStorageKey(TABLE_ID));
+    unmount();
+    await act(async () => answer([{id: 'd', name: 'Failed', isDefault: true, state: FAILED}]));
+    expect(apply).not.toHaveBeenCalled();
+    expect(localStorage.getItem(getDeviceRecordStorageKey(TABLE_ID))).toBe(written);
+  });
+
+  it('does not warn about a list() that fails after the table unmounted', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    let fail: ((error: Error) => void) | undefined;
+    const store: DataTableViewStore = {
+      list: vi.fn(
+        async () =>
+          new Promise<SavedView[]>((_resolve, reject) => {
+            fail = reject;
+          }),
+      ),
+      save: vi.fn(),
+      remove: vi.fn(),
+    };
+    const {unmount} = render({viewStore: store});
+    unmount();
+    await act(async () => fail?.(new Error('offline')));
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it('does nothing and warns in development when views is set without tableId', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const {result} = render({tableId: undefined});
     expect(result.current).toBeNull();
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('tableId'));
     expect(localStorage).toHaveLength(0);
+  });
+
+  // The React Compiler caches the mount work on its inputs; a render with the same input object
+  // takes the cached path, which a first render never reaches.
+  it('keeps the record and lists once when it renders again with the same input', () => {
+    storeDevice([tab('a', BLANK)], 'a');
+    const {store} = deferredStore();
+    const input = {
+      enabled: true,
+      tableId: TABLE_ID,
+      viewStore: store,
+      options: OPTIONS,
+      initialUrl: undefined,
+      preferences: null,
+      apply: vi.fn(),
+    };
+    const {result, rerender} = renderHook(() => useSavedViews(input));
+    const first = result.current;
+    rerender();
+    expect(result.current?.record).toBe(first?.record);
+    expect(store.list).toHaveBeenCalledTimes(1);
   });
 
   it('does nothing when views is off', () => {

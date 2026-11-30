@@ -7,6 +7,7 @@ import {within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {describe, expect, it, vi} from 'vitest';
 
+import {DataTableLabelsProvider} from '../i18n';
 import {render, screen, waitFor} from '../test/test-utils';
 import type {SavedView, SavedViewState} from '../types';
 import type {DeviceTab} from './deviceRecord';
@@ -29,10 +30,10 @@ const TABS: DeviceTab[] = [
 async function openMenu() {
   const user = userEvent.setup();
   const callbacks = {onActivate: vi.fn(), onOpen: vi.fn()};
-  render(<SavedViewsMenu views={VIEWS} tabs={TABS} {...callbacks} />);
+  const view = render(<SavedViewsMenu views={VIEWS} tabs={TABS} {...callbacks} />);
   await user.click(screen.getByRole('button', {name: 'Saved views'}));
   await screen.findByRole('dialog', {name: 'Saved views'});
-  return {user, ...callbacks};
+  return {user, ...view, ...callbacks, callbacks};
 }
 
 const group = (name: string) => screen.getByRole('list', {name});
@@ -92,5 +93,26 @@ describe('SavedViewsMenu', () => {
     expect(entries('Open in tabs')).toEqual(['Untitled view']);
     await user.click(screen.getByRole('button', {name: 'Untitled view'}));
     expect(onActivate).toHaveBeenCalledWith('draft');
+  });
+
+  // A render with the same props takes the React Compiler's cached path, which a first render
+  // never reaches.
+  it('renders the same open menu again when nothing changed', async () => {
+    const {rerender, callbacks} = await openMenu();
+    rerender(<SavedViewsMenu views={VIEWS} tabs={TABS} {...callbacks} />);
+    rerender(<SavedViewsMenu views={VIEWS} tabs={TABS} {...callbacks} />);
+    expect(entries('Not open')).toEqual(['This week', 'Archived orders', 'Weekly report']);
+  });
+
+  it('retitles the groups when the labels change, and keeps their entries', async () => {
+    const user = userEvent.setup();
+    const callbacks = {onActivate: vi.fn(), onOpen: vi.fn()};
+    const menu = <SavedViewsMenu views={VIEWS} tabs={TABS} {...callbacks} />;
+    const {rerender} = render(<DataTableLabelsProvider labels={{}}>{menu}</DataTableLabelsProvider>);
+    await user.click(screen.getByRole('button', {name: 'Saved views'}));
+    rerender(<DataTableLabelsProvider labels={{viewsNotOpen: 'Non ouvertes'}}>{menu}</DataTableLabelsProvider>);
+    expect(entries('Non ouvertes')).toEqual(['This week', 'Archived orders', 'Weekly report']);
+    await user.click(within(group('Non ouvertes')).getByRole('button', {name: 'Archived orders'}));
+    expect(callbacks.onOpen).toHaveBeenCalledWith(VIEWS[2]);
   });
 });

@@ -133,6 +133,10 @@ describe('readViewState', () => {
     expect(readViewState(JSON.parse(JSON.stringify(valid)))).toEqual(valid);
   });
 
+  it('reads the column sizes a view keeps', () => {
+    expect(readViewState({...valid, columnSizing: {name: 240}})).toEqual({...valid, columnSizing: {name: 240}});
+  });
+
   it('rejects a non-object or wrong-version state without throwing', () => {
     for (const value of [null, undefined, 'state', 3, [], {...valid, version: 2}, {...valid, version: undefined}]) {
       expect(readViewState(value)).toBeNull();
@@ -152,6 +156,8 @@ describe('readViewState', () => {
       {columnVisibility: {name: 'no'}},
       {columnVisibility: []},
       {columnSizing: {name: '100'}},
+      // A backend can hand over a number JSON cannot hold.
+      {columnSizing: {name: Infinity}},
       {columnPinning: {start: 'name'}},
     ]) {
       expect(readViewState({...valid, ...broken})).toBeNull();

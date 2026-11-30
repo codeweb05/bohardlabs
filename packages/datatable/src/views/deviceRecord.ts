@@ -48,23 +48,22 @@ function replaceTab(record: DeviceRecord, index: number, tab: DeviceTab): Device
 }
 
 function closeTab(record: DeviceRecord, index: number, context: DeviceContext): DeviceRecord {
-  const tabs = record.tabs.filter((_, at) => at !== index);
-  if (tabs.length === 0) {
+  // The right neighbour takes over, or the left one when the closed tab was last.
+  const neighbour = record.tabs[index + 1] ?? record.tabs[index - 1];
+  if (!neighbour) {
     const draft = draftTab(context);
     return {version: 1, tabs: [draft], activeId: draft.id};
   }
+  const tabs = record.tabs.filter((_, at) => at !== index);
   if (record.tabs[index]?.id !== record.activeId) return {...record, tabs};
-  // The right neighbour takes over, or the left one when the closed tab was last.
-  const next = tabs[Math.min(index, tabs.length - 1)];
-  return {...record, tabs, activeId: next?.id ?? record.activeId};
+  return {...record, tabs, activeId: neighbour.id};
 }
 
 function moveTab(record: DeviceRecord, index: number, by: number): DeviceRecord {
   const to = Math.max(0, Math.min(record.tabs.length - 1, index + by));
   if (to === index) return record;
   const tabs = [...record.tabs];
-  const [tab] = tabs.splice(index, 1);
-  if (tab) tabs.splice(to, 0, tab);
+  tabs.splice(to, 0, ...tabs.splice(index, 1));
   return {...record, tabs};
 }
 
@@ -130,13 +129,14 @@ function readTab(value: unknown): DeviceTab | null {
 export function readDeviceRecord(value: unknown): DeviceRecord | null {
   if (!isRecord(value)) return null;
   const {version, tabs, activeId} = value;
-  if (version !== 1 || !Array.isArray(tabs) || tabs.length === 0) return null;
+  if (version !== 1 || !Array.isArray(tabs)) return null;
   const read: DeviceTab[] = [];
   for (const item of tabs) {
     const tab = readTab(item);
     if (!tab || read.some(({id}) => id === tab.id)) return null;
     read.push(tab);
   }
+  // No tabs at all leaves nothing to put in front, which is no record.
   const active = read.find(({id}) => id === activeId) ?? read[0];
   return active ? {version: 1, tabs: read, activeId: active.id} : null;
 }

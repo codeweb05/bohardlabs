@@ -227,10 +227,7 @@ export const LocalStore: Story = {
 
     await chooseStatus(canvasElement, 'Pending');
     await waitFor(
-      () => {
-        const stored = localStorage.getItem(getSavedViewsStorageKey(LOCAL_TABLE_ID)) ?? '';
-        expect(stored).toContain('pending');
-      },
+      () => expect(localStorage.getItem(getSavedViewsStorageKey(LOCAL_TABLE_ID)) ?? '').toContain('pending'),
       {timeout: 3000},
     );
     await expect(canvas.getByText('Saved')).toBeInTheDocument();

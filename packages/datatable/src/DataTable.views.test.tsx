@@ -3,7 +3,7 @@
  * flows back into the tab. The strip, the menus and the dialogs have their own tests under
  * `views/`; here it is enough that a switch lands as one state change, the way back/forward does.
  */
-import {screen, waitFor} from '@testing-library/react';
+import {screen, waitFor, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
@@ -171,6 +171,33 @@ describe('DataTable views', () => {
     await waitFor(() => expect(readTab('admins')?.columnFilters).toEqual([]));
     expect(readTab('admins')?.pageSize).not.toBe(5);
     expect(readTab('everyone')).toEqual(EVERYONE);
+  });
+
+  it('Reset to column defaults in the tab menu resets that tab', async () => {
+    seedViews();
+    render(<DataTable tableId={TABLE_ID} views columns={columns} data={rows} ariaLabel="Roles" />);
+    await userEvent.click(screen.getByRole('button', {name: L.viewMenu}));
+    await userEvent.click(await screen.findByRole('menuitem', {name: L.resetViewToDefaults}));
+    await waitFor(() => expect(readTab('admins')?.columnFilters).toEqual([]));
+    expect(readTab('everyone')).toEqual(EVERYONE);
+  });
+
+  it('duplicates an unnamed tab as another unnamed tab, in front', async () => {
+    render(<DataTable tableId={TABLE_ID} views columns={columns} data={rows} ariaLabel="Roles" />);
+    await userEvent.click(screen.getByRole('button', {name: L.viewMenu}));
+    await userEvent.click(await screen.findByRole('menuitem', {name: L.duplicateView}));
+    // A draft has no name to copy, so the copy is a draft too, and nothing is sent to the store.
+    await waitFor(() => expect(screen.getAllByRole('tab', {name: L.untitledView})).toHaveLength(2));
+    expect(screen.getAllByRole('tab')[1]).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('brings an open tab to the front from the saved views menu', async () => {
+    seedViews();
+    render(<DataTable tableId={TABLE_ID} views columns={columns} data={rows} ariaLabel="Roles" />);
+    await userEvent.click(screen.getByRole('button', {name: L.savedViews}));
+    const open = await screen.findByRole('list', {name: L.viewsOpenInTabs});
+    await userEvent.click(within(open).getByRole('button', {name: 'Everyone'}));
+    await waitFor(() => expect(screen.getByRole('tab', {name: 'Everyone'})).toHaveAttribute('aria-selected', 'true'));
   });
 
   it('keeps mirroring the live state into the #1 entry', async () => {

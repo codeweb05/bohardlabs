@@ -38,7 +38,7 @@ function renderTabs(props: Partial<ComponentProps<typeof ViewTabs>> = {}) {
   const view = render(
     <ViewTabs tabs={TABS} activeId="a" defaultId={null} status="saved" editingId={null} {...callbacks} {...props} />,
   );
-  return {...view, ...callbacks};
+  return {...view, ...callbacks, callbacks};
 }
 
 describe('ViewTabs', () => {
@@ -124,6 +124,61 @@ describe('ViewTabs', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  it('names a draft from an empty field, not from the untitled label', async () => {
+    const user = userEvent.setup();
+    const {onRename} = renderTabs({editingId: 'draft'});
+    const field = screen.getByRole('textbox', {name: 'View name'});
+    expect(field).toHaveValue('');
+    await user.type(field, 'Failed jobs{Enter}');
+    expect(onRename).toHaveBeenCalledWith('draft', 'Failed jobs');
+  });
+
+  it('does not report a rename that kept the name', async () => {
+    const user = userEvent.setup();
+    const {onRename, onEditingChange} = renderTabs({editingId: 'a'});
+    await user.click(screen.getByRole('textbox', {name: 'View name'}));
+    await user.keyboard('{Enter}');
+    expect(onRename).not.toHaveBeenCalled();
+    expect(onEditingChange).toHaveBeenLastCalledWith(null);
+  });
+
+  // The React Compiler caches the strip between renders; a render with the same props takes the
+  // cached path, which a first render never reaches.
+  it('renders the same strip again when nothing changed, with a field open', () => {
+    const {rerender, callbacks} = renderTabs({editingId: 'a'});
+    const props = {tabs: TABS, activeId: 'a', defaultId: null, status: 'saved', editingId: 'a'} as const;
+    rerender(<ViewTabs {...props} {...callbacks} />);
+    rerender(<ViewTabs {...props} {...callbacks} />);
+    expect(screen.getByRole('textbox', {name: 'View name'})).toHaveValue('Failed jobs');
+  });
+
+  it('keeps the name being typed when the labels change', async () => {
+    const user = userEvent.setup();
+    const callbacks = {
+      onActivate: vi.fn(),
+      onNew: vi.fn(),
+      onRename: vi.fn(),
+      onEditingChange: vi.fn(),
+      onRetry: vi.fn(),
+      onMenuAction: vi.fn(),
+      onMove: vi.fn(),
+    };
+    const strip = <ViewTabs tabs={TABS} activeId="a" defaultId={null} status="saved" editingId="a" {...callbacks} />;
+    const {rerender} = render(<DataTableLabelsProvider labels={{}}>{strip}</DataTableLabelsProvider>);
+    await user.type(screen.getByRole('textbox', {name: 'View name'}), ' 2');
+    rerender(<DataTableLabelsProvider labels={{viewName: 'Nom de la vue'}}>{strip}</DataTableLabelsProvider>);
+    // A label the field does not show changes too, and the field keeps everything it had.
+    rerender(
+      <DataTableLabelsProvider labels={{viewName: 'Nom de la vue', viewsNotOpen: 'Non ouvertes'}}>
+        {strip}
+      </DataTableLabelsProvider>,
+    );
+    const field = screen.getByRole('textbox', {name: 'Nom de la vue'});
+    expect(field).toHaveValue('Failed jobs 2');
+    await user.keyboard('{Enter}');
+    expect(callbacks.onRename).toHaveBeenCalledWith('a', 'Failed jobs 2');
+  });
+
   it('closes the tab in front from its close mark, without activating anything', async () => {
     const user = userEvent.setup();
     const {onMenuAction, onActivate} = renderTabs({activeId: 'b'});
@@ -134,7 +189,7 @@ describe('ViewTabs', () => {
     expect(within(screen.getByRole('tab', {name: 'Failed jobs'})).queryByTestId('CloseIcon')).not.toBeInTheDocument();
 
     await user.click(mark);
-    expect(onMenuAction).toHaveBeenCalledWith('b', 'close');
+    expect(onMenuAction).toHaveBeenCalledWith(TABS[1], 'close');
     expect(onActivate).not.toHaveBeenCalled();
   });
 

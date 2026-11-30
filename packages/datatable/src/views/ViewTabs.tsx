@@ -37,8 +37,8 @@ interface ViewTabsProps {
   /** A rename was committed with a non-empty name. */
   readonly onRename: (id: string, name: string) => void;
   readonly onRetry: () => void;
-  /** A tab menu item was picked for the tab `id`. */
-  readonly onMenuAction: (id: string, action: ViewTabAction) => void;
+  /** A tab menu item was picked for `tab`. */
+  readonly onMenuAction: (tab: DeviceTab, action: ViewTabAction) => void;
   /** Move the tab `id` by `by` places, negative to the left. */
   readonly onMove: (id: string, by: number) => void;
   /** Rendered after the save indicator, at the far end of the strip: the saved views menu. */
@@ -137,7 +137,7 @@ export function ViewTabs({
                   tab={tab}
                   isDefault={tab.id === defaultId}
                   hidden={tab.id === editingId}
-                  onClose={tab.id === activeId ? () => onMenuAction(tab.id, 'close') : null}
+                  onClose={tab.id === activeId ? () => onMenuAction(tab, 'close') : null}
                 />
               }
               sx={{
@@ -190,7 +190,7 @@ export function ViewTabs({
           }}
           onAction={(action) => {
             closeMenu(true);
-            onMenuAction(menuTab.id, action);
+            onMenuAction(menuTab, action);
           }}
           onMove={(by) => {
             closeMenu(true);

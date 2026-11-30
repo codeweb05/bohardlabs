@@ -24,7 +24,7 @@ export function useViewSync<TData extends RowData>(
   views: SavedViews | null,
   table: SyncedTable,
   options: ViewOptions<TData>,
-  applyRef: RefObject<(snapshot: Required<TableSnapshot>) => void>,
+  applyRef: RefObject<((snapshot: Required<TableSnapshot>) => void) | null>,
 ): void {
   // The last state mirrored or applied, as JSON. `null` until the first render has been seen.
   const last = useRef<string | null>(null);

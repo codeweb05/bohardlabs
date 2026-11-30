@@ -1,6 +1,7 @@
 import {useState} from 'react';
 
 import {useLabels} from '../i18n';
+import type {DeviceTab} from './deviceRecord';
 import {SavedViewsMenu} from './SavedViewsMenu';
 import type {SavedViews} from './useSavedViews';
 import {useViewDialogs} from './ViewDialogs';
@@ -27,9 +28,8 @@ function ViewsBar({views}: Readonly<{readonly views: SavedViews}>) {
     onRemove: views.remove,
   });
 
-  const onMenuAction = (id: string, action: ViewTabAction) => {
-    const tab = record.tabs.find((open) => open.id === id);
-    if (!tab) return;
+  const onMenuAction = (tab: DeviceTab, action: ViewTabAction) => {
+    const {id} = tab;
     switch (action) {
       case 'duplicate':
         dispatch({type: 'duplicate', id, copyName: labels.duplicateViewName(tab.name ?? labels.untitledView)});

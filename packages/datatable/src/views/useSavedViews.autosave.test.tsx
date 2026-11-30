@@ -50,7 +50,8 @@ const storedRecord = (): unknown => JSON.parse(localStorage.getItem(getDeviceRec
 /** A remote store that lists `views` and answers each save as the test says. */
 function remoteStore(views: SavedView[]) {
   const pending: {resolve: (view: SavedView) => void; reject: (error: Error) => void; view: SavedView}[] = [];
-  const store: DataTableViewStore = {
+  // `satisfies` keeps each member typed as its mock, so a test can read `store.save` unbound.
+  const store = {
     list: vi.fn(async () => views),
     save: vi.fn(
       (_tableId: string, sent: SavedView) =>
@@ -59,9 +60,11 @@ function remoteStore(views: SavedView[]) {
         }),
     ),
     remove: vi.fn(async () => undefined),
-  };
+  } satisfies DataTableViewStore;
   return {store, pending};
 }
+
+type RemoteStore = ReturnType<typeof remoteStore>['store'];
 
 async function render(store: DataTableViewStore) {
   const utils = renderHook(() =>
@@ -82,7 +85,7 @@ async function render(store: DataTableViewStore) {
   return utils;
 }
 
-const saved = (store: DataTableViewStore) => vi.mocked(store.save).mock.calls.map(([, sent]) => sent);
+const saved = ({save}: RemoteStore) => save.mock.calls.map(([, sent]) => sent);
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -90,6 +93,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllEnvs();
   localStorage.clear();
   vi.restoreAllMocks();
 });
@@ -228,5 +232,101 @@ describe('useSavedViews autosave', () => {
 
     expect(saved(store)).toEqual([view('b', FAILED, true), view('a', BLANK, false)]);
     expect(result.current?.views.filter(({isDefault}) => isDefault).map(({id}) => id)).toEqual(['b']);
+  });
+
+  it('set as default saves the old default from the store when it is not open', async () => {
+    storeDevice([tab('b', FAILED)], 'b');
+    const {store} = remoteStore([view('a', BLANK, true), view('b', FAILED)]);
+    const {result} = await render(store);
+
+    act(() => result.current?.setDefault('b', true));
+
+    expect(saved(store)).toEqual([view('b', FAILED, true), view('a', BLANK, false)]);
+  });
+
+  it('unsetting the default saves only that view', async () => {
+    storeDevice([tab('a', BLANK)], 'a');
+    const {store} = remoteStore([view('a', BLANK, true), view('b', FAILED)]);
+    const {result} = await render(store);
+
+    act(() => result.current?.setDefault('a', false));
+
+    expect(saved(store)).toEqual([view('a', BLANK, false)]);
+  });
+
+  it('adopts the id the store gives a draft it saves for the first time', async () => {
+    storeDevice([tab('draft', FAILED, null)], 'draft');
+    const {store, pending} = remoteStore([view('b', BLANK)]);
+    const {result} = await render(store);
+
+    act(() => result.current?.dispatch({type: 'rename', id: 'draft', name: 'Failed jobs'}));
+    await act(async () => {
+      pending[0]?.resolve({id: 'server-1', name: 'Failed jobs', isDefault: false, state: FAILED});
+    });
+
+    expect(result.current?.record).toEqual({
+      version: 1,
+      tabs: [tab('server-1', FAILED, 'Failed jobs')],
+      activeId: 'server-1',
+    });
+    expect(result.current?.views.map(({id}) => id)).toEqual(['b', 'server-1']);
+    expect(result.current?.status).toBe('saved');
+  });
+
+  it('keeps a changed view changed under the id the store gives it', async () => {
+    storeDevice([tab('a', BLANK)], 'a');
+    const {store, pending} = remoteStore([view('a', BLANK)]);
+    const {result} = await render(store);
+
+    act(() => result.current?.dispatch({type: 'update', id: 'a', state: FAILED}));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(800);
+    });
+    await act(async () => {
+      pending[0]?.resolve(view('server-a', FAILED));
+    });
+
+    expect(result.current?.record.activeId).toBe('server-a');
+    expect(result.current?.status).toBe('saved');
+  });
+
+  it('reports saving until the last of two saves in flight answers', async () => {
+    storeDevice([tab('a', BLANK)], 'a');
+    const {store, pending} = remoteStore([view('a', BLANK)]);
+    const {result} = await render(store);
+
+    act(() => result.current?.dispatch({type: 'update', id: 'a', state: FAILED}));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(800);
+    });
+    act(() => result.current?.dispatch({type: 'update', id: 'a', state: SEARCHED}));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(800);
+    });
+    await act(async () => {
+      pending[0]?.resolve(view('a', FAILED));
+    });
+    expect(result.current?.status).toBe('saving');
+
+    await act(async () => {
+      pending[1]?.resolve(view('a', SEARCHED));
+    });
+    expect(result.current?.status).toBe('saved');
+  });
+
+  it('does not warn about a failed save in production', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    storeDevice([tab('a', BLANK)], 'a');
+    const {store, pending} = remoteStore([view('a', BLANK)]);
+    const {result} = await render(store);
+
+    act(() => result.current?.dispatch({type: 'rename', id: 'a', name: 'Renamed'}));
+    await act(async () => {
+      pending[0]?.reject(new Error('offline'));
+    });
+
+    expect(result.current?.status).toBe('failed');
+    expect(warn).not.toHaveBeenCalled();
   });
 });

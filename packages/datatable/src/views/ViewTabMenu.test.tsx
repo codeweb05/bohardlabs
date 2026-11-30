@@ -10,6 +10,7 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 import {render, screen, waitFor} from '../test/test-utils';
 import type {SavedViewState} from '../types';
 import type {DeviceTab} from './deviceRecord';
+import {ViewTabMenu} from './ViewTabMenu';
 import {ViewTabs} from './ViewTabs';
 
 const STATE: SavedViewState = {version: 1, sorting: [], columnFilters: [], globalFilter: '', pageSize: 25};
@@ -33,7 +34,7 @@ function renderTabs(props: Partial<ComponentProps<typeof ViewTabs>> = {}) {
   const view = render(
     <ViewTabs tabs={TABS} activeId="a" defaultId={null} status="saved" editingId={null} {...callbacks} {...props} />,
   );
-  return {...view, ...callbacks};
+  return {...view, ...callbacks, callbacks};
 }
 
 const itemNames = () => screen.getAllByRole('menuitem').map((item) => item.textContent);
@@ -50,7 +51,7 @@ describe('ViewTabMenu', () => {
     const {onMenuAction} = renderTabs();
     fireEvent.contextMenu(screen.getByRole('tab', {name: 'This week'}));
     fireEvent.click(screen.getByRole('menuitem', {name: 'Duplicate'}));
-    expect(onMenuAction).toHaveBeenCalledWith('b', 'duplicate');
+    expect(onMenuAction).toHaveBeenCalledWith(TABS[1], 'duplicate');
   });
 
   it('opens on a 500 ms long press, and not on a shorter one', () => {
@@ -59,15 +60,23 @@ describe('ViewTabMenu', () => {
     const tab = screen.getByRole('tab', {name: 'This week'});
 
     fireEvent.pointerDown(tab);
-    act(() => vi.advanceTimersByTime(300));
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
     fireEvent.pointerUp(tab);
-    act(() => vi.advanceTimersByTime(500));
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 
     fireEvent.pointerDown(tab);
-    act(() => vi.advanceTimersByTime(499));
+    act(() => {
+      vi.advanceTimersByTime(499);
+    });
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-    act(() => vi.advanceTimersByTime(1));
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
     expect(screen.getByRole('menu')).toBeInTheDocument();
   });
 
@@ -76,7 +85,7 @@ describe('ViewTabMenu', () => {
     const {onMenuAction} = renderTabs({activeId: 'b'});
     await user.click(screen.getByRole('button', {name: 'View options'}));
     await user.click(screen.getByRole('menuitem', {name: 'Close tab'}));
-    expect(onMenuAction).toHaveBeenCalledWith('b', 'close');
+    expect(onMenuAction).toHaveBeenCalledWith(TABS[1], 'close');
     await menuClosed();
   });
 
@@ -108,9 +117,9 @@ describe('ViewTabMenu', () => {
     fireEvent.contextMenu(screen.getByRole('tab', {name: 'This week'}));
     await user.click(screen.getByRole('menuitem', {name: 'Delete view'}));
     expect(onMenuAction.mock.calls).toEqual([
-      ['b', 'setDefault'],
-      ['b', 'reset'],
-      ['b', 'delete'],
+      [TABS[1], 'setDefault'],
+      [TABS[1], 'reset'],
+      [TABS[1], 'delete'],
     ]);
   });
 
@@ -133,7 +142,7 @@ describe('ViewTabMenu', () => {
     fireEvent.contextMenu(screen.getByRole('tab', {name: /^Failed jobs/}));
     expect(screen.queryByRole('menuitem', {name: 'Set as default'})).not.toBeInTheDocument();
     await user.click(screen.getByRole('menuitem', {name: 'Unset default'}));
-    expect(onMenuAction).toHaveBeenCalledWith('a', 'unsetDefault');
+    expect(onMenuAction).toHaveBeenCalledWith(TABS[0], 'unsetDefault');
   });
 
   it('reorders by drag, by the offset from the dragged tab to the one it is dropped on', () => {
@@ -156,6 +165,67 @@ describe('ViewTabMenu', () => {
     fireEvent.drop(first);
     expect(onMove).toHaveBeenCalledTimes(2);
     expect(first).toHaveAttribute('draggable', 'true');
+  });
+
+  it('moves a tab left from its menu', async () => {
+    const user = userEvent.setup();
+    const {onMove} = renderTabs();
+    fireEvent.contextMenu(screen.getByRole('tab', {name: 'This week'}));
+    await user.click(screen.getByRole('menuitem', {name: 'Move left'}));
+    expect(onMove).toHaveBeenCalledWith('b', -1);
+    await menuClosed();
+  });
+
+  it('closes on Escape without acting', async () => {
+    const user = userEvent.setup();
+    const {onMenuAction, onMove} = renderTabs();
+    fireEvent.contextMenu(screen.getByRole('tab', {name: 'This week'}));
+    await user.keyboard('{Escape}');
+    await menuClosed();
+    expect(onMenuAction).not.toHaveBeenCalled();
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it('opens no menu on a long press with a button other than the main one', () => {
+    vi.useFakeTimers();
+    renderTabs();
+    fireEvent.pointerDown(screen.getByRole('tab', {name: 'This week'}), {button: 2});
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  // A render with the same props takes the React Compiler's cached path, which a first render
+  // never reaches.
+  it('renders the same open menu again when nothing changed', () => {
+    const {rerender, callbacks} = renderTabs();
+    fireEvent.contextMenu(screen.getByRole('tab', {name: 'This week'}));
+    const props = {tabs: TABS, activeId: 'a', defaultId: null, status: 'saved', editingId: null} as const;
+    rerender(<ViewTabs {...props} {...callbacks} />);
+    rerender(<ViewTabs {...props} {...callbacks} />);
+    expect(screen.getByRole('menuitem', {name: 'Duplicate'})).toBeInTheDocument();
+  });
+
+  it('renders the same menu again when nothing changed', () => {
+    const anchor = {element: document.body, position: null};
+    const props = {
+      open: true,
+      anchor,
+      tab: TABS[1],
+      isDefault: false,
+      isFirst: false,
+      isLast: false,
+      onRename: vi.fn(),
+      onAction: vi.fn(),
+      onMove: vi.fn(),
+      onClose: vi.fn(),
+      onExited: vi.fn(),
+    };
+    const {rerender} = render(<ViewTabMenu {...props} />);
+    rerender(<ViewTabMenu {...props} />);
+    fireEvent.click(screen.getByRole('menuitem', {name: 'Delete view'}));
+    expect(props.onAction).toHaveBeenCalledWith('delete');
   });
 
   it('disables Move left on the first tab and Move right on the last', async () => {

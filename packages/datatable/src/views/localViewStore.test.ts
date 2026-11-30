@@ -75,7 +75,7 @@ describe('createLocalViewStore', () => {
   it('skips a stored view it cannot read and keeps the rest', async () => {
     localStorage.setItem(
       getSavedViewsStorageKey('orders'),
-      JSON.stringify({version: 1, views: [view('a'), {id: 'b', name: 3}, {...view('c'), state: {version: 9}}]}),
+      JSON.stringify({version: 1, views: [view('a'), 'b', {id: 'b', name: 3}, {...view('c'), state: {version: 9}}]}),
     );
     await expect(createLocalViewStore().list('orders')).resolves.toEqual([view('a')]);
   });

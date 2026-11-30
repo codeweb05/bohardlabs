@@ -99,6 +99,13 @@ describe('useViewDialogs', () => {
     await dialogGone();
   });
 
+  it('calls a stored view with no name by the untitled label when it asks to delete it', async () => {
+    // The device record is read back from storage, which does not promise a stored tab a name.
+    const {user} = renderHarness({...NAMED, name: null});
+    await user.click(screen.getByRole('button', {name: 'request delete'}));
+    expect(await screen.findByRole('dialog', {name: 'Delete "Untitled view"?'})).toBeInTheDocument();
+  });
+
   it('keeps the tab when remove rejects, and shows the failure', async () => {
     const onRemove = vi.fn<(id: string) => Promise<void>>().mockRejectedValue(new Error('offline'));
     const {user, onClose} = renderHarness(NAMED, onRemove);

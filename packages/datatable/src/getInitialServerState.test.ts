@@ -301,6 +301,22 @@ describe('getInitialServerState', () => {
       expect(getInitialServerState(TABLE_ID, defaults, {views: true}).globalFilter).toBe('one');
     });
 
+    it('reads an unreadable device record as no tab, and keeps the defaults', () => {
+      localStorage.setItem(getDeviceRecordStorageKey(TABLE_ID), '{not json');
+
+      expect(getInitialServerState(TABLE_ID, defaults, {views: true})).toEqual(
+        getInitialServerState(TABLE_ID, defaults),
+      );
+    });
+
+    it('reads no tab without a tableId, since views are kept under one', () => {
+      seedDevice('second');
+
+      expect(getInitialServerState(undefined, defaults, {views: true})).toEqual(
+        getInitialServerState(undefined, defaults),
+      );
+    });
+
     it('starts a first visit from the stored entry, at page 1', () => {
       seed({pageIndex: 3, pageSize: 100, globalFilter: 'stored'});
 

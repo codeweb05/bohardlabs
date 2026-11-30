@@ -177,10 +177,10 @@ function resolveOnMount<TData extends RowData>(
     state: preferencesViewState(preferences, options),
   };
   let record: DeviceRecord = cached ?? {version: 1, tabs: [seed], activeId: seed.id};
-  const current = activeOf(record) ?? seed;
-  const finish = (next: DeviceRecord, decided: boolean, pageIndex = 0): Resolved => {
-    const active = activeOf(next) ?? seed;
-    const initial = fromViewState(active.state, options);
+  const current = cached?.tabs.find(({id}) => id === cached.activeId) ?? seed;
+  // `front` is the state of the tab the record now has in front.
+  const finish = (next: DeviceRecord, front: SavedViewState, decided: boolean, pageIndex = 0): Resolved => {
+    const initial = fromViewState(front, options);
     return {
       record: next,
       initial: {...initial, pagination: {...initial.pagination, pageIndex}},
@@ -200,32 +200,39 @@ function resolveOnMount<TData extends RowData>(
     const match = record.tabs.find(({state}) => viewKey(serverStateOf(state), options) === key);
     if (match) {
       record = reduceDeviceRecord(record, {type: 'activate', id: match.id}, context);
-    } else {
-      const state: SavedViewState = {
-        ...current.state,
-        sorting: fromUrl.sorting,
-        columnFilters: fromUrl.columnFilters,
-        globalFilter: fromUrl.globalFilter,
-        pageSize: fromUrl.pagination.pageSize,
-      };
-      // On a new device the seed tab takes the URL rather than sitting beside it.
-      record = cached
-        ? reduceDeviceRecord(record, {type: 'open', tab: {id: createId(), name: null, stored: false, state}}, context)
-        : reduceDeviceRecord(record, {type: 'update', id: seed.id, state}, context);
+      return finish(record, match.state, true, fromUrl.pagination.pageIndex);
     }
-    return finish(record, true, fromUrl.pagination.pageIndex);
+    const state: SavedViewState = {
+      ...current.state,
+      sorting: fromUrl.sorting,
+      columnFilters: fromUrl.columnFilters,
+      globalFilter: fromUrl.globalFilter,
+      pageSize: fromUrl.pagination.pageSize,
+    };
+    // On a new device the seed tab takes the URL rather than sitting beside it.
+    record = cached
+      ? reduceDeviceRecord(record, {type: 'open', tab: {id: createId(), name: null, stored: false, state}}, context)
+      : reduceDeviceRecord(record, {type: 'update', id: seed.id, state}, context);
+    return finish(record, state, true, fromUrl.pagination.pageIndex);
   }
 
   // Only the local store can be read before the first render; a remote default arrives with `list()`.
   const localDefault = viewStore ? undefined : readLocalDefault(tableId);
   if (localDefault) {
-    const open = record.tabs.some(({id}) => id === localDefault.id);
-    const tab: DeviceTab = {id: localDefault.id, name: localDefault.name, stored: true, state: localDefault.state};
-    record = reduceDeviceRecord(record, {type: 'open', tab}, context);
-    if (!cached && !open) record = {...record, tabs: record.tabs.filter(({id}) => id !== seed.id)};
-    return finish(record, true);
+    // A tab already open on the default keeps its own state, which may hold unsaved changes.
+    const tab: DeviceTab = cached?.tabs.find(({id}) => id === localDefault.id) ?? {
+      id: localDefault.id,
+      name: localDefault.name,
+      stored: true,
+      state: localDefault.state,
+    };
+    // On a new device the default replaces the seed tab rather than sitting beside it.
+    record = cached
+      ? reduceDeviceRecord(cached, {type: 'open', tab}, context)
+      : {...record, tabs: [tab], activeId: tab.id};
+    return finish(record, tab.state, true);
   }
-  return finish(record, false);
+  return finish(record, current.state, false);
 }
 
 /** One stored tab against the store's copy: gone becomes a draft, changed takes the server's. */
@@ -301,6 +308,9 @@ export function useViewPreferences(enabled: boolean, tableId: string | undefined
 /** How long the table waits after the last change before it sends a view to the store. */
 const SAVE_DELAY_MS = 800;
 
+/** The record while views are off. Nothing reads it: the hook returns `null` instead. */
+const NO_TABS: DeviceRecord = {version: 1, tabs: [], activeId: ''};
+
 /**
  * The tabs open on this device, which one is in front, and the stored views. Resolves the tab
  * synchronously on mount, so the first render and the first query are already right, then
@@ -311,7 +321,7 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
   const active = enabled && tableId !== undefined;
   const [context] = useState<DeviceContext>(() => ({defaults: blankViewState(options), createId}));
   const [mounted] = useState<Resolved | null>(() => (active ? resolveOnMount({...input, tableId}, context) : null));
-  const [record, setRecord] = useState<DeviceRecord | null>(mounted?.record ?? null);
+  const [record, setRecord] = useState<DeviceRecord>(mounted?.record ?? NO_TABS);
   const [views, setViews] = useState<readonly SavedView[]>([]);
   const [pending, setPending] = useState<ReadonlyMap<string, 'saving' | 'failed'>>(() => new Map());
   const recordRef = useRef(record);
@@ -320,7 +330,8 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
   const dirty = useRef(new Set<string>());
   const touched = useRef(false);
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-  const inFlight = useRef(new Map<string, number>());
+  // One entry per save sent and not answered yet, so a view can have several in flight.
+  const inFlight = useRef<string[]>([]);
   const latest = useRef({options, apply});
   useEffect(() => {
     latest.current = {options, apply};
@@ -333,14 +344,17 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
     }
   }, [enabled, tableId]);
 
+  // The callbacks below only run once `mounted` is set, which takes a `tableId`.
+  const key = tableId ?? '';
+
   const commit = useCallback(
     (next: DeviceRecord) => {
-      if (next === recordRef.current || tableId === undefined) return;
+      if (next === recordRef.current) return;
       recordRef.current = next;
       setRecord(next);
-      writeStoredRecord(tableId, next);
+      writeStoredRecord(key, next);
     },
-    [tableId],
+    [key],
   );
 
   const changeViews = useCallback((change: (current: readonly SavedView[]) => readonly SavedView[]) => {
@@ -363,12 +377,11 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
     (id: string, stored: SavedView) => {
       if (stored.id !== id) {
         changeViews((current) => current.map((view) => (view.id === id ? stored : view)));
-        const current = recordRef.current;
-        if (current) commit(reduceDeviceRecord(current, {type: 'adoptId', id, storedId: stored.id}, context));
+        commit(reduceDeviceRecord(recordRef.current, {type: 'adoptId', id, storedId: stored.id}, context));
         if (dirty.current.delete(id)) dirty.current.add(stored.id);
         markStatus(id, null);
       }
-      if (!inFlight.current.has(id) && !timers.current.has(stored.id)) {
+      if (!inFlight.current.includes(id) && !timers.current.has(stored.id)) {
         dirty.current.delete(stored.id);
         markStatus(stored.id, null);
       }
@@ -381,42 +394,39 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
     (id: string, isDefault?: boolean) => {
       clearTimeout(timers.current.get(id));
       timers.current.delete(id);
-      if (tableId === undefined) return;
       const known = viewsRef.current.find((view) => view.id === id);
-      const tab = recordRef.current?.tabs.find((open) => open.id === id);
+      const tab = recordRef.current.tabs.find((open) => open.id === id);
       // An open tab speaks for itself; a draft has no name to send.
       const openName = tab?.stored ? tab.name : null;
-      const name = tab ? openName : (known?.name ?? null);
+      const name = tab ? openName : known?.name;
       const state = tab?.state ?? known?.state;
-      if (name === null || !state) return;
+      if (!name || !state) return;
       const view: SavedView = {id, name, isDefault: isDefault ?? known?.isDefault ?? false, state};
       changeViews((current) =>
         known ? current.map((stored) => (stored.id === id ? view : stored)) : [...current, view],
       );
-      inFlight.current.set(id, (inFlight.current.get(id) ?? 0) + 1);
+      inFlight.current.push(id);
       markStatus(id, 'saving');
       const save = async () => {
         let stored: SavedView | null = null;
         try {
-          stored = await store.save(tableId, view);
+          stored = await store.save(key, view);
         } catch (error) {
           if (isDevelopment()) console.warn(`[DataTable] Could not save the view "${name}":`, error);
         }
-        const left = (inFlight.current.get(id) ?? 1) - 1;
-        if (left > 0) inFlight.current.set(id, left);
-        else inFlight.current.delete(id);
+        inFlight.current.splice(inFlight.current.indexOf(id), 1);
         if (stored) settled(id, stored);
         else markStatus(id, 'failed');
       };
       void save();
     },
-    [tableId, store, changeViews, markStatus, settled],
+    [key, store, changeViews, markStatus, settled],
   );
 
   /** Sends the view 800 ms after the last change to it. */
   const schedule = useCallback(
     (id: string) => {
-      if (!recordRef.current?.tabs.some((tab) => tab.id === id && tab.stored)) return;
+      if (!recordRef.current.tabs.some((tab) => tab.id === id && tab.stored)) return;
       clearTimeout(timers.current.get(id));
       markStatus(id, 'saving');
       timers.current.set(
@@ -434,8 +444,8 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
 
   // The record as resolved on mount may differ from storage (a new tab, another active one).
   useEffect(() => {
-    if (tableId !== undefined && mounted) writeStoredRecord(tableId, mounted.record);
-  }, [tableId, mounted]);
+    if (mounted) writeStoredRecord(key, mounted.record);
+  }, [key, mounted]);
 
   // A change the debounce has not sent yet still reaches the store when the table goes away.
   useEffect(() => flush, [flush]);
@@ -443,7 +453,6 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
   const dispatch = useCallback(
     (action: DeviceAction) => {
       const current = recordRef.current;
-      if (!current) return;
       touched.current = true;
       // A switch or a close leaves the tab behind, so its pending save goes now.
       if (action.type === 'activate' || action.type === 'close') flush();
@@ -464,10 +473,7 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
     [commit, context, flush, schedule, send],
   );
 
-  const retry = useCallback(() => {
-    const id = recordRef.current?.activeId;
-    if (id !== undefined) send(id);
-  }, [send]);
+  const retry = useCallback(() => send(recordRef.current.activeId), [send]);
 
   /** Makes one view the default, or unsets it. The view that loses the flag is saved too. */
   const setDefault = useCallback(
@@ -482,34 +488,32 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
 
   const remove = useCallback(
     async (id: string) => {
-      if (tableId === undefined) return;
       clearTimeout(timers.current.get(id));
       timers.current.delete(id);
-      await store.remove(tableId, id);
+      await store.remove(key, id);
       dirty.current.delete(id);
       markStatus(id, null);
       changeViews((current) => current.filter((view) => view.id !== id));
     },
-    [tableId, store, markStatus, changeViews],
+    [key, store, markStatus, changeViews],
   );
 
   useEffect(() => {
-    if (!mounted || tableId === undefined) return undefined;
+    if (!mounted) return undefined;
     let cancelled = false;
     const load = async () => {
       let listed: SavedView[];
       try {
-        listed = await store.list(tableId);
+        listed = await store.list(key);
       } catch (error) {
         if (!cancelled && isDevelopment()) {
-          console.warn(`[DataTable] Could not list the saved views for "${tableId}":`, error);
+          console.warn(`[DataTable] Could not list the saved views for "${key}":`, error);
         }
         return;
       }
-      const current = recordRef.current;
-      if (cancelled || !current) return;
+      if (cancelled) return;
       changeViews(() => listed);
-      const {record: next, apply: state} = reconcile(current, listed, {
+      const {record: next, apply: state} = reconcile(recordRef.current, listed, {
         resolved: mounted,
         dirty: dirty.current,
         touched: touched.current,
@@ -522,9 +526,9 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
     return () => {
       cancelled = true;
     };
-  }, [mounted, tableId, store, commit, changeViews, context]);
+  }, [mounted, key, store, commit, changeViews, context]);
 
-  if (!mounted || !record) return null;
+  if (!mounted) return null;
   const front = activeOf(record);
   const status = front?.stored ? (pending.get(front.id) ?? 'saved') : null;
   return {record, views, initial: mounted.initial, status, dispatch, retry, setDefault, remove};

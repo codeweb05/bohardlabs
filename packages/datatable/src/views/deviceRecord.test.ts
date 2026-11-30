@@ -131,6 +131,12 @@ describe('reduceDeviceRecord', () => {
     expect(next.activeId).toBe('server-1');
   });
 
+  it('adopts a server id for a tab behind another, leaving the one in front', () => {
+    const next = reduce(record([named('a'), named('b')], 'a'), {type: 'adoptId', id: 'b', storedId: 'server-2'});
+    expect(ids(next)).toEqual(['a', 'server-2']);
+    expect(next.activeId).toBe('a');
+  });
+
   it('turns a tab whose view was deleted elsewhere into a draft with its old name', () => {
     const next = reduce(record([named('a', 'Failed')]), {type: 'markDeleted', id: 'a'});
     expect(next.tabs[0]).toEqual({id: 'a', name: 'Failed', stored: false, state: FAILED});
@@ -152,6 +158,7 @@ describe('readDeviceRecord', () => {
       {...valid, version: 2},
       {...valid, tabs: []},
       {...valid, tabs: 'a'},
+      {...valid, tabs: [named('a'), 'b']},
       {...valid, tabs: [{...named('a'), id: 3}]},
       {...valid, tabs: [{...named('a'), name: 3}]},
       {...valid, tabs: [{...named('a'), stored: 'yes'}]},
