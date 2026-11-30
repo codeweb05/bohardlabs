@@ -331,6 +331,9 @@ export function useViewPreferences(enabled: boolean, tableId: string | undefined
 /** How long the table waits after the last change before it sends a view to the store. */
 const SAVE_DELAY_MS = 800;
 
+/** How many URL entries the page remembers the writing tab of. Older ones fall back to a match. */
+const WRITTEN_LIMIT = 50;
+
 /** The record while views are off. Nothing reads it: the hook returns `null` instead. */
 const NO_TABS: DeviceRecord = {version: 1, tabs: [], activeId: ''};
 
@@ -358,6 +361,9 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
   const [local] = useState(createLocalViewStore);
   // The store is read when it is called, not depended on: a parent that writes `viewStore` inline
   // hands a new object every render, which must not list again or flush a save early.
+  // Which tab was in front when each query was in the URL, latest last: back and forward return
+  // to that tab. Per page, so history from before a reload falls back to a matching tab.
+  const written = useRef(new Map<string, string>());
   const latest = useRef({options, apply, store: viewStore ?? local});
   useEffect(() => {
     latest.current = {options, apply, store: viewStore ?? local};
@@ -372,14 +378,24 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
   // The callbacks below only run once `mounted` is set, which takes a `tableId`.
   const key = tableId ?? '';
 
+  const remember = useCallback((next: DeviceRecord) => {
+    const front = activeOf(next);
+    if (!front) return;
+    const query = viewKey(serverStateOf(front.state), latest.current.options);
+    written.current.delete(query);
+    written.current.set(query, front.id);
+    for (const stale of [...written.current.keys()].slice(0, -WRITTEN_LIMIT)) written.current.delete(stale);
+  }, []);
+
   const commit = useCallback(
     (next: DeviceRecord) => {
       if (next === recordRef.current) return;
       recordRef.current = next;
       setRecord(next);
       writeStoredRecord(key, next, dirty.current);
+      remember(next);
     },
-    [key],
+    [key, remember],
   );
 
   const changeViews = useCallback((change: (current: readonly SavedView[]) => readonly SavedView[]) => {
@@ -403,6 +419,7 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
       if (stored.id !== id) {
         changeViews((current) => current.map((view) => (view.id === id ? stored : view)));
         if (dirty.current.delete(id)) dirty.current.add(stored.id);
+        for (const [query, owner] of written.current) if (owner === id) written.current.set(query, stored.id);
         commit(reduceDeviceRecord(recordRef.current, {type: 'adoptId', id, storedId: stored.id}, context));
         markStatus(id, null);
         // An edit made while this save was in flight still goes out, under the new id.
@@ -478,8 +495,10 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
 
   // The record as resolved on mount may differ from storage (a new tab, another active one).
   useEffect(() => {
-    if (mounted) writeStoredRecord(key, mounted.record, dirty.current);
-  }, [key, mounted]);
+    if (!mounted) return;
+    writeStoredRecord(key, mounted.record, dirty.current);
+    remember(mounted.record);
+  }, [key, mounted, remember]);
 
   // A change the debounce has not sent yet still reaches the store when the table goes away. A
   // closed or navigated page may never unmount, so it goes on `pagehide` too.
@@ -520,8 +539,11 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
       const query = viewKey(serverStateOf(state), viewOptions);
       const holds = (tab: DeviceTab) => viewKey(serverStateOf(tab.state), viewOptions) === query;
       const current = recordRef.current;
-      const match = current.tabs.find((tab) => tab.id === current.activeId && holds(tab)) ?? current.tabs.find(holds);
-      // The tab in front already holds the query, so only the layout moved under it.
+      // The tab that wrote this entry, then an open tab holding the query, then a draft.
+      const owner = current.tabs.find((tab) => tab.id === written.current.get(query));
+      const match =
+        owner ?? current.tabs.find((tab) => tab.id === current.activeId && holds(tab)) ?? current.tabs.find(holds);
+      // The tab in front wrote the entry or holds the query: an undo, or only the layout moved under it.
       if (match?.id === current.activeId) {
         dispatch({type: 'update', id: match.id, state});
         return;
@@ -529,14 +551,31 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
       touched.current = true;
       flush();
       const tab = match ?? {id: createId(), name: null, stored: false, state};
-      commit(reduceDeviceRecord(current, {type: 'open', tab}, context));
+      let next = reduceDeviceRecord(current, {type: 'open', tab}, context);
+      // A tab that has moved on since it wrote the entry steps back to it, keeping its own layout.
+      const undone: SavedViewState | null =
+        match && !holds(match)
+          ? {
+              ...match.state,
+              sorting: state.sorting,
+              columnFilters: state.columnFilters,
+              globalFilter: state.globalFilter,
+              pageSize: state.pageSize,
+            }
+          : null;
+      if (match && undone) {
+        next = reduceDeviceRecord(next, {type: 'update', id: match.id, state: undone}, context);
+        dirty.current.add(match.id);
+      }
+      commit(next);
+      if (match && undone) schedule(match.id);
       // The table already shows the URL's query. A matching tab brings its own layout, at the URL's page.
       if (match) {
-        const snapshot = fromViewState(match.state, viewOptions);
+        const snapshot = fromViewState(undone ?? match.state, viewOptions);
         latest.current.apply({...snapshot, pagination: {...snapshot.pagination, pageIndex}});
       }
     },
-    [commit, context, dispatch, flush],
+    [commit, context, dispatch, flush, schedule],
   );
 
   const retry = useCallback(() => send(recordRef.current.activeId), [send]);

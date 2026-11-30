@@ -49,18 +49,19 @@ const EVERYONE: SavedViewState = {
   pageSize: 10,
 };
 
+const VIEWS: SavedView[] = [
+  {id: 'admins', name: 'Admins', isDefault: false, state: ADMINS},
+  {id: 'everyone', name: 'Everyone', isDefault: false, state: EVERYONE},
+];
+
 /** Two stored views, both open, Admins in front. */
 function seedViews() {
-  const views: SavedView[] = [
-    {id: 'admins', name: 'Admins', isDefault: false, state: ADMINS},
-    {id: 'everyone', name: 'Everyone', isDefault: false, state: EVERYONE},
-  ];
-  localStorage.setItem(getSavedViewsStorageKey(TABLE_ID), JSON.stringify({version: 1, views}));
+  localStorage.setItem(getSavedViewsStorageKey(TABLE_ID), JSON.stringify({version: 1, views: VIEWS}));
   localStorage.setItem(
     getDeviceRecordStorageKey(TABLE_ID),
     JSON.stringify({
       version: 1,
-      tabs: views.map(({id, name, state}) => ({id, name, stored: true, state})),
+      tabs: VIEWS.map(({id, name, state}) => ({id, name, stored: true, state})),
       activeId: 'admins',
     }),
   );
@@ -177,7 +178,7 @@ describe('DataTable views', () => {
     expect(url.adapter.write).toHaveBeenLastCalledWith(expect.any(URLSearchParams), {replace: true});
   });
 
-  it('Back after a tab switch shows the URL in a draft and leaves the tab it switched to alone', async () => {
+  it('Back after a tab switch goes back to the tab that wrote the entry, and leaves the other alone', async () => {
     seedViews();
     const user = userEvent.setup();
     const url = memoryUrl();
@@ -192,9 +193,49 @@ describe('DataTable views', () => {
 
     act(() => url.navigate(unsorted));
 
-    expect(screen.getByRole('tab', {name: L.untitledView})).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getAllByRole('tab')).toHaveLength(2);
+    expect(screen.getByRole('tab', {name: 'Admins'})).toHaveAttribute('aria-selected', 'true');
+    expect(readTab('admins')).toEqual(ADMINS);
     expect(readTab('everyone')).toEqual(EVERYONE);
+  });
+
+  it('Back undoes an edit inside the tab that made it, one step at a time, and saves the earlier state', async () => {
+    seedViews();
+    const user = userEvent.setup();
+    const url = memoryUrl();
+    const save = vi.fn(async (_tableId: string, view: SavedView) => view);
+    const viewStore = {list: vi.fn(async () => VIEWS), save, remove: vi.fn(async () => undefined)};
+    render(
+      <DataTable
+        tableId={TABLE_ID}
+        views
+        viewStore={viewStore}
+        urlState={url.adapter}
+        columns={columns}
+        data={rows}
+        ariaLabel="Roles"
+      />,
+    );
+    const unsorted = url.search();
+    await user.click(screen.getByText('Name'));
+    await waitFor(() => expect(readTab('admins')?.sorting).toEqual([{id: 'name', desc: false}]));
+    const ascending = url.search();
+    await user.click(screen.getByText('Name'));
+    await waitFor(() => expect(readTab('admins')?.sorting).toEqual([{id: 'name', desc: true}]));
+
+    act(() => url.navigate(ascending));
     expect(readTab('admins')?.sorting).toEqual([{id: 'name', desc: false}]);
+    act(() => url.navigate(unsorted));
+
+    expect(screen.getAllByRole('tab')).toHaveLength(2);
+    expect(screen.getByRole('tab', {name: 'Admins'})).toHaveAttribute('aria-selected', 'true');
+    expect(readTab('admins')).toEqual(ADMINS);
+    await waitFor(
+      () => expect(save).toHaveBeenLastCalledWith(TABLE_ID, expect.objectContaining({id: 'admins', state: ADMINS})),
+      {
+        timeout: 2000,
+      },
+    );
   });
 
   it('a URL that matches an open tab brings that tab to the front, at the URL’s page', async () => {

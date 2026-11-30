@@ -439,6 +439,44 @@ describe('useSavedViews, back and forward', () => {
     );
   });
 
+  it('opens a draft for a query whose tab has since closed, when no open tab holds it', () => {
+    storeDevice([tab('a', FAILED), tab('b', BLANK)], 'a');
+    const {result} = render({viewStore: deferredStore().store});
+    act(() => result.current?.dispatch({type: 'activate', id: 'b'}));
+    act(() => result.current?.dispatch({type: 'update', id: 'b', state: PENDING}));
+    act(() => result.current?.dispatch({type: 'close', id: 'b'}));
+
+    act(() => result.current?.follow(PENDING, 0));
+
+    expect(result.current?.record.tabs).toEqual([
+      tab('a', FAILED),
+      {id: expect.any(String), name: null, stored: false, state: PENDING},
+    ]);
+  });
+
+  it('steps the tab in front back to an earlier query it wrote, rather than opening a draft', () => {
+    storeDevice([tab('a', BLANK)], 'a');
+    const {result} = render({viewStore: deferredStore().store});
+    act(() => result.current?.dispatch({type: 'update', id: 'a', state: FAILED}));
+
+    act(() => result.current?.follow(BLANK, 0));
+
+    expect(result.current?.record.tabs).toEqual([tab('a', BLANK)]);
+  });
+
+  it('forgets the tab behind all but the last 50 queries', () => {
+    storeDevice([tab('a', BLANK)], 'a');
+    const {result} = render({viewStore: deferredStore().store});
+    for (let step = 1; step <= 50; step += 1) {
+      act(() => result.current?.dispatch({type: 'update', id: 'a', state: {...BLANK, globalFilter: `step ${step}`}}));
+    }
+
+    act(() => result.current?.follow(BLANK, 0));
+
+    expect(result.current?.record.tabs).toHaveLength(2);
+    expect(activeTab(result)).toMatchObject({name: null, state: BLANK});
+  });
+
   it('opens a draft for a query no open tab holds, and leaves the open tabs as they were', () => {
     storeDevice([tab('a', FAILED)], 'a');
     const {result, apply} = render({viewStore: deferredStore().store});
