@@ -1067,13 +1067,13 @@ Read the `component-authoring` skill first.
 
 **Files:**
 
-- Create: `.changeset/datatable-row-detail.md` (`minor`)
+- Create: `.changeset/datatable-row-detail.md` (`major`: the second `RowAction.onClick` argument breaks direct callers and handlers with a second parameter of their own)
 - Modify: `packages/datatable/docs/api.md` (props, `RowActionContext`, labels), `packages/datatable/docs/recipes.md` (triage with the panel and server paging; opening from an action), `packages/datatable/docs/gotchas.md` (pass `getRowId` in server mode; `onRowClick` wins the click; `keepPreviousData` and the pending state; focus return), `packages/datatable/README.md`, `docs/packages/datatable/roadmap.md` (row 9), `docs/roadmap.md` (backlog counts; the plan row to done)
 - Move: `git mv docs/superpowers/plans/open/2026-11-30-datatable-views-url-detail.md docs/superpowers/plans/done/`
 
 - [x] **Step 1: Write.**
 
 - [x] **Step 2: Run** `pnpm validate:ci` through check-agent, and hand the branch to `lib-reviewer`
-      and `api-surface-auditor`. Expected: green; the auditor reports minor for each phase.
+      and `api-surface-auditor`. Expected: green; the auditor reported minor for #3 and #2 and major for #9.
 
 - [x] **Step 3: Commit**: `docs(datatable): document the row detail panel and close the plan`.

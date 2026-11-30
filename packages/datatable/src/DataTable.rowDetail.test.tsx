@@ -44,7 +44,26 @@ function renderTable(props: Partial<DataTableProps<TestRole>> = {}) {
   );
 }
 
+/** The same table as `renderTable`, for a `rerender`. */
+const tableOf = (props: Partial<DataTableProps<TestRole>> = {}) => (
+  <DataTable
+    columns={columns}
+    data={rows}
+    pageSize={10}
+    getRowId={(role) => role.id}
+    renderRowDetail={detailOf}
+    ariaLabel="Roles"
+    {...props}
+  />
+);
+
+/** A refetch that dropped Role 3. */
+const withoutRole3 = rows.filter((role) => role.name !== 'Role 3');
+
 const panel = () => screen.getByRole('dialog', {name: 'Row detail'});
+
+/** What the table shows, which takes focus when the row the panel closed on is gone. */
+const content = () => screen.getByTestId('data-table-content');
 
 /** A table row by its name cell. The open panel hides the table from the accessibility tree. */
 const rowOf = (name: string) => screen.getByRole('row', {name: new RegExp(`^${name} `), hidden: true});
@@ -226,6 +245,67 @@ describe('DataTable row detail', () => {
     expect(screen.getByRole('button', {name: 'Next page'})).toHaveFocus();
   });
 
+  it('puts focus on the table when the row it closed on has gone', async () => {
+    const {rerender} = renderTable();
+    await userEvent.click(screen.getByText('Role 3'));
+    rerender(tableOf({data: withoutRole3}));
+    await userEvent.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(content()).toHaveFocus());
+  });
+
+  it('a closed row that went and came back does not take focus', async () => {
+    const {rerender} = renderTable();
+    await userEvent.click(screen.getByText('Role 3'));
+    rerender(tableOf({data: withoutRole3}));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    rerender(tableOf());
+
+    expect(rowOf('Role 3')).not.toHaveFocus();
+    expect(content()).toHaveFocus();
+  });
+
+  it('a row action that opens the panel after its row has gone does nothing', async () => {
+    let openLater = () => {};
+    const rowActions: RowAction<TestRole>[] = [
+      {
+        id: 'save',
+        label: 'Save',
+        onClick: (_role, {openRowDetail}) => {
+          openLater = openRowDetail;
+        },
+      },
+    ];
+    const {rerender} = renderTable({rowActions});
+    await userEvent.click(within(rowOf('Role 3')).getByRole('button', {name: 'Actions'}));
+    await userEvent.click(screen.getByRole('menuitem', {name: 'Save'}));
+    // The handler awaited a save, and the refetch after it dropped the row.
+    rerender(tableOf({rowActions, data: withoutRole3}));
+
+    act(() => openLater());
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('steps through the rows inside groups only, and counts the same rows', async () => {
+    renderTable({enableGrouping: true, initialGrouping: ['roleType'], enableExpanding: true});
+    // The first group open: its ten roles, then the two closed groups, ten rows to a page.
+    await userEvent.click(screen.getAllByRole('button', {name: 'Expand row'})[0]);
+    await userEvent.click(screen.getByText('Role 1'));
+    expect(within(panel()).getByText('1 of 10')).toBeInTheDocument();
+
+    // Role 25 ends the first page under the group row; Role 28 is alone on the next.
+    for (let step = 0; step < 9; step++) await userEvent.keyboard('j');
+    // Grouping puts the role type first, so the heading reads the group; the body names the role.
+    expect(await within(panel()).findByText('Detail of Role 28')).toBeInTheDocument();
+    expect(within(panel()).getByText('10 of 10')).toBeInTheDocument();
+    await userEvent.keyboard('j');
+    expect(within(panel()).getByText('Detail of Role 28')).toBeInTheDocument();
+  });
+
   it('leaves the arrow keys to a select and a menu inside the panel', async () => {
     renderTable({renderRowDetail: (role) => <DetailWithControls role={role} />});
     await userEvent.click(screen.getByText('Role 3'));
@@ -269,7 +349,7 @@ describe('DataTable row detail', () => {
     warn.mockRestore();
   });
 
-  it('a sort from Back closes the panel without moving focus to the row', async () => {
+  it('a sort from Back closes the panel and puts focus on the table, not the row', async () => {
     const url = memoryUrl();
     renderTable({urlState: url.adapter});
     await userEvent.click(screen.getByText('Role 3'));
@@ -278,8 +358,8 @@ describe('DataTable row detail', () => {
     act(() => url.navigate('sort=-name'));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    // Role 3 is on another page now; nothing in the table took focus.
-    expect(document.body).toHaveFocus();
+    // The user did not close it, so focus goes to the table rather than a row they did not pick.
+    await waitFor(() => expect(content()).toHaveFocus());
   });
 
   it('opens on a card tap when renderRowDetail is set and cardTapAction is unset', async () => {

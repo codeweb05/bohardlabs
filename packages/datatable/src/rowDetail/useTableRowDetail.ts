@@ -1,5 +1,5 @@
-import type {PaginationState, Table} from '@tanstack/react-table';
-import {useState} from 'react';
+import type {PaginationState, Row, Table} from '@tanstack/react-table';
+import {useState, type RefObject} from 'react';
 
 import type {DataTableFeatures} from '../core/features';
 import type {RowData} from '../types';
@@ -18,12 +18,17 @@ export interface UseTableRowDetailOptions<TData extends RowData> {
   readonly error: boolean;
   /** Changes with the user's filters, search, sort or tab, each of which closes the panel. */
   readonly queryKey: string;
+  /** Takes focus when the panel closes without the user, or after the row it was on has gone. */
+  readonly container: RefObject<HTMLElement | null>;
 }
+
+/** Group header rows hold no record of their own, so the panel steps over them. */
+const steppable = <TData extends RowData>(row: Row<DataTableFeatures, TData>) => !row.getIsGrouped();
 
 export interface TableRowDetail<TData> {
   readonly detail: RowDetailState<TData>;
   readonly link: RowDetailLink;
-  /** The panel has slid out: focus goes back to the row the user closed it on. */
+  /** The panel has slid out: focus goes back to the row the user closed it on, else to the table. */
   readonly onExited: () => void;
 }
 
@@ -33,17 +38,26 @@ export function useTableRowDetail<TData extends RowData>(
 ): TableRowDetail<TData> {
   // The rows come off the stable `table`, so a compiled cache would keep the previous page.
   'use no memo';
-  const {enabled, table, pagination, manualPagination, totalRows, loading, error, queryKey} = options;
-  const rows: RowDetailRow<TData>[] = table.getRowModel().rows.map(({id, original}) => ({id, original}));
+  const {enabled, table, pagination, manualPagination, totalRows, loading, error, queryKey, container} = options;
+  const rows: RowDetailRow<TData>[] = table
+    .getRowModel()
+    .rows.filter(steppable)
+    .map(({id, original}) => ({id, original}));
+  // Every row the pager slices, group headers and expanded children included, so the index and
+  // the total count the same rows the panel steps through.
+  const all = table.getPrePaginatedRowModel().rows;
+  const {pageSize} = pagination;
 
   const detail = useRowDetail({
     rows,
     pageIndex: pagination.pageIndex,
-    pageSize: pagination.pageSize,
+    rowsBefore: manualPagination
+      ? (pageIndex) => pageIndex * pageSize
+      : (pageIndex) => all.slice(0, pageIndex * pageSize).filter(steppable).length,
     total: rowDetailTotal({
       manual: manualPagination,
       totalRows,
-      filteredCount: table.getFilteredRowModel().rows.length,
+      filteredCount: all.filter(steppable).length,
     }),
     loading,
     error,
@@ -77,14 +91,22 @@ export function useTableRowDetail<TData extends RowData>(
       refocus: refocusing ? () => setRefocusing(false) : undefined,
       open: enabled
         ? (rowId) => {
-            const {id, original} = table.getRow(rowId);
-            open({id, original});
+            // Read the table now: a row action can call this after a refetch has dropped the row.
+            const row = table.getRowModel().rows.find((candidate) => candidate.id === rowId && steppable(candidate));
+            if (row) open({id: row.id, original: row.original});
           }
         : undefined,
     },
     onExited: () => {
-      setReturnId(closedOn);
-      setRefocusing(true);
+      // Back to the row the user closed it on. A new search closed it, or the row has gone: the table.
+      if (closedOn !== null && rows.some(({id}) => id === closedOn)) {
+        setReturnId(closedOn);
+        setRefocusing(true);
+        return;
+      }
+      setReturnId(null);
+      setRefocusing(false);
+      container.current?.focus();
     },
   };
 }

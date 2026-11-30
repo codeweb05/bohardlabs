@@ -7,6 +7,7 @@ import type {KeyboardEvent, ReactNode} from 'react';
 import {useState} from 'react';
 
 import type {DataTableFeatures} from '../core/features';
+import {focusOnMount} from '../focusOnMount';
 import {useLabels} from '../i18n';
 import {cardColumns} from '../mobile/CardItem';
 import type {RowData} from '../types';
@@ -99,7 +100,7 @@ export function RowDetailPanel<TData extends RowData>({
               variant="h6"
               noWrap
               tabIndex={-1}
-              ref={(node: HTMLElement | null) => node?.focus()}
+              ref={focusOnMount}
               sx={{flex: 1, minWidth: 0, outline: 'none'}}
             >
               {renderTitle?.(shown.row) ?? primaryValue(table, shown.row) ?? labels.rowDetail}

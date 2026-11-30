@@ -1,13 +1,6 @@
 import {useEffect, useState} from 'react';
 
-import {
-  IDLE,
-  PAGE_CROSSING_TIMEOUT_MS,
-  pageCrossing,
-  rowDetailIndex,
-  type PageCrossing,
-  type StepDirection,
-} from './rowDetailMath';
+import {IDLE, PAGE_CROSSING_TIMEOUT_MS, pageCrossing, type PageCrossing, type StepDirection} from './rowDetailMath';
 
 /** A row on the current page, by the id the table gave it. */
 export interface RowDetailRow<TData> {
@@ -19,7 +12,8 @@ export interface UseRowDetailOptions<TData> {
   /** The rows on the current page, in the order the user sees them. */
   readonly rows: readonly RowDetailRow<TData>[];
   readonly pageIndex: number;
-  readonly pageSize: number;
+  /** How many rows the panel can step through on the pages before `pageIndex`. */
+  readonly rowsBefore: (pageIndex: number) => number;
   /** How many rows there are across every page (`rowDetailTotal`). */
   readonly total: number;
   readonly loading: boolean;
@@ -73,7 +67,7 @@ function reach(index: number | null, total: number, crossing: PageCrossing) {
  * on the same record, and the stepping across page boundaries, client and server alike.
  */
 export function useRowDetail<TData>(options: UseRowDetailOptions<TData>): RowDetailState<TData> {
-  const {rows, pageIndex, pageSize, total, loading, error, queryKey, setPageIndex} = options;
+  const {rows, pageIndex, rowsBefore, total, loading, error, queryKey, setPageIndex} = options;
   const [shown, setShown] = useState<Shown<TData> | null>(null);
   const [crossing, setCrossing] = useState<PageCrossing>(IDLE);
   const [seenQuery, setSeenQuery] = useState(queryKey);
@@ -104,7 +98,7 @@ export function useRowDetail<TData>(options: UseRowDetailOptions<TData>): RowDet
 
   // `placeholderData` can hold the old rows under the new page index, so count from the page they came from.
   const page = crossing.status === 'idle' ? pageIndex : crossing.fromPage;
-  const index = at === -1 ? null : rowDetailIndex({pageIndex: page, pageSize, indexOnPage: at});
+  const index = at === -1 ? null : rowsBefore(page) + at + 1;
   const {pending, canPrevious, canNext} = reach(index, total, crossing);
 
   useEffect(() => {

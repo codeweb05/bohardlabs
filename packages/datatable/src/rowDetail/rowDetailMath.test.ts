@@ -1,14 +1,6 @@
 import {describe, expect, it} from 'vitest';
 
-import {
-  IDLE,
-  isStepKey,
-  pageCrossing,
-  rowDetailIndex,
-  rowDetailTotal,
-  type PageCrossing,
-  type StepKeyEvent,
-} from './rowDetailMath';
+import {IDLE, isStepKey, pageCrossing, rowDetailTotal, type PageCrossing, type StepKeyEvent} from './rowDetailMath';
 
 function key(value: string, rest: Partial<StepKeyEvent> = {}): StepKeyEvent {
   return {key: value, altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, target: null, ...rest};
@@ -31,16 +23,6 @@ const PREVIOUS: PageCrossing = pageCrossing(IDLE, {
 
 const arrived = (pageIndex: number, rowIds: readonly string[], rest: {loading?: boolean; error?: boolean} = {}) =>
   ({type: 'data', pageIndex, rowIds, loading: rest.loading ?? false, error: rest.error ?? false}) as const;
-
-describe('rowDetailIndex', () => {
-  it('counts across pages', () => {
-    expect(rowDetailIndex({pageIndex: 1, pageSize: 25, indexOnPage: 2})).toBe(28);
-  });
-
-  it('starts at one', () => {
-    expect(rowDetailIndex({pageIndex: 0, pageSize: 10, indexOnPage: 0})).toBe(1);
-  });
-});
 
 describe('rowDetailTotal', () => {
   it('uses totalRows in server mode and the filtered count in client mode', () => {

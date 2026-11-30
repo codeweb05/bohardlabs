@@ -337,6 +337,7 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
     enableGrouping,
   });
 
+  const contentRef = useRef<HTMLDivElement>(null);
   const rowDetail = useTableRowDetail({
     enabled: renderRowDetail !== undefined,
     table,
@@ -347,6 +348,7 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
     error: isError,
     // A tab switch closes the panel too, even onto a view with the same filters.
     queryKey: JSON.stringify([state.sorting, state.columnFilters, state.globalFilter, savedViews?.record.activeId]),
+    container: contentRef,
   });
 
   // Compute selected rows lazily — only when bulk actions or onSelectionChange exist
@@ -539,7 +541,13 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
               )}
 
               {/* Main Content */}
-              <Box sx={{position: 'relative'}} data-testid="data-table-content">
+              <Box
+                ref={contentRef}
+                // Focus lands here when the detail panel closes and the row it was on is gone.
+                tabIndex={-1}
+                sx={{position: 'relative'}}
+                data-testid="data-table-content"
+              >
                 {/* Background fetch indicator */}
                 {isFetching && !isLoading && (
                   <LinearProgress

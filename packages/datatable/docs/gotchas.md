@@ -121,9 +121,10 @@ No CSS import, no `<DataTableProvider>`, no global registry.
   with a progress bar until the new page's rows arrive, and judges that by the first row
   changing, not by the page index. A page that comes back empty, fails, or takes over 10
   seconds stops the step there.
-- **Focus returns only after a close.** Escape or the close button puts focus back on the row
-  once the panel has slid out. A filter, search, sort or view change closes the panel without
-  moving focus, because the row may be gone.
+- **Focus returns to the row only after a close.** Escape or the close button puts focus back
+  on the row once the panel has slid out. A filter, search, sort, view change or Back closes
+  the panel and puts focus on the table instead, as does a close after a refetch dropped the
+  row, so focus never lands on the page body.
 
 ## react-table 9 objects (2.0)
 

@@ -16,7 +16,7 @@ function page(ids: readonly string[], suffix = ''): RowDetailRow<Person>[] {
 const BASE: UseRowDetailOptions<Person> = {
   rows: page(['a', 'b']),
   pageIndex: 0,
-  pageSize: 2,
+  rowsBefore: (pageIndex) => pageIndex * 2,
   total: 4,
   loading: false,
   error: false,

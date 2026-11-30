@@ -22,18 +22,19 @@ where it appears. Places where today's code disagrees with the brief are in
 
 ## Order and bump
 
-| Order | #   | Feature                         | Size | Bump  | Depends on                         |
-| :---: | --- | ------------------------------- | :--: | ----- | ---------------------------------- |
-|   1   | 3   | Shareable state in the URL      |  L   | minor | #1 (done)                          |
-|   2   | 2   | Saved views as tabs             |  XL  | minor | #3 (serializer), #1 (preferences)  |
-|   3   | 9   | Row detail panel with prev/next |  L   | minor | nothing; `getRowId` is recommended |
+| Order | #   | Feature                         | Size | Bump  | Depends on                                                    |
+| :---: | --- | ------------------------------- | :--: | ----- | ------------------------------------------------------------- |
+|   1   | 3   | Shareable state in the URL      |  L   | minor | #1 (done)                                                     |
+|   2   | 2   | Saved views as tabs             |  XL  | minor | #3 (serializer), #1 (preferences)                             |
+|   3   | 9   | Row detail panel with prev/next |  L   | major | nothing; the panel follows `row.id` by default, or `getRowId` |
 
 All three add props, exports and label keys ([decision 0010](../../decisions/0010-new-label-key-is-a-minor.md)).
-No new peer, no new entry point. None removes or narrows anything, so each is a minor.
+No new peer, no new entry point. #3 and #2 remove or narrow nothing, so each is a minor. #9 is a
+major: `RowAction.onClick` gets a second argument, which breaks code that calls it directly and
+handlers that take a second parameter of their own.
 `.changeset/` already holds a pending major (`datatable-remove-dead-props.md`), so the next
-release is 3.0.0; if these land before it ships, their minor changesets fold into 3.0.0 and
-the changelog lists them under it. If 3.0.0 ships first, they become 3.1.0, 3.2.0 and 3.3.0
-or one 3.1.0, depending on how releases are cut. Nothing here depends on which.
+release is 3.0.0. The minors for #3 and #2 and the major for #9 all fold into it, and the
+changelog lists them under 3.0.0.
 
 ---
 
@@ -593,7 +594,7 @@ in the table is, rather than five new props **[flagged]**.
 
 ### Changeset
 
-`minor`: "Row detail panel. Pass `renderRowDetail` to open a row in a side or bottom drawer from a
+`major`: "Row detail panel. Pass `renderRowDetail` to open a row in a side or bottom drawer from a
 row click or a row action, step through rows with J/K or the arrow keys (across pages, including
 server-side ones), and close with Esc. Row actions' `onClick` now receives a second argument with
 `openRowDetail()`."

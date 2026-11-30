@@ -1,19 +1,6 @@
 /** Which way the detail panel steps through the rows. */
 export type StepDirection = 'next' | 'previous';
 
-/** The 1-based position of a row in the whole list, as the user sees it sorted and filtered. */
-export function rowDetailIndex({
-  pageIndex,
-  pageSize,
-  indexOnPage,
-}: {
-  readonly pageIndex: number;
-  readonly pageSize: number;
-  readonly indexOnPage: number;
-}): number {
-  return pageIndex * pageSize + indexOnPage + 1;
-}
-
 /** How many rows the panel steps through: the server's count when it pages, else the rows the filters keep. */
 export function rowDetailTotal({
   manual,

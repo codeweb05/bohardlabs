@@ -571,9 +571,10 @@ a row action opens the panel through `context.openRowDetail()`. A card tap opens
   mode it shows progress until that page's rows arrive. An empty or failed page, or none after
   10 seconds, stops the step and keeps the panel on the last row.
 - The open row is marked with `aria-current` and scrolled into view. Escape or the close
-  button closes the panel and returns focus to the row it was on.
-- A change to the filters, search, sort or the view in front closes the panel, and focus
-  stays where it is: the row may not be on the page any more.
+  button closes the panel and returns focus to the row it was on, or to the table when a
+  refetch has dropped that row.
+- A change to the filters, search, sort or the view in front closes the panel and puts focus
+  on the table: the row may not be on the page any more.
 
 ## Storage
 
