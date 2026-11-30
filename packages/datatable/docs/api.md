@@ -520,6 +520,9 @@ interface DataTableViewStore {
 
 - `SavedViewState` is plain JSON, safe to store as it is. It never holds the page or the
   selection. Density, cell wrap and grouping stay device-wide, in the `tableId` entry.
+- `SavedViewState` is a persisted contract. It carries TanStack Table's `SortingState`,
+  `ColumnFiltersState` and `ColumnPinningState` as they are, so if TanStack changes one of those
+  shapes, views already stored need a migration keyed on `version`.
 - `save` creates or updates by `id`. Resolve with the stored view: when its `id` differs (a
   backend that assigns ids), the table adopts it.
 - At most one view is the default. When the user changes the default, the table saves both
@@ -537,7 +540,9 @@ interface DataTableViewStore {
   tab switch replaces the URL rather than pushing an entry.
 
 The tabs open on a device are kept in `localStorage` under `dataTableViews_<tableId>`, and the
-built-in store keeps the views under `dataTableSavedViews_<tableId>`. Neither key is exported.
+built-in store keeps the views under `dataTableSavedViews_<tableId>`. Neither key is exported,
+but both are named here and apps will read them, so treat them as semi-public: renaming one is
+a breaking change that needs a migration.
 
 ## Storage
 
