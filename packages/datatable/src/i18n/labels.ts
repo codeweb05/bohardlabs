@@ -195,6 +195,46 @@ export interface DataTableLabels {
   readonly saveChanges: string;
   readonly discardChanges: string;
   readonly saveFailed: string;
+
+  // Saved views
+  /** The accessible name of the tab strip. */
+  readonly viewsTabList: string;
+  /** A tab nobody has named yet. */
+  readonly untitledView: string;
+  readonly newView: string;
+  /** The menu button at the right edge of the strip. */
+  readonly savedViews: string;
+  readonly searchViews: string;
+  readonly viewsNotOpen: string;
+  readonly viewsOpenInTabs: string;
+  /** The button that opens the menu of the tab in front. */
+  readonly viewMenu: string;
+  /** The text field a tab turns into while it is renamed. */
+  readonly viewName: string;
+  readonly renameView: string;
+  readonly duplicateView: string;
+  /** The name a duplicate starts with. */
+  readonly duplicateViewName: (name: string) => string;
+  readonly setDefaultView: string;
+  readonly unsetDefaultView: string;
+  /** The star on the default view's tab. */
+  readonly defaultView: string;
+  readonly resetViewToDefaults: string;
+  readonly moveTabLeft: string;
+  readonly moveTabRight: string;
+  readonly closeTab: string;
+  readonly deleteView: string;
+  readonly viewSaved: string;
+  readonly viewSaving: string;
+  /** The indicator after a failed save. It is a button that retries. */
+  readonly viewSaveFailed: string;
+  readonly closeUnnamedTitle: (name: string) => string;
+  readonly closeUnnamedBody: string;
+  readonly nameIt: string;
+  readonly discard: string;
+  readonly deleteViewTitle: (name: string) => string;
+  readonly deleteViewBody: string;
+  readonly noViewsFound: string;
 }
 
 /** `1 row`, `1,284 rows`. */
@@ -338,4 +378,35 @@ export const DEFAULT_LABELS: DataTableLabels = {
   saveChanges: 'Save changes',
   discardChanges: 'Discard changes',
   saveFailed: 'Failed to save changes',
+
+  viewsTabList: 'View tabs',
+  untitledView: 'Untitled view',
+  newView: 'New view',
+  savedViews: 'Saved views',
+  searchViews: 'Find a view',
+  viewsNotOpen: 'Not open',
+  viewsOpenInTabs: 'Open in tabs',
+  viewMenu: 'View options',
+  viewName: 'View name',
+  renameView: 'Rename',
+  duplicateView: 'Duplicate',
+  duplicateViewName: (name) => `${name} copy`,
+  setDefaultView: 'Set as default',
+  unsetDefaultView: 'Unset default',
+  defaultView: 'Default view',
+  resetViewToDefaults: 'Reset to column defaults',
+  moveTabLeft: 'Move left',
+  moveTabRight: 'Move right',
+  closeTab: 'Close tab',
+  deleteView: 'Delete view',
+  viewSaved: 'Saved',
+  viewSaving: 'Saving…',
+  viewSaveFailed: 'Not saved, retry',
+  closeUnnamedTitle: (name) => `Close and discard "${name}"?`,
+  closeUnnamedBody: 'This view was never named, so its filters and layout will be lost.',
+  nameIt: 'Name it',
+  discard: 'Discard',
+  deleteViewTitle: (name) => `Delete "${name}"?`,
+  deleteViewBody: 'The view is removed for good, on every device.',
+  noViewsFound: 'No views found',
 };

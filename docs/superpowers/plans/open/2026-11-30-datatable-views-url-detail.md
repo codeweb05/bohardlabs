@@ -660,7 +660,7 @@ Read the `storybook-stories` skill first.
 
 Read the `component-authoring` skill first.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
   - `renders a tablist with one tab per open view and the active one selected`.
   - `opens an untitled draft from the plus button`.
@@ -670,13 +670,31 @@ Read the `component-authoring` skill first.
   - `scrolls when the tabs overflow` (MUI scrollable).
   - `every string comes from labels`.
 
-- [ ] **Step 2: Run** `vitest run --project @vt-labs/datatable src/views`. Expected: fail.
+- [x] **Step 2: Run** `vitest run --project @vt-labs/datatable src/views`. Expected: fail.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
-- [ ] **Step 4: Run** the same. Expected: pass.
+- [x] **Step 4: Run** the same. Expected: pass.
 
-- [ ] **Step 5: Commit**: `feat(datatable): add the saved view tab strip`.
+- [x] **Step 5: Commit**: `feat(datatable): add the saved view tab strip`.
+
+**As built:**
+
+- Three label keys beyond the spec's list: `viewName` (the rename field's accessible name,
+  "View name" as in the mock), `moveTabLeft` and `moveTabRight` (Task 17's items). `cancel`
+  already existed and is reused. The tablist is named "View tabs", so it does not share a name
+  with the "Saved views" menu button.
+- The new keys are required on `DataTableLabels`, per decision 0010. The Hindi story's complete
+  label set gained Hindi strings for all of them.
+- While a tab is renamed it keeps its place in the tablist with its label hidden, and the text
+  field is laid over it, outside the tablist. A tab cannot hold an interactive child (axe
+  `nested-interactive`).
+- The tab being renamed is a controlled prop (`editingId`), so the close dialog's "Name it" can
+  start a rename.
+- The default star follows the name, so the tab's accessible name starts with the view's name.
+- The status region is always mounted as a live region and is empty on a draft.
+- The overflow test stubs `IntersectionObserver`, which is how MUI decides to show the scroll
+  buttons, and finds them by their icons, since MUI gives them no role.
 
 ---
 
