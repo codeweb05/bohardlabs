@@ -22,8 +22,9 @@ ask. The day one is answered, it leaves that file and becomes the next numbered 
 | 0008 | [The packages are for new projects, not the skipwash apps](0008-target-consumers.md)                                              | decided     | 2026-09-29 |
 | 0009 | [An optional heavy peer gets its own subpath entry](0009-optional-peers-get-a-subpath.md)                                         | decided     | 2026-09-29 |
 | 0010 | [A new `DataTableLabels` key is a minor](0010-new-label-key-is-a-minor.md)                                                        | decided     | 2026-11-27 |
-| 0011 | [The notification preview is a Nest module, and its React is bundled](0011-nestjs-notification-preview-name-and-bundled-react.md) | decided     | 2026-11-27 |
+| 0011 | [The notification preview is a Nest module, and its React is bundled](0011-nestjs-notification-preview-name-and-bundled-react.md) | superseded  | 2026-11-27 |
 | 0012 | [Datatable 2.0 on react-table 9: what the public surface keeps](0012-datatable-react-table-9.md)                                  | decided     | 2026-11-27 |
+| 0013 | [The notification preview package is removed](0013-remove-notification-preview.md)                                                | decided     | 2026-11-30 |
 
 **Status** means: `decided` is settled and the reasoning is in the file; `provisional` is
 settled until a named trigger fires, and the file says what the trigger is; `superseded`

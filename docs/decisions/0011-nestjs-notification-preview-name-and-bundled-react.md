@@ -1,6 +1,6 @@
 # 0011. The notification preview is a Nest module, and its React is bundled
 
-**Status:** decided, 2026-11-27.
+**Status:** superseded by [0013](0013-remove-notification-preview.md), 2026-11-30. Decided 2026-11-27.
 
 ## Context
 
