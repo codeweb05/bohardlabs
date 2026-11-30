@@ -99,7 +99,12 @@ describe('pageCrossing', () => {
   });
 
   it('settles to the first row on next when the page changed and the first id differs', () => {
-    expect(pageCrossing(NEXT, arrived(1, ['k', 'l', 'm']))).toEqual({status: 'settled', openId: 'k', blocked: null});
+    expect(pageCrossing(NEXT, arrived(1, ['k', 'l', 'm']))).toEqual({
+      status: 'settled',
+      openId: 'k',
+      blocked: null,
+      fromPage: 0,
+    });
   });
 
   it('settles to the last row on previous', () => {
@@ -107,6 +112,7 @@ describe('pageCrossing', () => {
       status: 'settled',
       openId: 'c',
       blocked: null,
+      fromPage: 1,
     });
   });
 
@@ -124,7 +130,7 @@ describe('pageCrossing', () => {
   });
 
   it('stays on the current row and disables next on an empty page or an error', () => {
-    const blocked = {status: 'settled', openId: null, blocked: 'next'};
+    const blocked = {status: 'settled', openId: null, blocked: 'next', fromPage: 0};
     expect(pageCrossing(NEXT, arrived(1, []))).toEqual(blocked);
     expect(pageCrossing(NEXT, arrived(1, ['a'], {error: true}))).toEqual(blocked);
   });

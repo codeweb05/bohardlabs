@@ -67,7 +67,13 @@ export type PageCrossing =
       readonly fromPage: number;
       readonly firstIdBefore: string | null;
     }
-  | {readonly status: 'settled'; readonly openId: string | null; readonly blocked: StepDirection | null};
+  | {
+      readonly status: 'settled';
+      readonly openId: string | null;
+      readonly blocked: StepDirection | null;
+      /** The page the step started on, which the open row still counts from while stepping is blocked. */
+      readonly fromPage: number;
+    };
 
 export type PageCrossingEvent =
   | {
@@ -103,13 +109,14 @@ export function pageCrossing(state: PageCrossing, event: PageCrossingEvent): Pag
       return state.status === 'pending' ? IDLE : state;
     case 'data': {
       if (state.status !== 'pending' || event.loading) return state;
-      if (event.error) return {status: 'settled', openId: null, blocked: state.direction};
+      const {direction, fromPage} = state;
+      if (event.error) return {status: 'settled', openId: null, blocked: direction, fromPage};
       // `placeholderData` keeps the old page's rows under the new index, so a changed index
       // alone does not say the new page is here. Its first row being different does.
       if (event.pageIndex === state.fromPage || event.rowIds[0] === state.firstIdBefore) return state;
-      const openId = state.direction === 'next' ? event.rowIds[0] : event.rowIds.at(-1);
-      if (openId === undefined) return {status: 'settled', openId: null, blocked: state.direction};
-      return {status: 'settled', openId, blocked: null};
+      const openId = direction === 'next' ? event.rowIds[0] : event.rowIds.at(-1);
+      if (openId === undefined) return {status: 'settled', openId: null, blocked: direction, fromPage};
+      return {status: 'settled', openId, blocked: null, fromPage};
     }
   }
 }
