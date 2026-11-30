@@ -453,6 +453,14 @@ change and the mount normalisation replace; back and forward write nothing.
 | `TableSearchOptions<TData>`            | `{columns, defaults?: {sorting?, pageSize?}}`                                   |
 | `ParsedTableSearch`                    | `{state: Partial<ServerTableState>, keptLocal, ignored}`                        |
 
+`ignored` is a list of `{key, reason}`. `key` is the param that was skipped. `reason` is an
+English sentence for a log line, and its wording may change in any release, so do not match on it.
+
+The URL format is a public contract, because bookmarks and shared links hold it: the keys `q`,
+`sort`, `page` and `size`, column ids as filter keys, the filter encodings above, and the `~`
+marker. Changing any of them breaks saved links, so it ships only in a major release. Renaming
+a column id changes its key, so treat that as a breaking change in your app.
+
 ## Storage
 
 | Export                                      | What it is                                                                               |

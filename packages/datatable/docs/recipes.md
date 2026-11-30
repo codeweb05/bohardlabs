@@ -313,7 +313,8 @@ function useRouterUrlState(): DataTableUrlState {
       read: () => new URLSearchParams(searchStr),
       write: (params, {replace}) => {
         const query = params.toString();
-        const href = query ? `${pathname}?${query}` : pathname;
+        // Keep the hash, as useBrowserUrlState does. `write` only runs in the browser.
+        const href = (query ? `${pathname}?${query}` : pathname) + window.location.hash;
         if (replace) router.history.replace(href);
         else router.history.push(href);
       },
@@ -354,7 +355,8 @@ function useRouterUrlState(): DataTableUrlState {
       read: () => new URLSearchParams(searchParams.toString()),
       write: (params, {replace}) => {
         const query = params.toString();
-        const href = query ? `${pathname}?${query}` : pathname;
+        // Keep the hash, as useBrowserUrlState does. `write` only runs in the browser.
+        const href = (query ? `${pathname}?${query}` : pathname) + window.location.hash;
         if (replace) router.replace(href, {scroll: false});
         else router.push(href, {scroll: false});
       },
@@ -365,13 +367,20 @@ function useRouterUrlState(): DataTableUrlState {
 ```
 
 For a server-driven table, seed the first query from the same URL so it matches the table's
-mount emit and only one request fires:
+mount emit and only one request fires. Take the search from the router, which also works in a
+server render:
 
 ```tsx
-const [serverState, setServerState] = useTableServerState('orders', {
-  search: new URLSearchParams(window.location.search),
+// React Router or Next.js. With TanStack Router: new URLSearchParams(useLocation().searchStr).
+const [searchParams] = useSearchParams(); // Next.js: const searchParams = useSearchParams();
+const {serverState, onServerStateChange} = useTableServerState('orders', {
+  search: new URLSearchParams(searchParams.toString()),
   columns,
 });
 ```
+
+In a client-only app with `useBrowserUrlState`, `new URLSearchParams(window.location.search)`
+does the same. Do not use it in a page that renders on the server: `window` does not exist
+during that render, and reading it throws.
 
 `getInitialServerState('orders', {}, {search, columns})` does the same in a router loader.
