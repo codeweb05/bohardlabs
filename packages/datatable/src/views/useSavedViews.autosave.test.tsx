@@ -238,6 +238,9 @@ describe('useSavedViews autosave', () => {
     storeDevice([tab('b', FAILED)], 'b');
     const {store} = remoteStore([view('a', BLANK, true), view('b', FAILED)]);
     const {result} = await render(store);
+    // The load brings the remote default to the front, so close it to leave it only in the store.
+    act(() => result.current?.dispatch({type: 'close', id: 'a'}));
+    expect(result.current?.record.tabs.map(({id}) => id)).toEqual(['b']);
 
     act(() => result.current?.setDefault('b', true));
 
