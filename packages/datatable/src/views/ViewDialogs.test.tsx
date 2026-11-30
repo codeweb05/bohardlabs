@@ -1,0 +1,112 @@
+/**
+ * Closing and deleting: a named tab closes at once, a draft asks first because its state would be
+ * lost, and Delete always asks, then removes the view from the store before the tab goes.
+ */
+import userEvent from '@testing-library/user-event';
+import {describe, expect, it, vi} from 'vitest';
+
+import {render, screen, waitFor} from '../test/test-utils';
+import type {SavedViewState} from '../types';
+import type {DeviceTab} from './deviceRecord';
+import {useViewDialogs} from './ViewDialogs';
+
+const STATE: SavedViewState = {version: 1, sorting: [], columnFilters: [], globalFilter: '', pageSize: 25};
+const NAMED: DeviceTab = {id: 'a', name: 'Failed jobs', stored: true, state: STATE};
+const DRAFT: DeviceTab = {id: 'draft', name: null, stored: false, state: STATE};
+
+interface HarnessProps {
+  readonly tab: DeviceTab;
+  readonly onClose: (id: string) => void;
+  readonly onRename: (id: string) => void;
+  readonly onRemove: (id: string) => Promise<void>;
+}
+
+/** Two plain buttons stand in for the tab menu's Close tab and Delete view. */
+function Harness({tab, ...options}: Readonly<HarnessProps>) {
+  const {requestClose, requestDelete, dialogs} = useViewDialogs(options);
+  return (
+    <>
+      <button type="button" onClick={() => requestClose(tab)}>
+        request close
+      </button>
+      <button type="button" onClick={() => requestDelete(tab)}>
+        request delete
+      </button>
+      {dialogs}
+    </>
+  );
+}
+
+function renderHarness(tab: DeviceTab, onRemove = vi.fn<(id: string) => Promise<void>>().mockResolvedValue()) {
+  const callbacks = {onClose: vi.fn(), onRename: vi.fn(), onRemove};
+  render(<Harness tab={tab} {...callbacks} />);
+  return {user: userEvent.setup(), ...callbacks};
+}
+
+const dialogGone = async () => waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+describe('useViewDialogs', () => {
+  it('closes a named tab with no prompt', async () => {
+    const {user, onClose} = renderHarness(NAMED);
+    await user.click(screen.getByRole('button', {name: 'request close'}));
+    expect(onClose).toHaveBeenCalledWith('a');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('asks before closing a draft, with Cancel, Name it and Discard', async () => {
+    const {user, onClose} = renderHarness(DRAFT);
+    await user.click(screen.getByRole('button', {name: 'request close'}));
+    const dialog = await screen.findByRole('dialog', {name: 'Close and discard "Untitled view"?'});
+    expect(dialog).toHaveTextContent('This view was never named, so its filters and layout will be lost.');
+    expect(screen.getByRole('button', {name: 'Cancel'})).toBeInTheDocument();
+    expect(screen.getByRole('button', {name: 'Name it'})).toBeInTheDocument();
+    expect(screen.getByRole('button', {name: 'Discard'})).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', {name: 'Cancel'}));
+    await dialogGone();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('Name it starts rename and closes nothing', async () => {
+    const {user, onClose, onRename} = renderHarness(DRAFT);
+    await user.click(screen.getByRole('button', {name: 'request close'}));
+    await user.click(await screen.findByRole('button', {name: 'Name it'}));
+    expect(onRename).toHaveBeenCalledWith('draft');
+    await dialogGone();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('Discard closes the draft', async () => {
+    const {user, onClose} = renderHarness(DRAFT);
+    await user.click(screen.getByRole('button', {name: 'request close'}));
+    await user.click(await screen.findByRole('button', {name: 'Discard'}));
+    expect(onClose).toHaveBeenCalledWith('draft');
+    await dialogGone();
+  });
+
+  it('asks before deleting, then removes from the store and closes the tab', async () => {
+    const {user, onClose, onRemove} = renderHarness(NAMED);
+    await user.click(screen.getByRole('button', {name: 'request delete'}));
+    const dialog = await screen.findByRole('dialog', {name: 'Delete "Failed jobs"?'});
+    expect(dialog).toHaveTextContent('The view is removed for good, on every device.');
+    expect(onRemove).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', {name: 'Delete view'}));
+    expect(onRemove).toHaveBeenCalledWith('a');
+    await waitFor(() => expect(onClose).toHaveBeenCalledWith('a'));
+    await dialogGone();
+  });
+
+  it('keeps the tab when remove rejects, and shows the failure', async () => {
+    const onRemove = vi.fn<(id: string) => Promise<void>>().mockRejectedValue(new Error('offline'));
+    const {user, onClose} = renderHarness(NAMED, onRemove);
+    await user.click(screen.getByRole('button', {name: 'request delete'}));
+    await user.click(await screen.findByRole('button', {name: 'Delete view'}));
+
+    const dialog = screen.getByRole('dialog');
+    await waitFor(() => expect(dialog).toHaveTextContent('Could not delete the view. Try again.'));
+    expect(onClose).not.toHaveBeenCalled();
+    // The dialog stays, ready for another try.
+    expect(screen.getByRole('button', {name: 'Delete view'})).toBeEnabled();
+  });
+});

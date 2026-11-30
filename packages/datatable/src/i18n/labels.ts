@@ -235,6 +235,7 @@ export interface DataTableLabels {
   readonly deleteViewTitle: (name: string) => string;
   readonly deleteViewBody: string;
   readonly noViewsFound: string;
+  readonly deleteViewFailed: string;
 }
 
 /** `1 row`, `1,284 rows`. */
@@ -409,4 +410,5 @@ export const DEFAULT_LABELS: DataTableLabels = {
   deleteViewTitle: (name) => `Delete "${name}"?`,
   deleteViewBody: 'The view is removed for good, on every device.',
   noViewsFound: 'No views found',
+  deleteViewFailed: 'Could not delete the view. Try again.',
 };

@@ -1,5 +1,6 @@
 import AddIcon from '@mui/icons-material/Add';
 import CheckIcon from '@mui/icons-material/Check';
+import CloseIcon from '@mui/icons-material/Close';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import StarIcon from '@mui/icons-material/Star';
 import {Box, Button, InputBase, Tab, Tabs, Typography} from '@mui/material';
@@ -128,7 +129,14 @@ export function ViewTabs({
                 event.preventDefault();
                 drop(tab.id);
               }}
-              label={<TabLabel tab={tab} isDefault={tab.id === defaultId} hidden={tab.id === editingId} />}
+              label={
+                <TabLabel
+                  tab={tab}
+                  isDefault={tab.id === defaultId}
+                  hidden={tab.id === editingId}
+                  onClose={tab.id === activeId ? () => onMenuAction(tab.id, 'close') : null}
+                />
+              }
               sx={{
                 minHeight: 36,
                 py: 0.5,
@@ -216,7 +224,15 @@ export function ViewTabs({
   );
 }
 
-function TabLabel({tab, isDefault, hidden}: Readonly<{tab: DeviceTab; isDefault: boolean; hidden: boolean}>) {
+interface TabLabelProps {
+  readonly tab: DeviceTab;
+  readonly isDefault: boolean;
+  readonly hidden: boolean;
+  /** Set on the tab in front, which shows a close mark. */
+  readonly onClose: (() => void) | null;
+}
+
+function TabLabel({tab, isDefault, hidden, onClose}: Readonly<TabLabelProps>) {
   const labels = useLabels();
   return (
     <Box component="span" sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5, opacity: hidden ? 0 : 1}}>
@@ -227,6 +243,22 @@ function TabLabel({tab, isDefault, hidden}: Readonly<{tab: DeviceTab; isDefault:
       )}
       {/* After the name, so a screen reader hears the view first and the default second. */}
       {isDefault && <StarIcon fontSize="inherit" color="warning" titleAccess={labels.defaultView} />}
+      {/*
+        A mouse shortcut, hidden from assistive tech: a tab cannot hold a button (axe
+        nested-interactive), and the menu's Close tab is the keyboard path.
+      */}
+      {onClose && (
+        <CloseIcon
+          fontSize="inherit"
+          aria-hidden
+          onClick={(event) => {
+            event.stopPropagation();
+            onClose();
+          }}
+          onPointerDown={(event) => event.stopPropagation()}
+          sx={{ml: 0.5, borderRadius: '50%', color: 'text.secondary', '&:hover': {bgcolor: 'action.hover'}}}
+        />
+      )}
     </Box>
   );
 }

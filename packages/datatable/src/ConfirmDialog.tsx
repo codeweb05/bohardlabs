@@ -35,7 +35,17 @@ import type {DataTableConfirmProps} from './types';
  * />
  * ```
  */
-export function ConfirmDialog({
+export function ConfirmDialog(props: Readonly<DataTableConfirmProps>) {
+  return <ConfirmDialogFrame {...props} />;
+}
+
+interface ConfirmDialogFrameProps extends DataTableConfirmProps {
+  /** A third button between Cancel and Confirm. Internal, so the exported props stay as they are. */
+  readonly secondaryAction?: {readonly label: string; readonly onClick: () => void};
+}
+
+/** `ConfirmDialog` with room for a third button, for the table's own dialogs. Not exported. */
+export function ConfirmDialogFrame({
   open,
   onClose,
   onConfirm,
@@ -45,7 +55,8 @@ export function ConfirmDialog({
   cancelLabel,
   confirmColor = 'primary',
   isLoading = false,
-}: Readonly<DataTableConfirmProps>) {
+  secondaryAction,
+}: Readonly<ConfirmDialogFrameProps>) {
   const labels = useLabels();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -129,6 +140,19 @@ export function ConfirmDialog({
         >
           {cancelLabel ?? labels.cancel}
         </Button>
+        {secondaryAction && (
+          <Button
+            onClick={secondaryAction.onClick}
+            disabled={loading}
+            size="small"
+            sx={{
+              minWidth: 80,
+              fontSize: '0.8125rem',
+            }}
+          >
+            {secondaryAction.label}
+          </Button>
+        )}
         <Button
           onClick={handleConfirm}
           variant="contained"

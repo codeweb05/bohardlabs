@@ -750,7 +750,7 @@ Read the `component-authoring` skill first.
 - Create: `packages/datatable/src/views/ViewDialogs.tsx` (on the existing `ConfirmDialog`)
 - Test: `packages/datatable/src/views/ViewDialogs.test.tsx`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
   - `closes a named tab with no prompt`.
   - `asks before closing a draft, with Cancel, Name it and Discard`.
@@ -759,13 +759,26 @@ Read the `component-authoring` skill first.
   - `asks before deleting, then removes from the store and closes the tab`.
   - `keeps the tab when remove rejects, and shows the failure`.
 
-- [ ] **Step 2: Run** `vitest run --project @vt-labs/datatable src/views`. Expected: fail.
+- [x] **Step 2: Run** `vitest run --project @vt-labs/datatable src/views`. Expected: fail.
 
-- [ ] **Step 3: Implement.** If `ConfirmDialog` takes only two buttons, extend it internally; do not change its exported props.
+- [x] **Step 3: Implement.** If `ConfirmDialog` takes only two buttons, extend it internally; do not change its exported props.
 
-- [ ] **Step 4: Run** the same. Expected: pass.
+- [x] **Step 4: Run** the same. Expected: pass.
 
-- [ ] **Step 5: Commit**: `feat(datatable): confirm closing an unnamed view and deleting a view`.
+- [x] **Step 5: Commit**: `feat(datatable): confirm closing an unnamed view and deleting a view`.
+
+**As built:**
+
+- `useViewDialogs({onClose, onRename, onRemove})` returns `requestClose`, `requestDelete` and the
+  dialog node, so `DataTable` decides only where the dialog renders.
+- `ConfirmDialog` became a thin wrapper over an internal `ConfirmDialogFrame` that takes a third
+  button. The exported component and `DataTableConfirmProps` are unchanged.
+- A rejected `remove` keeps the tab and the dialog open, re-enabled, and the body becomes the new
+  label `deleteViewFailed` ("Could not delete the view. Try again."). The spec gives no wording for
+  this, so it is one more label key beside the earlier extras.
+- The Delete button reads `deleteView` ("Delete view") rather than a separate "Delete" key.
+- The tab in front shows a close mark after its name. It is a mouse shortcut, `aria-hidden` and
+  not focusable, because a tab cannot hold a button; the menu's Close tab is the keyboard path.
 
 ---
 

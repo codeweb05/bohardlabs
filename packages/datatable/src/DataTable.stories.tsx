@@ -1666,6 +1666,7 @@ const HINDI_LABELS: DataTableLabels = {
   deleteViewTitle: (name) => `"${name}" हटाएं?`,
   deleteViewBody: 'यह व्यू हर डिवाइस से हमेशा के लिए हटा दिया जाएगा।',
   noViewsFound: 'कोई व्यू नहीं मिला',
+  deleteViewFailed: 'व्यू हटाया नहीं जा सका। फिर से कोशिश करें।',
 };
 
 // Column headers and cell content are the consumer's data, not the table's chrome, so they

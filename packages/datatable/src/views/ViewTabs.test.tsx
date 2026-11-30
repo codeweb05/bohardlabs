@@ -124,6 +124,20 @@ describe('ViewTabs', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  it('closes the tab in front from its close mark, without activating anything', async () => {
+    const user = userEvent.setup();
+    const {onMenuAction, onActivate} = renderTabs({activeId: 'b'});
+    // A mouse shortcut only: hidden from assistive tech, since the menu's Close tab is the
+    // keyboard path and a tab cannot hold a button.
+    const mark = within(screen.getByRole('tab', {name: 'This week'})).getByTestId('CloseIcon');
+    expect(mark).toHaveAttribute('aria-hidden', 'true');
+    expect(within(screen.getByRole('tab', {name: 'Failed jobs'})).queryByTestId('CloseIcon')).not.toBeInTheDocument();
+
+    await user.click(mark);
+    expect(onMenuAction).toHaveBeenCalledWith('b', 'close');
+    expect(onActivate).not.toHaveBeenCalled();
+  });
+
   it('shows no status on a draft', () => {
     renderTabs({activeId: 'draft', status: null});
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
