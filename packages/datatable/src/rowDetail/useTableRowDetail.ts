@@ -106,6 +106,8 @@ export function useTableRowDetail<TData extends RowData>(
       }
       setReturnId(null);
       setRefocusing(false);
+      // Focusable only from here on, so a table without the panel keeps its click focus as it was.
+      container.current?.setAttribute('tabindex', '-1');
       container.current?.focus();
     },
   };

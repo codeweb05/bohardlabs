@@ -173,6 +173,11 @@ describe('DataTable row detail', () => {
     expect(onRowClick).not.toHaveBeenCalled();
   });
 
+  it('leaves the table content out of focus without renderRowDetail', () => {
+    renderTable({renderRowDetail: undefined});
+    expect(content()).not.toHaveAttribute('tabindex');
+  });
+
   it('a row action opens nothing without renderRowDetail', async () => {
     const onClick = vi.fn<RowAction<TestRole>['onClick']>((_role, {openRowDetail}) => openRowDetail());
     renderTable({renderRowDetail: undefined, rowActions: [{id: 'open', label: 'Open', onClick}]});

@@ -541,13 +541,7 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
               )}
 
               {/* Main Content */}
-              <Box
-                ref={contentRef}
-                // Focus lands here when the detail panel closes and the row it was on is gone.
-                tabIndex={-1}
-                sx={{position: 'relative'}}
-                data-testid="data-table-content"
-              >
+              <Box ref={contentRef} sx={{position: 'relative'}} data-testid="data-table-content">
                 {/* Background fetch indicator */}
                 {isFetching && !isLoading && (
                   <LinearProgress
