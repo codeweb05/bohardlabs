@@ -5,6 +5,23 @@ apps on React 19 and MUI 9. Every field shows the same label, helper and error l
 the same value shape, and wires the same aria attributes. Date, phone and address fields sit
 behind their own entry points, so a sign-in form ships none of them.
 
+## For coding agents
+
+The package ships its reference in `node_modules/@vt-labs/form/docs/`: `api.md` (every export,
+its props and defaults), `recipes.md` (task-shaped examples) and `gotchas.md` (peers, SSR,
+labels). The JSDoc in the published `.d.ts` files is the authority where the two differ.
+
+The likeliest mistakes:
+
+- Importing `DateField`, `PhoneField` or `AddressField` from `@vt-labs/form`. They live in
+  `/pickers`, `/phone` and `/maps`.
+- Calling `createAppForm`, `lazyField` or `createGooglePlacesProvider` inside a component.
+- Leaving out `LocalizationProvider` around the pickers.
+- `''` for an empty choice (it is `null`), a `Date` in a date field (it is `'YYYY-MM-DD'`), or
+  an `AddressField` not started from `EMPTY_ADDRESS`.
+- Disabling `SubmitButton` for an invalid form, or treating `required` as validation.
+- Hardcoding the package's own words instead of passing `labels` to `FormConfigProvider`.
+
 ## Install
 
 The package has no `dependencies`; everything it uses is a peer, so your app's copy of React,

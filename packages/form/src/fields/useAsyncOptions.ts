@@ -15,9 +15,15 @@ export interface AsyncOptionsProps<T> {
   readonly loadOptions: LoadOptions<T>;
   readonly getOptionValue: (option: T) => string | number;
   readonly getOptionLabel: (option: T) => string;
-  /** Store `T[]` instead of `T | null`. */
+  /**
+   * Store `T[]` instead of `T | null`.
+   *
+   * @defaultValue `false`
+   */
   readonly multiple?: boolean;
+  /** @defaultValue `300` */
   readonly debounceMs?: number;
+  /** @defaultValue `0` */
   readonly minQueryLength?: number;
   readonly placeholder?: string;
 }

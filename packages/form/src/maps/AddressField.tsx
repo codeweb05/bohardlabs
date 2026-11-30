@@ -22,8 +22,13 @@ export interface AddressFieldProps extends CommonFieldProps {
    */
   readonly provider: PlacesProvider;
   readonly searchPlaceholder?: string;
-  /** Characters typed before the first request. Each request costs money. */
+  /**
+   * Characters typed before the first request. Each request costs money.
+   *
+   * @defaultValue `3`
+   */
   readonly minQueryLength?: number;
+  /** @defaultValue `300` */
   readonly debounceMs?: number;
 }
 

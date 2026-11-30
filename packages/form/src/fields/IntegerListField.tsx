@@ -20,9 +20,17 @@ export interface IntegerListFieldProps extends CommonFieldProps {
   readonly max?: number;
   /** Shown on each chip, such as `min` for "15 min". Pass it translated. */
   readonly unit?: string;
-  /** Default false: a repeat becomes an error chip. */
+  /**
+   * Default false: a repeat becomes an error chip.
+   *
+   * @defaultValue `false`
+   */
   readonly allowDuplicates?: boolean;
-  /** Default false: entries keep the order they were typed in. True sorts them on commit. */
+  /**
+   * Default false: entries keep the order they were typed in. True sorts them on commit.
+   *
+   * @defaultValue `false`
+   */
   readonly sorted?: boolean;
 }
 

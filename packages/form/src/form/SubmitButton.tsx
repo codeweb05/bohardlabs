@@ -10,6 +10,7 @@ export interface SubmitButtonProps {
   readonly children: ReactNode;
   /** Replaces the children while the submit runs. */
   readonly submittingLabel?: ReactNode;
+  /** @defaultValue `'contained'` */
   readonly variant?: ButtonProps['variant'];
   readonly fullWidth?: boolean;
 }

@@ -7,6 +7,7 @@ import {useFieldBinding} from '../core/useFieldBinding.js';
 import {STRING} from '../core/valueChecks.js';
 
 export interface TextFieldProps extends CommonFieldProps {
+  /** @defaultValue `'text'` */
   readonly type?: 'text' | 'email' | 'url' | 'tel' | 'search';
   readonly placeholder?: string;
   readonly autoComplete?: string;

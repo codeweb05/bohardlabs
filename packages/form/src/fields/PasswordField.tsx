@@ -12,7 +12,11 @@ import {useFieldBinding} from '../core/useFieldBinding.js';
 import {STRING} from '../core/valueChecks.js';
 
 export interface PasswordFieldProps extends CommonFieldProps {
-  /** `new-password` on sign-up and reset screens, so the browser offers to generate one. */
+  /**
+   * `new-password` on sign-up and reset screens, so the browser offers to generate one.
+   *
+   * @defaultValue `'current-password'`
+   */
   readonly autoComplete?: 'current-password' | 'new-password';
   readonly placeholder?: string;
 }

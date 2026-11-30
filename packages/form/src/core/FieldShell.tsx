@@ -14,6 +14,8 @@ export interface FieldShellProps extends Omit<CommonFieldProps, 'autoFocus'> {
    * `label`: a `<label for>` above one input. `fieldset`: a `<legend>` over a group of
    * inputs (radio buttons, the two duration selects). `bare`: the child renders its own
    * label (checkbox, switch) and the shell adds only the helper row.
+   *
+   * @defaultValue `'label'`
    */
   readonly as?: 'label' | 'fieldset' | 'bare';
   readonly children: ReactNode;

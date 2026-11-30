@@ -8,9 +8,17 @@ import {useFieldBinding} from '../core/useFieldBinding.js';
 import {NULLABLE_NUMBER} from '../core/valueChecks.js';
 
 export interface DurationFieldProps extends CommonFieldProps {
-  /** The largest hour offered. Capped at 24. */
+  /**
+   * The largest hour offered. Capped at 24.
+   *
+   * @defaultValue `24`
+   */
   readonly maxHours?: number;
-  /** The gap between minute options. */
+  /**
+   * The gap between minute options.
+   *
+   * @defaultValue `15`
+   */
   readonly minuteStep?: number;
   /**
    * When set, the Hours select starts with an item that reads this and clears the whole

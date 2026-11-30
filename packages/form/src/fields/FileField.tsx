@@ -26,6 +26,8 @@ export interface FileFieldProps extends CommonFieldProps {
   /**
    * `file` (default): a drop zone with a button, and the chosen file listed by name and size.
    * `photo`: a square button, then a preview of the chosen image.
+   *
+   * @defaultValue `'file'`
    */
   readonly variant?: 'file' | 'photo';
   /**
@@ -39,6 +41,8 @@ export interface FileFieldProps extends CommonFieldProps {
   /**
    * File variant only: the value becomes `File[]` and each choice or drop adds to it. The
    * photo variant always holds one `File`.
+   *
+   * @defaultValue `false`
    */
   readonly multiple?: boolean;
   /**

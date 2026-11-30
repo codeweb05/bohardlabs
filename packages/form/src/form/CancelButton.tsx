@@ -14,6 +14,7 @@ export interface CancelButtonProps {
   readonly confirm?: () => Promise<boolean>;
   /** Defaults to the `cancel` label. */
   readonly children?: ReactNode;
+  /** @defaultValue `'text'` */
   readonly variant?: ButtonProps['variant'];
 }
 

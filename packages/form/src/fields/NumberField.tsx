@@ -12,8 +12,13 @@ import {useFieldBinding} from '../core/useFieldBinding.js';
 import {NULLABLE_NUMBER} from '../core/valueChecks.js';
 
 export interface NumberFieldProps extends CommonFieldProps {
-  /** The character the user types and sees. The form value is always a plain number. */
+  /**
+   * The character the user types and sees. The form value is always a plain number.
+   *
+   * @defaultValue `'.'`
+   */
   readonly decimalSeparator?: '.' | ',';
+  /** @defaultValue `true` */
   readonly allowDecimals?: boolean;
   readonly placeholder?: string;
   /** Shown at the end of the input, such as `minutes` or `%`. Pass it translated. */
@@ -29,6 +34,8 @@ export interface NumberFieldProps extends CommonFieldProps {
   /**
    * How far `ArrowUp` and `ArrowDown` move the value. Default 1. It does not limit the
    * decimals a user may type; the schema does that if it matters.
+   *
+   * @defaultValue `1`
    */
   readonly step?: number;
 }
