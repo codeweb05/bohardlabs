@@ -1,7 +1,0 @@
----
-'@vt-labs/datatable': minor
----
-
-Tables can keep named views as tabs above the toolbar. Pass `views` with a `tableId`: each tab holds its own filters, search, sort, page size and column layout, and a named view saves itself as it changes. Tabs can be renamed, duplicated, reordered, closed, deleted and made the default, and a "Saved views" menu finds any of them. Views live in localStorage by default; pass a `viewStore` (`list`, `save`, `remove`) to keep them on your backend. Unnamed tabs never reach the store. With `urlState`, the URL follows the tab in front and a shared link opens in a new tab. `useTableServerState` and `getInitialServerState` take `views: true` so the first request matches the tab the table opens on. New types: `SavedView`, `SavedViewState`, `DataTableViewStore`.
-
-New label keys: `viewsTabList`, `untitledView`, `newView`, `savedViews`, `searchViews`, `viewsNotOpen`, `viewsOpenInTabs`, `viewMenu`, `viewName`, `renameView`, `duplicateView`, `duplicateViewName`, `setDefaultView`, `unsetDefaultView`, `defaultView`, `resetViewToDefaults`, `moveTabLeft`, `moveTabRight`, `closeTab`, `deleteView`, `viewSaved`, `viewSaving`, `viewSaveFailed`, `closeUnnamedTitle`, `closeUnnamedBody`, `nameIt`, `discard`, `deleteViewTitle`, `deleteViewBody`, `deleteViewFailed`, `noViewsFound`. A consumer passing a complete `DataTableLabels` object (rather than a `Partial`) has to add them.

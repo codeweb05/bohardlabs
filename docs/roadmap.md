@@ -28,14 +28,14 @@ Status words, used the same way in every table below:
 
 ## Where things stand
 
-| Workstream                                       | Status                                       | Next step                                                           |
-| ------------------------------------------------ | -------------------------------------------- | ------------------------------------------------------------------- |
-| [1. Publishing](#1-publishing)                   | four packages on npm; datatable at 1.1.0     | nothing queued                                                      |
-| [2. `@vt-labs/datatable`](#2-vt-labsdatatable)   | ported, hardened, on MUI 9; 16 features done | publish 2.0.0, then `noUncheckedIndexedAccess`, then feature item 1 |
-| [3. New packages](#3-new-packages)               | 5 plans written, image-editor and form done  | start plan 2, admin-ui-kit                                          |
-| [4. Deferred candidates](#4-deferred-candidates) | 4 deferred                                   | nothing until a trigger fires                                       |
-| [5. Repo and tooling](#5-repo-and-tooling)       | hooks, jscpd; 3 upgrades deferred            | the monthly `pnpm outdated -r`                                      |
-| [6. Decisions](#6-decisions)                     | 13 made, 1 open                              | answer B before plan 4 starts                                       |
+| Workstream                                       | Status                                       | Next step                                       |
+| ------------------------------------------------ | -------------------------------------------- | ----------------------------------------------- |
+| [1. Publishing](#1-publishing)                   | four packages on npm; datatable at 3.0.0     | nothing queued                                  |
+| [2. `@vt-labs/datatable`](#2-vt-labsdatatable)   | ported, hardened, on MUI 9; 16 features done | `noUncheckedIndexedAccess`, then feature item 1 |
+| [3. New packages](#3-new-packages)               | 5 plans written, image-editor and form done  | start plan 2, admin-ui-kit                      |
+| [4. Deferred candidates](#4-deferred-candidates) | 4 deferred                                   | nothing until a trigger fires                   |
+| [5. Repo and tooling](#5-repo-and-tooling)       | hooks, jscpd; 3 upgrades deferred            | the monthly `pnpm outdated -r`                  |
+| [6. Decisions](#6-decisions)                     | 13 made, 1 open                              | answer B before plan 4 starts                   |
 
 ## 1. Publishing
 
@@ -55,6 +55,7 @@ thing forever.
 | Publish datatable `1.0.0`, form and image-editor `0.1.1` on `latest`                                             | done (2026-11-26) | versioned 2026-10-01, out of pre mode                                                    |
 | First release of `@vt-labs/notification-preview` (since renamed `@vt-labs/nestjs-notification-preview`): `0.1.0` | done (2026-11-26) | unpublished from npm 2026-11-30                                                          |
 | First release of `@vt-labs/nestjs-notification-preview`; then retire `@vt-labs/notification-preview`             | done (2026-11-30) | 0.1.1 on `latest`; the old name was unpublished rather than deprecated                   |
+| Publish datatable `3.0.0`, form and image-editor `0.2.1` on `latest`                                             | done (2026-11-30) | 2.0.0 was never published; react-table 9 ships in 3.0.0                                  |
 
 Each new package from section 3 joins this queue once its plan closes: the last task of
 every plan writes the README and the changeset, and the package stays private until it is
@@ -65,17 +66,17 @@ ready to publish.
 The first package. The port is complete: 47 source files, 53 test files, 22 stories, each
 one a demo, an interaction test and an axe check.
 
-| Item                                                                | Status                                                                                  | Detail                                                                                                                           |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Port out of skipwash-admin, in one pass                             | done (2026-08-28)                                                                       | [`packages/datatable/port.md`](packages/datatable/port.md)                                                                       |
-| Hardening pass: 805 tests, 27 written red against defects           | done (2026-08-28)                                                                       | [`packages/datatable/roadmap.md`](packages/datatable/roadmap.md#hardening-pass-2026-08-28)                                       |
-| Stories with `play` functions and the a11y gate                     | done (2026-08-28)                                                                       | port.md                                                                                                                          |
-| MUI 9 and pickers 9 support, peer ranges widened                    | done (2026-08-29)                                                                       | [decision 0006](decisions/0006-mui-version.md)                                                                                   |
-| `ConfirmDialog` exported, out of `src/internal/`                    | done (2026-08-29)                                                                       | [`packages/datatable/port.md`](packages/datatable/port.md#what-is-public)                                                        |
-| Turn on `noUncheckedIndexedAccess`                                  | ready, in its own change                                                                | [decision 0004](decisions/0004-no-unchecked-indexed-access.md)                                                                   |
-| Default palette contrast                                            | done (2026-11-30)                                                                       | [decision 0013](decisions/0013-datatable-label-contrast.md)                                                                      |
-| Lint findings left in the ported code (refs read in render, others) | done, ESLint findings now fail as errors                                                | port.md, "Left alone"                                                                                                            |
-| `@tanstack/react-table` 9, shipped as datatable 2.0.0               | on `main` (2026-11-30), changeset pending; waits on `pnpm version-packages` and release | [plan](superpowers/plans/done/2026-11-27-datatable-react-table-9.md), [decision 0012](decisions/0012-datatable-react-table-9.md) |
+| Item                                                                | Status                                                                          | Detail                                                                                                                           |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Port out of skipwash-admin, in one pass                             | done (2026-08-28)                                                               | [`packages/datatable/port.md`](packages/datatable/port.md)                                                                       |
+| Hardening pass: 805 tests, 27 written red against defects           | done (2026-08-28)                                                               | [`packages/datatable/roadmap.md`](packages/datatable/roadmap.md#hardening-pass-2026-08-28)                                       |
+| Stories with `play` functions and the a11y gate                     | done (2026-08-28)                                                               | port.md                                                                                                                          |
+| MUI 9 and pickers 9 support, peer ranges widened                    | done (2026-08-29)                                                               | [decision 0006](decisions/0006-mui-version.md)                                                                                   |
+| `ConfirmDialog` exported, out of `src/internal/`                    | done (2026-08-29)                                                               | [`packages/datatable/port.md`](packages/datatable/port.md#what-is-public)                                                        |
+| Turn on `noUncheckedIndexedAccess`                                  | ready, in its own change                                                        | [decision 0004](decisions/0004-no-unchecked-indexed-access.md)                                                                   |
+| Default palette contrast                                            | done (2026-11-30)                                                               | [decision 0013](decisions/0013-datatable-label-contrast.md)                                                                      |
+| Lint findings left in the ported code (refs read in render, others) | done, ESLint findings now fail as errors                                        | port.md, "Left alone"                                                                                                            |
+| `@tanstack/react-table` 9, shipped in datatable 3.0.0               | done (2026-11-30), folded into 3.0.0 with saved views, URL state and row detail | [plan](superpowers/plans/done/2026-11-27-datatable-react-table-9.md), [decision 0012](decisions/0012-datatable-react-table-9.md) |
 
 ### Feature backlog
 
@@ -150,7 +151,7 @@ Husky, lint-staged, commitlint and jscpd landed 2026-08-29; the split is in
 | Upgrade                                | Status             | Clears when                                                     |
 | -------------------------------------- | ------------------ | --------------------------------------------------------------- |
 | TypeScript 7 (on 6.0.3)                | deferred           | typescript-eslint supports TS 7.1; then a one-line catalog bump |
-| `@tanstack/react-table` 9.3.1          | taken (2026-11-27) | on `main` since 2026-11-30; publishes with datatable 2.0        |
+| `@tanstack/react-table` 9.3.1          | taken (2026-11-27) | published in datatable 3.0.0 (2026-11-30)                       |
 | `oxc-transform-react` 0.147 (on 0.145) | deferred           | `@vitejs/plugin-react` widens its peer; bump the two together   |
 
 The repo's own Claude Code setup landed on 2026-08-29 and is in `.claude/`: five skills
