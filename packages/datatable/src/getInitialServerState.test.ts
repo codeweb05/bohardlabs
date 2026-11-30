@@ -170,6 +170,15 @@ describe('getInitialServerState', () => {
     });
   });
 
+  it('starts every slice empty when no defaults are given', () => {
+    expect(getInitialServerState(undefined, {})).toEqual({
+      pagination: {pageIndex: 0, pageSize: DEFAULT_PAGE_SIZE},
+      sorting: [],
+      columnFilters: [],
+      globalFilter: '',
+    });
+  });
+
   it('reads the key that useTableStatePersistence writes', () => {
     // The seed and the persist path must agree on the storage key or the whole
     // "no redundant first fetch" guarantee silently stops working.

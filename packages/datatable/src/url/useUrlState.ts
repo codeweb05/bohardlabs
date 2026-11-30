@@ -2,7 +2,7 @@ import type {ColumnFiltersState, PaginationState, SortingState} from '@tanstack/
 import {useEffect, useRef, useState} from 'react';
 
 import {isDevelopment} from '../isDevelopment';
-import {DEFAULT_PAGE_SIZE, type DataTableUrlState, type RowData, type ServerTableState} from '../types';
+import {type DataTableUrlState, type RowData, type ServerTableState} from '../types';
 import type {ChangeSource, TableSnapshot} from '../useDataTableState';
 import {resolveInitialState} from './resolveInitialState';
 import {
@@ -81,9 +81,14 @@ export interface UrlTableState {
   readonly applySnapshot: (snapshot: TableSnapshot, options: {readonly source: Exclude<ChangeSource, 'user'>}) => void;
 }
 
+/** The table always knows its own default sort and page size, so here they are required. */
+type TableUrlOptions<TData extends RowData> = TableSearchOptions<TData> & {
+  readonly defaults: {readonly sorting: SortingState; readonly pageSize: number};
+};
+
 export interface UseUrlStateOptions<TData extends RowData> {
   readonly urlState: DataTableUrlState | undefined;
-  readonly options: TableSearchOptions<TData>;
+  readonly options: TableUrlOptions<TData>;
   readonly initialUrl: InitialUrl | undefined;
   readonly table: UrlTableState;
 }
@@ -143,7 +148,7 @@ function writeTable(
 function followUrl<TData extends RowData>(
   adapter: DataTableUrlState,
   table: UrlTableState,
-  options: TableSearchOptions<TData>,
+  options: TableUrlOptions<TData>,
   memory: UrlMemory,
 ): void {
   const params = adapter.read();
@@ -171,8 +176,8 @@ function followUrl<TData extends RowData>(
       pageSize: current.pagination.pageSize,
     },
     defaults: {
-      pagination: {pageIndex: 0, pageSize: options.defaults?.pageSize ?? DEFAULT_PAGE_SIZE},
-      sorting: options.defaults?.sorting ?? [],
+      pagination: {pageIndex: 0, pageSize: options.defaults.pageSize},
+      sorting: options.defaults.sorting,
       columnFilters: [],
       globalFilter: '',
     },
@@ -200,12 +205,12 @@ export function useUrlState<TData extends RowData>({
   const hasNormalised = useRef(false);
   const memory = useRef<UrlMemory>({lastOwned: '', lastRead: ''});
 
-  // The listener reads the latest table and adapter through this, so it can stay subscribed.
-  const follow = useRef<() => void>(() => undefined);
+  // The listener reads the latest table and options through these, so it can stay subscribed.
+  // Columns can change after mount, and the codec needs the current ones.
+  const latestTable = useRef(table);
   useEffect(() => {
-    follow.current = () => {
-      if (urlState) followUrl(urlState, table, optionsRef.current, memory.current);
-    };
+    latestTable.current = table;
+    optionsRef.current = options;
   });
 
   useEffect(() => {
@@ -235,7 +240,8 @@ export function useUrlState<TData extends RowData>({
     const changed = adapterSeen.current !== urlState;
     adapterSeen.current = urlState;
     if (!urlState) return undefined;
-    if (changed) follow.current();
-    return urlState.subscribe?.(() => follow.current());
+    const follow = () => followUrl(urlState, latestTable.current, optionsRef.current, memory.current);
+    if (changed) follow();
+    return urlState.subscribe?.(follow);
   }, [urlState]);
 }

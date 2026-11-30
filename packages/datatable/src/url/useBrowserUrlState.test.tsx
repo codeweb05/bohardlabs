@@ -6,7 +6,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {DataTable} from '../DataTable';
 import {render} from '../test/test-utils';
-import type {DataTableColumnDef} from '../types';
+import type {DataTableColumnDef, DataTableUrlState} from '../types';
 import {useBrowserUrlState} from './useBrowserUrlState';
 
 interface Order {
@@ -106,6 +106,24 @@ describe('useBrowserUrlState', () => {
     result.current.write(new URLSearchParams('page=3'), {replace: true});
 
     expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('gives a server render an adapter that reads nothing and writes nothing', () => {
+    window.history.replaceState(null, '', '/orders?status=OPEN');
+    const seen = vi.fn<(adapter: DataTableUrlState) => void>();
+    function Probe() {
+      seen(useBrowserUrlState());
+      return null;
+    }
+    renderToString(<Probe />);
+    const [adapter] = seen.mock.calls[0] ?? [];
+    const length = window.history.length;
+
+    adapter?.write(new URLSearchParams('page=2'), {replace: false});
+
+    expect(adapter?.read().toString()).toBe('');
+    expect(window.history).toHaveLength(length);
+    expect(window.location.search).toBe('?status=OPEN');
   });
 
   it('keeps one adapter across renders', () => {

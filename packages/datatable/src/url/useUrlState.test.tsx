@@ -61,11 +61,17 @@ function memoryUrl(search = '') {
 interface HarnessProps {
   readonly urlState?: DataTableUrlState;
   readonly initialSorting?: SortingState;
+  readonly columns?: readonly DataTableColumnDef<RowData>[];
   readonly onServerStateChange?: (state: ServerTableState) => void;
 }
 
-function useHarness({urlState, initialSorting = [], onServerStateChange}: HarnessProps) {
-  const options = {columns, defaults: {sorting: initialSorting, pageSize: 25}};
+function useHarness({
+  urlState,
+  initialSorting = [],
+  columns: tableColumns = columns,
+  onServerStateChange,
+}: HarnessProps) {
+  const options = {columns: tableColumns, defaults: {sorting: initialSorting, pageSize: 25}};
   const initialUrl = useInitialUrl(urlState, options);
   const state = useDataTableState({
     tableId: TABLE_ID,
@@ -76,7 +82,7 @@ function useHarness({urlState, initialSorting = [], onServerStateChange}: Harnes
     initialColumnOrder: [],
     initialColumnPinning: {start: [], end: []},
     initialColumnVisibility: {},
-    columnIds: columns.map(({id}) => id),
+    columnIds: tableColumns.map(({id}) => id),
     initialRowSelection: {},
     manualPagination: true,
     initialDensity: 'comfortable',
@@ -295,6 +301,15 @@ describe('useUrlState, writing the URL', () => {
     expect(lastWrite(url)).toEqual({replace: false});
   });
 
+  it('encodes a filter on a column added after mount', () => {
+    const {url, result, rerender} = mounted();
+    const region: DataTableColumnDef<RowData> = {id: 'region', header: 'Region', filterConfig: {type: 'text'}};
+    rerender({urlState: url.adapter, columns: [...columns, region]});
+
+    act(() => result.current.handleFiltersChange([{id: 'region', value: 'north'}]));
+    expect(url.search()).toBe('region=north');
+  });
+
   it('pushes on a sort change', () => {
     const {url, result} = mounted();
     act(() => result.current.handleSortingChange([{id: 'created', desc: true}]));
@@ -395,7 +410,9 @@ describe('useUrlState, back and forward', () => {
     const {url, result, rerender} = mounted('status=failed');
     const other = memoryUrl('status=pending&page=2');
     // An adapter built in a router's render: no subscribe, a new object per URL.
-    rerender({urlState: {read: other.adapter.read, write: other.adapter.write}});
+    rerender({
+      urlState: {read: () => other.adapter.read(), write: (params, options) => other.adapter.write(params, options)},
+    });
     expect(result.current.columnFilters).toEqual([{id: 'status', value: 'pending'}]);
     expect(result.current.pagination).toEqual({pageIndex: 1, pageSize: 25});
     expect(url.write).not.toHaveBeenCalled();
