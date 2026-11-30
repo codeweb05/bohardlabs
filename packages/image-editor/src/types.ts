@@ -12,52 +12,25 @@ export type OutputType = 'image/jpeg' | 'image/png' | 'image/webp';
  * tool and its controls, `true` uses its defaults. Every tool is on by default.
  */
 export interface ImageEditorFeatures {
-  /**
-   * The first ratio is the starting one. `shape: 'circle'` locks the ratio to 1:1.
-   * @defaultValue `true`, which offers `['free', '1:1', '4:3', '16:9']` in a `'rect'` shape
-   */
+  /** The first ratio is the starting one. `shape: 'circle'` locks the ratio to 1:1. */
   crop?: boolean | {ratios?: CropRatio[]; shape?: CropShape};
-  /**
-   * Zoom 1 is the largest crop of the current shape. `slider: false` hides its visible control.
-   * @defaultValue `true`, which is `{min: 1, max: 3, slider: true}`
-   */
+  /** Zoom 1 is the largest crop of the current shape. `slider: false` hides its visible control. */
   zoom?: boolean | {min?: number; max?: number; slider?: boolean};
-  /**
-   * 90° steps.
-   * @defaultValue `true`
-   */
+  /** 90° steps. */
   rotate?: boolean;
-  /** @defaultValue `true`, which is `{horizontal: true, vertical: true}` */
   flip?: boolean | {horizontal?: boolean; vertical?: boolean};
-  /**
-   * A "Replace image" button that opens the picker.
-   * @defaultValue `true`
-   */
+  /** A "Replace image" button that opens the picker. */
   replace?: boolean;
-  /**
-   * Fine rotation within ±`range` degrees (default 45, held between 1 and 90).
-   * @defaultValue `true`, which is `{range: 45}`
-   */
+  /** Fine rotation within ±`range` degrees (default 45). */
   straighten?: boolean | {range?: number};
-  /**
-   * Brightness, contrast, saturation and presets, on an Adjust tab. Hidden where the browser lacks
-   * `CanvasRenderingContext2D.filter`.
-   * @defaultValue `true`, which turns on all four
-   */
   adjust?: boolean | {brightness?: boolean; contrast?: boolean; saturation?: boolean; presets?: boolean};
-  /**
-   * Undo and redo, as buttons and as Ctrl/Cmd + Z.
-   * @defaultValue `true`
-   */
+  /** Undo and redo, as buttons and as Ctrl/Cmd + Z. */
   history?: boolean;
 }
 
 /** Rules a source must pass before it is shown. */
 export interface ImageEditorInput {
-  /**
-   * MIME types. Default: JPEG, PNG, WebP and GIF.
-   * @defaultValue `['image/jpeg', 'image/png', 'image/webp', 'image/gif']`
-   */
+  /** MIME types. Default: JPEG, PNG, WebP and GIF. */
   accept?: string[];
   minWidth?: number;
   minHeight?: number;
@@ -68,24 +41,15 @@ export interface ImageEditorInput {
 export interface ImageEditorOutput {
   /** Default: the source's type when it is JPEG, PNG or WebP, otherwise PNG; PNG for a circle. */
   type?: OutputType;
-  /**
-   * 0 to 1, for JPEG and WebP. Default 0.92.
-   * @defaultValue `0.92`
-   */
+  /** 0 to 1, for JPEG and WebP. Default 0.92. */
   quality?: number;
   maxWidth?: number;
   maxHeight?: number;
   /** The file is made to fit, or the editor reports `output-too-large`. */
   maxBytes?: number;
-  /**
-   * Fills the corners of a circle when the type has no transparency. Default `'#ffffff'`.
-   * @defaultValue `'#ffffff'`
-   */
+  /** Fills the corners of a circle when the type has no transparency. Default `'#ffffff'`. */
   background?: string;
-  /**
-   * Without extension; the extension follows the type actually produced. Default `'image'`.
-   * @defaultValue `'image'`
-   */
+  /** Without extension; the extension follows the type actually produced. Default `'image'`. */
   fileName?: string;
 }
 

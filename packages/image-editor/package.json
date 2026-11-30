@@ -7,7 +7,6 @@
   "sideEffects": false,
   "files": [
     "dist",
-    "docs",
     "CHANGELOG.md",
     "LICENSE"
   ],

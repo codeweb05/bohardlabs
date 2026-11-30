@@ -10,21 +10,6 @@ import {LabelsProvider} from './LabelsContext.js';
 /**
  * A dialog that crops, rotates, flips and adjusts one image and hands back a `File` that
  * fits `output`. Open and close it through `open`; every edit is discarded on close.
- *
- * @example
- * ```tsx
- * <ImageEditor
- *   open={file !== null}
- *   source={file}
- *   onClose={() => setFile(null)}
- *   onApply={async ({file: avatar}) => {
- *     await uploadAvatar(avatar);
- *     setFile(null);
- *   }}
- *   features={{crop: {shape: 'circle'}, straighten: false, adjust: false}}
- *   output={{type: 'image/png', maxWidth: 256, maxHeight: 256}}
- * />
- * ```
  */
 export function ImageEditor({open, labels, ...props}: Readonly<ImageEditorProps>) {
   const titleId = useId();
