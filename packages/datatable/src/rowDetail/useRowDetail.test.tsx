@@ -160,7 +160,9 @@ describe('useRowDetail', () => {
     const {detail, open} = setup();
     open('b');
     act(() => detail().step('next'));
-    act(() => vi.advanceTimersByTime(PAGE_CROSSING_TIMEOUT_MS));
+    act(() => {
+      vi.advanceTimersByTime(PAGE_CROSSING_TIMEOUT_MS);
+    });
     expect(detail().pending).toBe(false);
     expect(detail().current?.id).toBe('b');
     expect(detail().canNext).toBe(true);
