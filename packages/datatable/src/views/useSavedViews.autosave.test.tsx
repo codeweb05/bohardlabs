@@ -106,7 +106,8 @@ describe('useSavedViews autosave', () => {
 
     act(() => result.current?.dispatch({type: 'update', id: 'a', state: FAILED}));
 
-    expect(storedRecord()).toEqual({version: 1, tabs: [tab('a', FAILED)], activeId: 'a'});
+    // `unsaved` until the store confirms it, so a page closed before then keeps the edit.
+    expect(storedRecord()).toEqual({version: 1, tabs: [tab('a', FAILED)], activeId: 'a', unsaved: ['a']});
     expect(store.save).not.toHaveBeenCalled();
   });
 

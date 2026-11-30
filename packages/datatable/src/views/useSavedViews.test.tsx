@@ -411,3 +411,41 @@ describe('useSavedViews, back and forward', () => {
     expect(apply).not.toHaveBeenCalled();
   });
 });
+
+describe('useSavedViews, an edit the page closed on', () => {
+  const storedRecord = () => JSON.parse(localStorage.getItem(getDeviceRecordStorageKey(TABLE_ID)) ?? 'null') as unknown;
+
+  it('keeps an edit the store never got, and sends it again on the next visit', async () => {
+    storeDevice([tab('a', BLANK)], 'a');
+    const first = deferredStore();
+    // The page went away before the save could land.
+    first.store.save.mockImplementation(() => new Promise<SavedView>(() => undefined));
+    const {result, unmount} = render({viewStore: first.store});
+    act(() => result.current?.dispatch({type: 'update', id: 'a', state: FAILED}));
+    unmount();
+
+    const second = deferredStore();
+    const {result: again} = render({viewStore: second.store});
+    await act(async () => {
+      second.answer([{id: 'a', name: 'a', isDefault: false, state: BLANK}]);
+    });
+
+    expect(activeTab(again)?.state).toEqual(FAILED);
+    expect(second.store.save).toHaveBeenCalledWith(TABLE_ID, {id: 'a', name: 'a', isDefault: false, state: FAILED});
+  });
+
+  it('sends a pending edit when the page is hidden, and forgets it once the store has it', async () => {
+    storeDevice([tab('a', BLANK)], 'a');
+    const {store} = deferredStore();
+    const {result} = render({viewStore: store});
+    act(() => result.current?.dispatch({type: 'update', id: 'a', state: FAILED}));
+    expect(storedRecord()).toMatchObject({unsaved: ['a']});
+
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
+
+    expect(store.save).toHaveBeenCalledWith(TABLE_ID, {id: 'a', name: 'a', isDefault: false, state: FAILED});
+    await waitFor(() => expect(storedRecord()).not.toHaveProperty('unsaved'));
+  });
+});

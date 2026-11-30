@@ -301,6 +301,26 @@ describe('getInitialServerState', () => {
       expect(getInitialServerState(TABLE_ID, defaults, {views: true}).globalFilter).toBe('one');
     });
 
+    it('takes the default from its open tab, with the changes this device made to it', () => {
+      seedDevice('second');
+      localStorage.setItem(
+        getSavedViewsStorageKey(TABLE_ID),
+        JSON.stringify({version: 1, views: [{...tab('first', 10, 'server'), isDefault: true}]}),
+      );
+
+      expect(getInitialServerState(TABLE_ID, defaults, {views: true}).globalFilter).toBe('one');
+    });
+
+    it('takes a default not open on this device as the store has it', () => {
+      seedDevice('second');
+      localStorage.setItem(
+        getSavedViewsStorageKey(TABLE_ID),
+        JSON.stringify({version: 1, views: [{...tab('third', 30, 'three'), isDefault: true}]}),
+      );
+
+      expect(getInitialServerState(TABLE_ID, defaults, {views: true}).globalFilter).toBe('three');
+    });
+
     it('reads an unreadable device record as no tab, and keeps the defaults', () => {
       localStorage.setItem(getDeviceRecordStorageKey(TABLE_ID), '{not json');
 

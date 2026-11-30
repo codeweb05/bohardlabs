@@ -17,6 +17,7 @@ import type {TableSnapshot} from '../useDataTableState';
 import {useTableStatePersistence} from '../useTableStatePersistence';
 import {
   readDeviceRecord,
+  readUnsaved,
   reduceDeviceRecord,
   type DeviceAction,
   type DeviceContext,
@@ -125,17 +126,26 @@ function serverStateOf(state: SavedViewState): ServerTableState {
   };
 }
 
-function readStoredRecord(tableId: string): DeviceRecord | null {
+function readStoredRecord(tableId: string): {
+  readonly record: DeviceRecord | null;
+  readonly unsaved: readonly string[];
+} {
   try {
-    return readDeviceRecord(JSON.parse(localStorage.getItem(getDeviceRecordStorageKey(tableId)) ?? 'null'));
+    const value: unknown = JSON.parse(localStorage.getItem(getDeviceRecordStorageKey(tableId)) ?? 'null');
+    return {record: readDeviceRecord(value), unsaved: readUnsaved(value)};
   } catch {
-    return null;
+    return {record: null, unsaved: []};
   }
 }
 
-function writeStoredRecord(tableId: string, record: DeviceRecord): void {
+/** Writes the record, with the stored tabs whose changes the store has not confirmed yet. */
+function writeStoredRecord(tableId: string, record: DeviceRecord, dirty: ReadonlySet<string>): void {
+  const unsaved = record.tabs.filter(({id, stored}) => stored && dirty.has(id)).map(({id}) => id);
   try {
-    localStorage.setItem(getDeviceRecordStorageKey(tableId), JSON.stringify(record));
+    localStorage.setItem(
+      getDeviceRecordStorageKey(tableId),
+      JSON.stringify(unsaved.length > 0 ? {...record, unsaved} : record),
+    );
   } catch {
     // Full or blocked storage: the tabs still work for this visit.
   }
@@ -161,6 +171,8 @@ interface Resolved {
   readonly fresh: boolean;
   /** The URL or a local default chose the tab, so a later `list()` must not move the user. */
   readonly decided: boolean;
+  /** Stored tabs the last visit changed and the store never confirmed: still to send. */
+  readonly unsaved: readonly string[];
 }
 
 /**
@@ -174,7 +186,7 @@ function resolveOnMount<TData extends RowData>(
   context: DeviceContext,
 ): Resolved {
   const {tableId, viewStore, options, initialUrl, preferences} = input;
-  const cached = readStoredRecord(tableId);
+  const {record: cached, unsaved} = readStoredRecord(tableId);
   const seed: DeviceTab = {
     id: createId(),
     name: null,
@@ -191,6 +203,7 @@ function resolveOnMount<TData extends RowData>(
       initial: {...initial, pagination: {...initial.pagination, pageIndex}},
       fresh: !cached,
       decided,
+      unsaved,
     };
   };
 
@@ -332,7 +345,7 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
   const recordRef = useRef(record);
   const viewsRef = useRef<readonly SavedView[]>([]);
   // Tabs changed on this device and not yet saved. Their local copy wins over the server's.
-  const dirty = useRef(new Set<string>());
+  const dirty = useRef(new Set<string>(mounted?.unsaved));
   const touched = useRef(false);
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   // One entry per save sent and not answered yet, so a view can have several in flight.
@@ -357,7 +370,7 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
       if (next === recordRef.current) return;
       recordRef.current = next;
       setRecord(next);
-      writeStoredRecord(key, next);
+      writeStoredRecord(key, next, dirty.current);
     },
     [key],
   );
@@ -382,8 +395,8 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
     (id: string, stored: SavedView) => {
       if (stored.id !== id) {
         changeViews((current) => current.map((view) => (view.id === id ? stored : view)));
-        commit(reduceDeviceRecord(recordRef.current, {type: 'adoptId', id, storedId: stored.id}, context));
         if (dirty.current.delete(id)) dirty.current.add(stored.id);
+        commit(reduceDeviceRecord(recordRef.current, {type: 'adoptId', id, storedId: stored.id}, context));
         markStatus(id, null);
         // An edit made while this save was in flight still goes out, under the new id.
         const timer = timers.current.get(id);
@@ -395,10 +408,11 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
       }
       if (!inFlight.current.includes(id) && !timers.current.has(stored.id)) {
         dirty.current.delete(stored.id);
+        writeStoredRecord(key, recordRef.current, dirty.current);
         markStatus(stored.id, null);
       }
     },
-    [changeViews, commit, context, markStatus],
+    [key, changeViews, commit, context, markStatus],
   );
 
   /** Sends one view to the store now. A draft, or a view nobody can name, is never sent. */
@@ -457,11 +471,18 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
 
   // The record as resolved on mount may differ from storage (a new tab, another active one).
   useEffect(() => {
-    if (mounted) writeStoredRecord(key, mounted.record);
+    if (mounted) writeStoredRecord(key, mounted.record, dirty.current);
   }, [key, mounted]);
 
-  // A change the debounce has not sent yet still reaches the store when the table goes away.
-  useEffect(() => flush, [flush]);
+  // A change the debounce has not sent yet still reaches the store when the table goes away. A
+  // closed or navigated page may never unmount, so it goes on `pagehide` too.
+  useEffect(() => {
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
+  }, [flush]);
 
   const dispatch = useCallback(
     (action: DeviceAction) => {
@@ -530,6 +551,7 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
       timers.current.delete(id);
       await store.remove(key, id);
       dirty.current.delete(id);
+      writeStoredRecord(key, recordRef.current, dirty.current);
       markStatus(id, null);
       changeViews((current) => current.filter((view) => view.id !== id));
     },
@@ -559,12 +581,14 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
       });
       commit(next);
       if (state) latest.current.apply(fromViewState(state, latest.current.options));
+      // What the last visit changed and the store never confirmed goes out again.
+      for (const id of mounted.unsaved.filter((unsent) => dirty.current.has(unsent))) send(id);
     };
     void load();
     return () => {
       cancelled = true;
     };
-  }, [mounted, key, store, commit, changeViews, context]);
+  }, [mounted, key, store, commit, changeViews, context, send]);
 
   if (!mounted) return null;
   const front = activeOf(record);

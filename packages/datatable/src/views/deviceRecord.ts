@@ -140,3 +140,12 @@ export function readDeviceRecord(value: unknown): DeviceRecord | null {
   const active = read.find(({id}) => id === activeId) ?? read[0];
   return active ? {version: 1, tabs: read, activeId: active.id} : null;
 }
+
+/**
+ * The stored views this device changed and the store had not confirmed when the record was last
+ * written, kept beside the record so the next visit keeps them and sends them again.
+ */
+export function readUnsaved(value: unknown): readonly string[] {
+  if (!isRecord(value) || !Array.isArray(value.unsaved)) return [];
+  return value.unsaved.filter((id): id is string => typeof id === 'string');
+}

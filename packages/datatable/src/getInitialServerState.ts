@@ -54,7 +54,9 @@ function readView(tableId: string | undefined): StateLayer | null {
   try {
     const localDefault = readLocalViews(localStorage, tableId).find(({isDefault}) => isDefault);
     const record = readDeviceRecord(JSON.parse(localStorage.getItem(getDeviceRecordStorageKey(tableId)) ?? 'null'));
-    const state = localDefault?.state ?? record?.tabs.find(({id}) => id === record.activeId)?.state;
+    const tabOf = (id: string | undefined) => record?.tabs.find((tab) => tab.id === id)?.state;
+    // A default already open keeps this device's changes to it, as the table does.
+    const state = localDefault ? (tabOf(localDefault.id) ?? localDefault.state) : tabOf(record?.activeId);
     if (!state) return null;
     const {sorting, columnFilters, globalFilter, pageSize} = state;
     return {sorting, columnFilters, globalFilter, pageSize, pageIndex: 0};
