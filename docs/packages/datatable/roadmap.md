@@ -29,53 +29,53 @@ Their test suites are worth mining when porting anything: `DataTable.persistence
 
 ## Status
 
-| #   | Feature                                  | Track     | Source | Status                                                                                      |
-| --- | ---------------------------------------- | --------- | ------ | ------------------------------------------------------------------------------------------- |
-| 0a  | Column reordering                        | UX        |        | done (2026-08-27)                                                                           |
-| 0b  | Consistent header casing                 | UX        |        | done (2026-08-27, `headerCase`)                                                             |
-| 1   | Preferences-only persistence             | Found.    | SP     | done (2026-11-27)                                                                           |
-| 2   | Saved views                              | Found.    |        | done (2026-11-30)                                                                           |
-| 3   | Shareable state in the URL               | Found.    |        | done (2026-11-30)                                                                           |
-| 4   | Column pinning from the popover          | UX        |        | done (2026-08-28)                                                                           |
-| 5   | Active filter chips                      | UX        | SP     | done (2026-11-27)                                                                           |
-| 6   | Columns popover: search, groups, reset   | UX        | SP     | done (2026-11-27)                                                                           |
-| 7   | Keyboard-first navigation                | UX        | SP     | proposed                                                                                    |
-| 8   | Sticky selection summary bar             | UX        | SP     | done (2026-11-27)                                                                           |
-| 9   | Row detail panel with prev/next          | UX        | SP     | in progress ([plan](../../superpowers/plans/open/2026-11-30-datatable-views-url-detail.md)) |
-| 10  | Display controls (wrap, fullscreen, fit) | UX        | SP     | done (2026-11-27)                                                                           |
-| 11  | Row grouping UI                          | UX        |        | proposed                                                                                    |
-| 12  | "Why is this row here?"                  | UX        |        | proposed                                                                                    |
-| 13  | Diff highlighting on refetch             | UX        |        | proposed                                                                                    |
-| 14  | Virtualization                           | UX        | smart  | wired, unused (port exists)                                                                 |
-| 15  | Export respects the current view         | Data out  | SP     | done (2026-11-26)                                                                           |
-| 16  | Server-side export of the full result    | Data out  |        | done (2026-11-27)                                                                           |
-| 17  | Faceted filters with counts              | Data out  | SP     | proposed (BE-dependent)                                                                     |
-| 18  | Inline edit rollout                      | Editing   |        | partly built                                                                                |
-| 19  | Bulk edit with optimistic rollback       | Editing   |        | done (2026-11-27)                                                                           |
-| 20  | Aggregation footer                       | Analytics | SP     | done (2026-11-27)                                                                           |
-| 21  | Pivot engine                             | Analytics | SP     | proposed                                                                                    |
-| 22  | Pivot configurator panel                 | Analytics | SP     | proposed                                                                                    |
-| 23  | Pivot charts and drill-down              | Analytics | SP     | proposed                                                                                    |
-| 24  | Sparkline cells                          | Analytics | SP     | proposed                                                                                    |
-| 25  | Pivot filtering and sorting              | Analytics | SP     | proposed                                                                                    |
-| 26  | Analytics view serialization             | Analytics | SP     | proposed                                                                                    |
-| 27  | Headless core split                      | Library   |        | proposed                                                                                    |
-| 28  | Theme and i18n injection                 | Library   |        | proposed                                                                                    |
-| 29  | Accessibility conformance                | Library   |        | partial (resize handle, 2026-08-28)                                                         |
-| 30  | Docs site and examples                   | Library   |        | proposed                                                                                    |
-| 31  | Resize without per-frame re-render       | Perf      |        | proposed                                                                                    |
-| 32  | Body-cell truncation without reflow      | Perf      |        | partial (hover measure, 2026-09-02)                                                         |
-| 33  | Cell context subscriptions               | Perf      |        | proposed                                                                                    |
-| 34  | One shared row-actions menu              | Perf      |        | proposed                                                                                    |
-| 35  | Cell render weight                       | Perf      |        | proposed                                                                                    |
-| 36  | Expansion scaffolding and row model      | Perf      |        | proposed                                                                                    |
-| 37  | Effect churn in state management         | Perf      |        | proposed                                                                                    |
-| 38  | Explicit column memoization              | Perf      |        | proposed                                                                                    |
-| 39  | Measurement harness and perf budget      | Perf      |        | proposed                                                                                    |
-| 40  | Keep a column out of the export          | Data out  | app    | done (2026-11-26)                                                                           |
-| 41  | Card tap and keyboard behaviour          | UX        | app    | done (2026-11-27)                                                                           |
-| 42  | Card view selection and sort controls    | UX        | app    | done (2026-11-27)                                                                           |
-| 43  | Consumer controls in the toolbar         | UX        | app    | done (2026-11-26)                                                                           |
+| #   | Feature                                  | Track     | Source | Status                              |
+| --- | ---------------------------------------- | --------- | ------ | ----------------------------------- |
+| 0a  | Column reordering                        | UX        |        | done (2026-08-27)                   |
+| 0b  | Consistent header casing                 | UX        |        | done (2026-08-27, `headerCase`)     |
+| 1   | Preferences-only persistence             | Found.    | SP     | done (2026-11-27)                   |
+| 2   | Saved views                              | Found.    |        | done (2026-11-30)                   |
+| 3   | Shareable state in the URL               | Found.    |        | done (2026-11-30)                   |
+| 4   | Column pinning from the popover          | UX        |        | done (2026-08-28)                   |
+| 5   | Active filter chips                      | UX        | SP     | done (2026-11-27)                   |
+| 6   | Columns popover: search, groups, reset   | UX        | SP     | done (2026-11-27)                   |
+| 7   | Keyboard-first navigation                | UX        | SP     | proposed                            |
+| 8   | Sticky selection summary bar             | UX        | SP     | done (2026-11-27)                   |
+| 9   | Row detail panel with prev/next          | UX        | SP     | done (2026-11-30)                   |
+| 10  | Display controls (wrap, fullscreen, fit) | UX        | SP     | done (2026-11-27)                   |
+| 11  | Row grouping UI                          | UX        |        | proposed                            |
+| 12  | "Why is this row here?"                  | UX        |        | proposed                            |
+| 13  | Diff highlighting on refetch             | UX        |        | proposed                            |
+| 14  | Virtualization                           | UX        | smart  | wired, unused (port exists)         |
+| 15  | Export respects the current view         | Data out  | SP     | done (2026-11-26)                   |
+| 16  | Server-side export of the full result    | Data out  |        | done (2026-11-27)                   |
+| 17  | Faceted filters with counts              | Data out  | SP     | proposed (BE-dependent)             |
+| 18  | Inline edit rollout                      | Editing   |        | partly built                        |
+| 19  | Bulk edit with optimistic rollback       | Editing   |        | done (2026-11-27)                   |
+| 20  | Aggregation footer                       | Analytics | SP     | done (2026-11-27)                   |
+| 21  | Pivot engine                             | Analytics | SP     | proposed                            |
+| 22  | Pivot configurator panel                 | Analytics | SP     | proposed                            |
+| 23  | Pivot charts and drill-down              | Analytics | SP     | proposed                            |
+| 24  | Sparkline cells                          | Analytics | SP     | proposed                            |
+| 25  | Pivot filtering and sorting              | Analytics | SP     | proposed                            |
+| 26  | Analytics view serialization             | Analytics | SP     | proposed                            |
+| 27  | Headless core split                      | Library   |        | proposed                            |
+| 28  | Theme and i18n injection                 | Library   |        | proposed                            |
+| 29  | Accessibility conformance                | Library   |        | partial (resize handle, 2026-08-28) |
+| 30  | Docs site and examples                   | Library   |        | proposed                            |
+| 31  | Resize without per-frame re-render       | Perf      |        | proposed                            |
+| 32  | Body-cell truncation without reflow      | Perf      |        | partial (hover measure, 2026-09-02) |
+| 33  | Cell context subscriptions               | Perf      |        | proposed                            |
+| 34  | One shared row-actions menu              | Perf      |        | proposed                            |
+| 35  | Cell render weight                       | Perf      |        | proposed                            |
+| 36  | Expansion scaffolding and row model      | Perf      |        | proposed                            |
+| 37  | Effect churn in state management         | Perf      |        | proposed                            |
+| 38  | Explicit column memoization              | Perf      |        | proposed                            |
+| 39  | Measurement harness and perf budget      | Perf      |        | proposed                            |
+| 40  | Keep a column out of the export          | Data out  | app    | done (2026-11-26)                   |
+| 41  | Card tap and keyboard behaviour          | UX        | app    | done (2026-11-27)                   |
+| 42  | Card view selection and sort controls    | UX        | app    | done (2026-11-27)                   |
+| 43  | Consumer controls in the toolbar         | UX        | app    | done (2026-11-26)                   |
 
 ## Hardening pass (2026-08-28)
 
@@ -224,6 +224,8 @@ A side panel showing one row in full, with prev/next stepping through the list a
 **Enhancement over ScaffPlan:** theirs finds the current row with `findIndex(r => r.original === data)`, an identity comparison that breaks the moment a refetch replaces the row objects. Key by row id. Theirs also stops at the page boundary; ours should advance server state and continue into the next page. Render as an MUI `Drawer` so the theme and breakpoints come for free.
 
 **Consumer need (2026-10-26):** a consuming admin app wants to open one row's detail beside the list without leaving it. Either shape serves it: this panel inside the table, or a separate side panel package that the table can open from a row (`onRowClick` or a row action) and that other screens can use on their own. Decide which before building; a separate package would leave this item as the prev/next wiring only. Decided 2026-11-30: inside the table ([decision 0014](../../decisions/0014-datatable-row-detail-inside-the-table.md)).
+
+**Landed 2026-11-30.** `renderRowDetail`, `rowDetailPosition` and `rowDetailTitle`, with a row action's `context.openRowDetail()` for tables whose row click is taken. The panel tracks the row by id, steps across client and server pages, and counts across all of them ([plan](../../superpowers/plans/done/2026-11-30-datatable-views-url-detail.md)).
 
 ## 10. Display controls: cell wrap, fullscreen, fit-to-content **[SP]**
 

@@ -2,7 +2,7 @@
 
 Approved in outline 2026-11-30; this file is the detailed design for review before any code.
 Item numbers match [`../../packages/datatable/roadmap.md`](../../packages/datatable/roadmap.md).
-The task plan is [`../plans/open/2026-11-30-datatable-views-url-detail.md`](../plans/open/2026-11-30-datatable-views-url-detail.md).
+The task plan is [`../plans/done/2026-11-30-datatable-views-url-detail.md`](../plans/done/2026-11-30-datatable-views-url-detail.md).
 
 Three features, built in this order: #3 (URL state) first, because #2 (saved views) reuses its
 serializer to decide which tab a URL belongs to; then #2; then #9 (row detail panel), which

@@ -118,6 +118,16 @@ The table. `columns` and `data` are the only required props. Everything below is
 | `onRowClick`       | `(row: TData) => void` | no default | A row click. On mobile, also sets `cardTapAction` to `'open'`. |
 | `onRowDoubleClick` | `(row: TData) => void` | no default | A row double-click.                                            |
 
+#### Row detail
+
+See [Row detail](#row-detail).
+
+| Prop                | Type                        | Default             | What it does                                                                        |
+| ------------------- | --------------------------- | ------------------- | ----------------------------------------------------------------------------------- |
+| `renderRowDetail`   | `(row: TData) => ReactNode` | no default          | Turns on the detail panel and renders its body.                                     |
+| `rowDetailPosition` | `'right' \| 'bottom'`       | `'right'`           | A 480 px column on the right, or the bottom half. Full screen below the breakpoint. |
+| `rowDetailTitle`    | `(row: TData) => ReactNode` | the card title cell | The panel's heading.                                                                |
+
 #### Inline editing
 
 | Prop        | Type                                                     | Default    | What it does                                                                    |
@@ -174,12 +184,12 @@ calls `useTableEditing().startEdit(row)`.
 
 #### Mobile
 
-| Prop                   | Type                                                               | Default                                     | What it does                                |
-| ---------------------- | ------------------------------------------------------------------ | ------------------------------------------- | ------------------------------------------- |
-| `mobileBreakpoint`     | `'xs' \| 'sm' \| 'md'`                                             | `'sm'`                                      | Below it, the card view replaces the table. |
-| `enableMobileCardView` | `boolean`                                                          | `true`                                      | One card per row below the breakpoint.      |
-| `renderMobileCard`     | `(row: TData, actions?: readonly RowAction<TData>[]) => ReactNode` | no default                                  | Replace the built-in card entirely.         |
-| `cardTapAction`        | `'open' \| 'select'`                                               | `'open'` with `onRowClick`, else `'select'` | What a tap on a built-in card does.         |
+| Prop                   | Type                                                               | Default                                                          | What it does                                |
+| ---------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------- | ------------------------------------------- |
+| `mobileBreakpoint`     | `'xs' \| 'sm' \| 'md'`                                             | `'sm'`                                                           | Below it, the card view replaces the table. |
+| `enableMobileCardView` | `boolean`                                                          | `true`                                                           | One card per row below the breakpoint.      |
+| `renderMobileCard`     | `(row: TData, actions?: readonly RowAction<TData>[]) => ReactNode` | no default                                                       | Replace the built-in card entirely.         |
+| `cardTapAction`        | `'open' \| 'select'`                                               | `'open'` with `onRowClick` or `renderRowDetail`, else `'select'` | What a tap on a built-in card does.         |
 
 ### `ConfirmDialog(props: DataTableConfirmProps)`
 
@@ -278,16 +288,19 @@ four keys from it at runtime and ignores any of the wrong type:
 
 ### `RowAction<TData>`
 
-| Field      | Type                                    | What it does                                             |
-| ---------- | --------------------------------------- | -------------------------------------------------------- |
-| `id`       | `string`                                | Stable identity. Required.                               |
-| `label`    | `string`                                | Menu text and accessible name. Required.                 |
-| `onClick`  | `(row: TData) => void \| Promise<void>` | Required. Not awaited: an async handler owns its errors. |
-| `icon`     | `ReactNode`                             | Leading icon. Deep-path import.                          |
-| `disabled` | `boolean \| ((row: TData) => boolean)`  | Greyed out, still visible.                               |
-| `hidden`   | `boolean \| ((row: TData) => boolean)`  | Removed from the menu.                                   |
-| `color`    | MUI palette name or `'inherit'`         | `'error'` for destructive items.                         |
-| `divider`  | `boolean`                               | Divider above the item.                                  |
+| Field      | Type                                                               | What it does                                             |
+| ---------- | ------------------------------------------------------------------ | -------------------------------------------------------- |
+| `id`       | `string`                                                           | Stable identity. Required.                               |
+| `label`    | `string`                                                           | Menu text and accessible name. Required.                 |
+| `onClick`  | `(row: TData, context: RowActionContext) => void \| Promise<void>` | Required. Not awaited: an async handler owns its errors. |
+| `icon`     | `ReactNode`                                                        | Leading icon. Deep-path import.                          |
+| `disabled` | `boolean \| ((row: TData) => boolean)`                             | Greyed out, still visible.                               |
+| `hidden`   | `boolean \| ((row: TData) => boolean)`                             | Removed from the menu.                                   |
+| `color`    | MUI palette name or `'inherit'`                                    | `'error'` for destructive items.                         |
+| `divider`  | `boolean`                                                          | Divider above the item.                                  |
+
+`RowActionContext` is `{openRowDetail: () => void}`: it opens the detail panel on the action's
+row, and does nothing without `renderRowDetail`. A handler that takes only the row can ignore it.
 
 ### `BulkAction<TData>`
 
@@ -544,6 +557,24 @@ built-in store keeps the views under `dataTableSavedViews_<tableId>`. Neither ke
 but both are named here and apps will read them, so treat them as semi-public: renaming one is
 a breaking change that needs a migration.
 
+## Row detail
+
+With `renderRowDetail`, the table opens a row in a panel (an MUI `Drawer`) beside the list.
+A row click opens it when `onRowClick` is not set; with both, `onRowClick` keeps the click and
+a row action opens the panel through `context.openRowDetail()`. A card tap opens it too.
+
+- The heading is `rowDetailTitle(row)`, or the row's card title cell. Under it, "3 of 120"
+  counts across every page: `totalRows` in server mode, the filtered rows otherwise.
+- J or the down arrow steps to the next row, K or the up arrow to the previous one, and so do
+  the two arrow buttons. A key typed into a field inside the panel stays the field's.
+- Past the last row of a page, the table turns the page and opens its first row; in server
+  mode it shows progress until that page's rows arrive. An empty or failed page, or none after
+  10 seconds, stops the step and keeps the panel on the last row.
+- The open row is marked with `aria-current` and scrolled into view. Escape or the close
+  button closes the panel and returns focus to the row it was on.
+- A change to the filters, search, sort or the view in front closes the panel, and focus
+  stays where it is: the row may not be on the page any more.
+
 ## Storage
 
 | Export                                      | What it is                                                                               |
@@ -564,7 +595,7 @@ Most keys are strings. These are functions:
 `exportRowLimitReached(count, limit)`, `selectRow(id)`, `bulkResult(succeeded, failed)`,
 `selectAllMatching(count)`, `allMatchingSelected(count)`, `pageOf(current, total)`,
 `totalRows(count)`, `rowsDisplayed(from, to, count)`, `duplicateViewName(name)`,
-`closeUnnamedTitle(name)`, `deleteViewTitle(name)`.
+`closeUnnamedTitle(name)`, `deleteViewTitle(name)`, `rowDetailIndex(index, total)`.
 
 ## Constants
 
@@ -585,6 +616,7 @@ Most keys are strings. These are functions:
 | `DataTableUrlState`                      | The `urlState` adapter: `{read, write, subscribe?}`. See [URL state](#url-state).                              |
 | `DataTableViewStore`                     | The `viewStore` adapter: `{list, save, remove}`. See [Saved views](#saved-views).                              |
 | `SavedView`, `SavedViewState`            | A stored view and what it holds. See [Saved views](#saved-views).                                              |
+| `RowActionContext`                       | A row action's second argument: `{openRowDetail}`. See [`RowAction`](#rowactiontdata).                         |
 | `DataTableFeatures`                      | The react-table 9 feature set. First type argument of `Row`, `Column`, `Cell`, `CellContext`, `HeaderContext`. |
 | `Aggregate`                              | `'sum' \| 'avg' \| 'count' \| 'min' \| 'max' \| 'median' \| 'distinct'` or `(values) => number \| null`        |
 | `TableDensity`                           | `'compact' \| 'comfortable' \| 'spacious'`                                                                     |

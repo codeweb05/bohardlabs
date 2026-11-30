@@ -278,6 +278,15 @@ own filters, search, sort, page size and column layout, and saves itself as it c
 live in `localStorage` by default; pass a `viewStore` with `list`, `save` and `remove` to keep
 them on your backend. Unnamed tabs never leave the device.
 
+## Row detail
+
+Pass `renderRowDetail` and a row click opens the row in a panel beside the list, so a queue
+can be worked through without leaving it. J and K, or the arrow keys, step to the next and
+previous row, across pages, server pages included; Escape closes the panel and puts focus back
+on the row. The panel follows the row by its id, so a refetch that reorders the page leaves
+it in place. With `onRowClick` set the click stays yours, and a row action opens the panel
+through `context.openRowDetail()`. See `docs/recipes.md`.
+
 ## Strings and translation
 
 The package ships English and has no i18n runtime, because one would force every consumer
@@ -475,6 +484,7 @@ rather than a part of its composition.
 | `urlState`, `useBrowserUrlState`                    | table state in the URL, with no router needed    |
 | `serializeTableSearch`, `parseTableSearch`          | the URL codec, for an adapter of your own        |
 | `views`, `viewStore`, `DataTableViewStore`          | saved views as tabs, kept locally or on your API |
+| `renderRowDetail`, `RowActionContext`               | a row opened in a panel, stepped with J and K    |
 | `DEFAULT_LABELS`, `DataTableLabels`                 | strings and their type                           |
 | `getTableStateStorageKey`, `DEFAULT_STORAGE_PREFIX` | persistence keys, for migrating an app           |
 | `useDataTable`, `useTableUI`, `useTableCore`, …     | context, for custom cells that need table state  |

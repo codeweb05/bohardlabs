@@ -457,3 +457,44 @@ const {serverState, onServerStateChange} = useTableServerState('orders', {
   ariaLabel="Orders"
 />;
 ```
+
+## 11. Work through rows in a detail panel
+
+Pass `renderRowDetail` and a row click opens the row in a panel beside the list. J and K (or
+the arrow keys) step through the rows, across pages, and Escape returns focus to the row.
+Story: `DataTable/Row detail`.
+
+```tsx
+<DataTable
+  columns={columns}
+  data={orders}
+  renderRowDetail={(order) => <OrderSummary order={order} />}
+  ariaLabel="Orders"
+/>
+```
+
+Server paging needs nothing more than the server-driven setup. Stepping past the last row
+asks for the next page through `onServerStateChange` and opens its first row when it arrives; the count under the heading runs to `totalRows`. Keep the previous page on screen
+while the next one loads (`placeholderData: keepPreviousData` in React Query) and the panel
+waits on its row with a progress bar.
+
+When the row click already navigates, keep `onRowClick` and open the panel from a row action
+instead:
+
+```tsx
+const rowActions: RowAction<Order>[] = [
+  {id: 'preview', label: 'Preview', onClick: (_order, {openRowDetail}) => openRowDetail()},
+];
+
+<DataTable
+  columns={columns}
+  data={orders}
+  onRowClick={(order) => navigate(`/orders/${order.id}`)}
+  rowActions={rowActions}
+  renderRowDetail={(order) => <OrderSummary order={order} />}
+  ariaLabel="Orders"
+/>;
+```
+
+`rowDetailPosition="bottom"` opens the panel over the lower half of the screen instead. On a
+phone it takes the whole screen either way, and a card tap opens it.

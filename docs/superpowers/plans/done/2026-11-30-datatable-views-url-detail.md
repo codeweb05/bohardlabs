@@ -932,7 +932,7 @@ Read the `component-authoring` skill first.
   `isStepKey(event): 'next' | 'previous' | null`, and a reducer
   `pageCrossing(state, event)` over `idle | pending(direction, fromPage, firstIdBefore) | settled`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
   - `counts across pages`: page 2 of 25, third row, is 28.
   - `uses totalRows in server mode and the filtered count in client mode`.
@@ -945,13 +945,13 @@ Read the `component-authoring` skill first.
   - `gives up after the timeout and re-enables navigation on the current row`.
   - `stays on the current row and disables next on an empty page or an error`.
 
-- [ ] **Step 2: Run** `vitest run --project @vt-labs/datatable src/rowDetail`. Expected: fail.
+- [x] **Step 2: Run** `vitest run --project @vt-labs/datatable src/rowDetail`. Expected: fail.
 
-- [ ] **Step 3: Implement.** Pure.
+- [x] **Step 3: Implement.** Pure.
 
-- [ ] **Step 4: Run** the same. Expected: pass.
+- [x] **Step 4: Run** the same. Expected: pass.
 
-- [ ] **Step 5: Commit**: `feat(datatable): add the row detail stepping rules`.
+- [x] **Step 5: Commit**: `feat(datatable): add the row detail stepping rules`.
 
 ---
 
@@ -962,7 +962,7 @@ Read the `component-authoring` skill first.
 - Create: `packages/datatable/src/rowDetail/useRowDetail.ts`
 - Test: `packages/datatable/src/rowDetail/useRowDetail.test.tsx`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
   - `tracks the open row by id across a refetch that replaces every object`.
   - `keeps the last copy when a refetch drops the open row, with no index`.
@@ -973,13 +973,13 @@ Read the `component-authoring` skill first.
   - `disables prev and next while a page is pending`.
   - `warns once in development in server mode without getRowId`.
 
-- [ ] **Step 2: Run** `vitest run --project @vt-labs/datatable src/rowDetail`. Expected: fail.
+- [x] **Step 2: Run** `vitest run --project @vt-labs/datatable src/rowDetail`. Expected: fail.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
-- [ ] **Step 4: Run** the same. Expected: pass.
+- [x] **Step 4: Run** the same. Expected: pass.
 
-- [ ] **Step 5: Commit**: `feat(datatable): track the open detail row by id across pages`.
+- [x] **Step 5: Commit**: `feat(datatable): track the open detail row by id across pages`.
 
 ---
 
@@ -991,7 +991,7 @@ Read the `component-authoring` skill first.
 - Modify: `packages/datatable/src/i18n/labels.ts` (`rowDetail`, `rowDetailIndex`, `previousRow`, `nextRow`, `closeRowDetail`)
 - Test: `packages/datatable/src/rowDetail/RowDetailPanel.test.tsx`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
   - `renders a temporary drawer on the right at 480 px`, `at the bottom at 50vh`.
   - `is full screen below the mobile breakpoint whatever the position`.
@@ -1001,13 +1001,13 @@ Read the `component-authoring` skill first.
   - `does not step while typing in an input inside the panel`.
   - `shows progress while a page is pending`.
 
-- [ ] **Step 2: Run** `vitest run --project @vt-labs/datatable src/rowDetail`. Expected: fail.
+- [x] **Step 2: Run** `vitest run --project @vt-labs/datatable src/rowDetail`. Expected: fail.
 
-- [ ] **Step 3: Implement.** `variant="temporary"`, invisible backdrop, `disableRestoreFocus`.
+- [x] **Step 3: Implement.** `variant="temporary"`, invisible backdrop, `disableRestoreFocus`.
 
-- [ ] **Step 4: Run** the same. Expected: pass.
+- [x] **Step 4: Run** the same. Expected: pass.
 
-- [ ] **Step 5: Commit**: `feat(datatable): add the row detail panel`.
+- [x] **Step 5: Commit**: `feat(datatable): add the row detail panel`.
 
 ---
 
@@ -1018,7 +1018,7 @@ Read the `component-authoring` skill first.
 - Modify: `packages/datatable/src/types.ts` (`renderRowDetail`, `rowDetailPosition`, `rowDetailTitle`, `RowActionContext`, `RowAction.onClick`'s second argument), `packages/datatable/src/DataTable.tsx`, `packages/datatable/src/core/TableRow.tsx` (open from click, `tabIndex={-1}` and `aria-current` on the open row, highlight, `scrollIntoView`), `packages/datatable/src/mobile/CardItem.tsx` (tap to open, focus return), `packages/datatable/src/RowActionsMenu.tsx` (pass the context), `packages/datatable/src/index.ts`, `packages/datatable/src/views/useSavedViews.ts` (a tab switch closes the panel)
 - Test: `packages/datatable/src/DataTable.rowDetail.test.tsx` (create), `packages/datatable/src/RowActionsMenu.test.tsx`, `packages/datatable/src/index.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
   - `opens on a row click when onRowClick is not set`.
   - `leaves the click to onRowClick when both are set`.
@@ -1030,13 +1030,13 @@ Read the `component-authoring` skill first.
   - `a tab switch closes the panel`.
   - `index.test.ts`: type checks for `RowActionContext`; the new props.
 
-- [ ] **Step 2: Run** `vitest run --project @vt-labs/datatable src/DataTable.rowDetail.test.tsx src/RowActionsMenu.test.tsx src/index.test.ts`. Expected: fail.
+- [x] **Step 2: Run** `vitest run --project @vt-labs/datatable src/DataTable.rowDetail.test.tsx src/RowActionsMenu.test.tsx src/index.test.ts`. Expected: fail.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
-- [ ] **Step 4: Run** the same. Expected: pass.
+- [x] **Step 4: Run** the same. Expected: pass.
 
-- [ ] **Step 5: Commit**: `feat(datatable): open a row detail panel from rows, cards and actions`.
+- [x] **Step 5: Commit**: `feat(datatable): open a row detail panel from rows, cards and actions`.
 
 ---
 
@@ -1046,7 +1046,7 @@ Read the `component-authoring` skill first.
 
 - Create: `packages/datatable/src/rowDetail/RowDetail.stories.tsx`
 
-- [ ] **Step 1: Write the stories with `play` functions.**
+- [x] **Step 1: Write the stories with `play` functions.**
 
   - `Right`: click a row; the panel shows "1 of N"; press J nine times then once more on a page of
     10; assert page 2 and "11 of N"; Escape; focus is on row 11.
@@ -1057,9 +1057,9 @@ Read the `component-authoring` skill first.
   - `Mobile`: phone viewport; full screen; tap a card; close; focus on the card.
   - `FormInsidePanel`: a text field in the panel; typing J does not step.
 
-- [ ] **Step 2: Run** `vitest run --project storybook src/rowDetail`. Expected: pass, axe clean in light and dark.
+- [x] **Step 2: Run** `vitest run --project storybook src/rowDetail`. Expected: pass, axe clean in light and dark.
 
-- [ ] **Step 3: Commit**: `test(datatable): add row detail stories`.
+- [x] **Step 3: Commit**: `test(datatable): add row detail stories`.
 
 ---
 
@@ -1071,9 +1071,9 @@ Read the `component-authoring` skill first.
 - Modify: `packages/datatable/docs/api.md` (props, `RowActionContext`, labels), `packages/datatable/docs/recipes.md` (triage with the panel and server paging; opening from an action), `packages/datatable/docs/gotchas.md` (pass `getRowId` in server mode; `onRowClick` wins the click; `keepPreviousData` and the pending state; focus return), `packages/datatable/README.md`, `docs/packages/datatable/roadmap.md` (row 9), `docs/roadmap.md` (backlog counts; the plan row to done)
 - Move: `git mv docs/superpowers/plans/open/2026-11-30-datatable-views-url-detail.md docs/superpowers/plans/done/`
 
-- [ ] **Step 1: Write.**
+- [x] **Step 1: Write.**
 
-- [ ] **Step 2: Run** `pnpm validate:ci` through check-agent, and hand the branch to `lib-reviewer`
+- [x] **Step 2: Run** `pnpm validate:ci` through check-agent, and hand the branch to `lib-reviewer`
       and `api-surface-auditor`. Expected: green; the auditor reports minor for each phase.
 
-- [ ] **Step 3: Commit**: `docs(datatable): document the row detail panel and close the plan`.
+- [x] **Step 3: Commit**: `docs(datatable): document the row detail panel and close the plan`.

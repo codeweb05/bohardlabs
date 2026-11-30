@@ -1409,8 +1409,8 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    * `Enter` calls `onRowClick` and `Space` toggles the selection. A card from
    * `renderMobileCard` is the consumer's own and ignores this.
    *
-   * @defaultValue `'open'` when `onRowClick` is set, `'select'` otherwise. Before 2.0 it
-   * was always `'select'`.
+   * @defaultValue `'open'` when `onRowClick` or `renderRowDetail` is set, `'select'`
+   * otherwise. Before 2.0 it was always `'select'`.
    */
   readonly cardTapAction?: 'open' | 'select';
 
@@ -1425,8 +1425,8 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    * steps to the next row and K or the up arrow to the previous one, across pages, server
    * pages included. Escape closes it and puts focus back on the row.
    *
-   * The panel follows the row by its id, so pass `getRowId` with `manualPagination`: without it
-   * a refetch that reorders the page can move the panel to another record.
+   * The panel follows the row by its id (`row.id`, or what `getRowId` returns), so a refetch
+   * that reorders the page leaves it on the same record.
    */
   readonly renderRowDetail?: (row: TData) => ReactNode;
   /**

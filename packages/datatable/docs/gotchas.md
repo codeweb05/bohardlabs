@@ -109,6 +109,22 @@ No CSS import, no `<DataTableProvider>`, no global registry.
 - **Commas in a select value are written as `%2C`.** `,` joins the selected values, so a value
   that contains one is escaped. A link built by hand has to do the same.
 
+## Row detail
+
+- **The panel follows the row's id.** That is `row.id` unless `getRowId` returns something
+  else, so a refetch that reorders the page leaves the panel on the same record. Rows without
+  an `id` field need `getRowId`, or every row has the same id.
+- **`onRowClick` wins the click.** With both `onRowClick` and `renderRowDetail`, a row click
+  calls `onRowClick` and the panel opens only from a row action, through
+  `context.openRowDetail()`.
+- **`placeholderData` is expected.** Stepping past a server page keeps the panel on its row
+  with a progress bar until the new page's rows arrive, and judges that by the first row
+  changing, not by the page index. A page that comes back empty, fails, or takes over 10
+  seconds stops the step there.
+- **Focus returns only after a close.** Escape or the close button puts focus back on the row
+  once the panel has slid out. A filter, search, sort or view change closes the panel without
+  moving focus, because the row may be gone.
+
 ## react-table 9 objects (2.0)
 
 The pending 2.0 release moves the table onto react-table 9. The main mistakes, all in custom
