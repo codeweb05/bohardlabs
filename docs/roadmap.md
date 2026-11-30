@@ -43,18 +43,18 @@ Status words, used the same way in every table below:
 private until they are genuinely ready; flipping that flag is the decision to support the
 thing forever.
 
-| Step                                                                                                                 | Status            | Detail                                                                                   |
-| -------------------------------------------------------------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------- |
-| Pick the npm scope                                                                                                   | done (2026-08-28) | [decision 0001](decisions/0001-npm-scope.md)                                             |
-| Pick the license                                                                                                     | done (2026-09-28) | [decision 0007](decisions/0007-mit-license.md)                                           |
-| Remove `"private": true` from `@vt-labs/datatable`                                                                   | done (2026-08-29) |                                                                                          |
-| Create the `vt-labs` org on npm, add the publishing account                                                          | done (2026-09-29) | decision 0001                                                                            |
-| First `pnpm release`: `@vt-labs/datatable@0.1.0`                                                                     | done (2026-09-29) | on `latest`                                                                              |
-| First release of `@vt-labs/form`: `0.1.0` on `latest`                                                                | done (2026-09-30) | skipped the prerelease; published with `pnpm publish`, like image-editor                 |
-| First release of `@vt-labs/image-editor`: `0.1.0` on `latest`                                                        | done (2026-09-30) | skipped the prerelease; published with `pnpm publish` since pre mode would tag it `next` |
-| Publish datatable `1.0.0`, form and image-editor `0.1.1` on `latest`                                                 | done (2026-11-26) | versioned 2026-10-01, out of pre mode                                                    |
-| First release of `@vt-labs/notification-preview` (since renamed `@vt-labs/nestjs-notification-preview`): `0.1.0`     | done (2026-11-26) | on `latest`                                                                              |
-| First release of `@vt-labs/nestjs-notification-preview`: `0.1.0`; then `npm deprecate @vt-labs/notification-preview` | queued            | owner runs `pnpm release` (npm OTP), then the deprecate                                  |
+| Step                                                                                                             | Status            | Detail                                                                                   |
+| ---------------------------------------------------------------------------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------- |
+| Pick the npm scope                                                                                               | done (2026-08-28) | [decision 0001](decisions/0001-npm-scope.md)                                             |
+| Pick the license                                                                                                 | done (2026-09-28) | [decision 0007](decisions/0007-mit-license.md)                                           |
+| Remove `"private": true` from `@vt-labs/datatable`                                                               | done (2026-08-29) |                                                                                          |
+| Create the `vt-labs` org on npm, add the publishing account                                                      | done (2026-09-29) | decision 0001                                                                            |
+| First `pnpm release`: `@vt-labs/datatable@0.1.0`                                                                 | done (2026-09-29) | on `latest`                                                                              |
+| First release of `@vt-labs/form`: `0.1.0` on `latest`                                                            | done (2026-09-30) | skipped the prerelease; published with `pnpm publish`, like image-editor                 |
+| First release of `@vt-labs/image-editor`: `0.1.0` on `latest`                                                    | done (2026-09-30) | skipped the prerelease; published with `pnpm publish` since pre mode would tag it `next` |
+| Publish datatable `1.0.0`, form and image-editor `0.1.1` on `latest`                                             | done (2026-11-26) | versioned 2026-10-01, out of pre mode                                                    |
+| First release of `@vt-labs/notification-preview` (since renamed `@vt-labs/nestjs-notification-preview`): `0.1.0` | done (2026-11-26) | unpublished from npm 2026-11-30                                                          |
+| First release of `@vt-labs/nestjs-notification-preview`; then retire `@vt-labs/notification-preview`             | done (2026-11-30) | 0.1.1 on `latest`; the old name was unpublished rather than deprecated                   |
 
 Each new package from section 3 joins this queue once its plan closes: the last task of
 every plan writes the README and the changeset, and the package stays private until it is
