@@ -1,0 +1,203 @@
+/**
+ * Saved views wired into the table: the tab in front drives the live state, and the live state
+ * flows back into the tab. The strip, the menus and the dialogs have their own tests under
+ * `views/`; here it is enough that a switch lands as one state change, the way back/forward does.
+ */
+import {screen, waitFor} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+
+import {DataTable} from './DataTable';
+import {DEFAULT_LABELS as L} from './i18n';
+import {getDeviceRecordStorageKey, getSavedViewsStorageKey, getTableStateStorageKey} from './storage/storageKey';
+import type {TestRole} from './test/test-utils';
+import {generateTestRoles, render} from './test/test-utils';
+import type {DataTableColumnDef, DataTableUrlState, SavedView, SavedViewState} from './types';
+
+const TABLE_ID = 'roles';
+const rows = generateTestRoles(30);
+
+const columns: DataTableColumnDef<TestRole>[] = [
+  {id: 'name', accessorKey: 'name', header: 'Name'},
+  {
+    id: 'roleType',
+    accessorKey: 'roleType',
+    header: 'Type',
+    filterConfig: {
+      type: 'select',
+      options: [
+        {label: 'Super admin', value: 'SUPER_ADMIN'},
+        {label: 'Admin', value: 'ADMIN'},
+        {label: 'Custom', value: 'CUSTOM'},
+      ],
+    },
+  },
+];
+
+const ADMINS: SavedViewState = {
+  version: 1,
+  sorting: [],
+  columnFilters: [{id: 'roleType', value: 'ADMIN'}],
+  globalFilter: '',
+  pageSize: 5,
+};
+const EVERYONE: SavedViewState = {
+  version: 1,
+  sorting: [{id: 'name', desc: true}],
+  columnFilters: [],
+  globalFilter: '',
+  pageSize: 10,
+};
+
+/** Two stored views, both open, Admins in front. */
+function seedViews() {
+  const views: SavedView[] = [
+    {id: 'admins', name: 'Admins', isDefault: false, state: ADMINS},
+    {id: 'everyone', name: 'Everyone', isDefault: false, state: EVERYONE},
+  ];
+  localStorage.setItem(getSavedViewsStorageKey(TABLE_ID), JSON.stringify({version: 1, views}));
+  localStorage.setItem(
+    getDeviceRecordStorageKey(TABLE_ID),
+    JSON.stringify({
+      version: 1,
+      tabs: views.map(({id, name, state}) => ({id, name, stored: true, state})),
+      activeId: 'admins',
+    }),
+  );
+}
+
+function readTab(id: string): SavedViewState | undefined {
+  const record = JSON.parse(localStorage.getItem(getDeviceRecordStorageKey(TABLE_ID)) ?? 'null') as {
+    tabs: {id: string; state: SavedViewState}[];
+  } | null;
+  return record?.tabs.find((tab) => tab.id === id)?.state;
+}
+
+function memoryUrl() {
+  let params = new URLSearchParams();
+  const adapter = {
+    read: vi.fn(() => new URLSearchParams(params)),
+    write: vi.fn((next: URLSearchParams) => {
+      params = new URLSearchParams(next);
+    }),
+  } satisfies DataTableUrlState;
+  return adapter;
+}
+
+// Before, not after: the #1 entry is flushed when the table unmounts, which can land after an
+// `afterEach` has cleared storage and leak one test's state into the next.
+beforeEach(() => {
+  localStorage.clear();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('DataTable views', () => {
+  it('a tab switch applies the view in one commit and fires one request', async () => {
+    seedViews();
+    const onServerStateChange = vi.fn();
+    render(
+      <DataTable
+        tableId={TABLE_ID}
+        views
+        columns={columns}
+        data={rows}
+        onServerStateChange={onServerStateChange}
+        ariaLabel="Roles"
+      />,
+    );
+    expect(screen.getByRole('tab', {name: 'Admins'})).toHaveAttribute('aria-selected', 'true');
+    expect(onServerStateChange).toHaveBeenCalledTimes(1);
+    expect(onServerStateChange).toHaveBeenLastCalledWith({
+      pagination: {pageIndex: 0, pageSize: 5},
+      sorting: [],
+      columnFilters: [{id: 'roleType', value: 'ADMIN'}],
+      globalFilter: '',
+    });
+
+    await userEvent.click(screen.getByRole('tab', {name: 'Everyone'}));
+    expect(onServerStateChange).toHaveBeenCalledTimes(2);
+    expect(onServerStateChange).toHaveBeenLastCalledWith({
+      pagination: {pageIndex: 0, pageSize: 10},
+      sorting: [{id: 'name', desc: true}],
+      columnFilters: [],
+      globalFilter: '',
+    });
+    // Loading a view never writes it back.
+    expect(readTab('everyone')).toEqual(EVERYONE);
+  });
+
+  it('a tab switch resets to page 1, clears the selection and replaces the URL', async () => {
+    seedViews();
+    const user = userEvent.setup();
+    const onRowSelectionChange = vi.fn<(selection: Record<string, boolean>) => void>();
+    const onServerStateChange = vi.fn();
+    const url = memoryUrl();
+    render(
+      <DataTable
+        tableId={TABLE_ID}
+        views
+        urlState={url}
+        enableRowSelection
+        onRowSelectionChange={onRowSelectionChange}
+        onServerStateChange={onServerStateChange}
+        columns={columns}
+        data={rows}
+        ariaLabel="Roles"
+      />,
+    );
+    await user.click(screen.getByRole('button', {name: L.nextPage}));
+    const [first] = screen.getAllByRole('checkbox', {name: /^Select row/});
+    if (!first) throw new Error('no row checkbox');
+    await user.click(first);
+    expect(Object.keys(onRowSelectionChange.mock.lastCall?.[0] ?? {})).toHaveLength(1);
+    url.write.mockClear();
+
+    await user.click(screen.getByRole('tab', {name: 'Everyone'}));
+    expect(onRowSelectionChange).toHaveBeenLastCalledWith({});
+    expect(onServerStateChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({pagination: {pageIndex: 0, pageSize: 10}}),
+    );
+    expect(url.write).toHaveBeenCalledTimes(1);
+    expect(url.write).toHaveBeenLastCalledWith(expect.any(URLSearchParams), {replace: true});
+  });
+
+  it('Reset to Default resets the active tab only', async () => {
+    seedViews();
+    render(<DataTable tableId={TABLE_ID} views columns={columns} data={rows} ariaLabel="Roles" />);
+    await userEvent.click(screen.getByRole('button', {name: L.resetToDefault}));
+    await waitFor(() => expect(readTab('admins')?.columnFilters).toEqual([]));
+    expect(readTab('admins')?.pageSize).not.toBe(5);
+    expect(readTab('everyone')).toEqual(EVERYONE);
+  });
+
+  it('keeps mirroring the live state into the #1 entry', async () => {
+    seedViews();
+    render(<DataTable tableId={TABLE_ID} views columns={columns} data={rows} ariaLabel="Roles" />);
+    await userEvent.click(screen.getByText('Name'));
+    const sorted = [{id: 'name', desc: false}];
+    await waitFor(() => expect(readTab('admins')?.sorting).toEqual(sorted));
+    // The #1 entry is written on its own debounce.
+    const readEntry = () =>
+      JSON.parse(localStorage.getItem(getTableStateStorageKey(TABLE_ID)) ?? 'null') as {
+        sorting: unknown;
+        columnFilters: unknown;
+      } | null;
+    await waitFor(() => expect(readEntry()?.sorting).toEqual(sorted));
+    expect(readEntry()?.columnFilters).toEqual(ADMINS.columnFilters);
+  });
+
+  it('renders as before when views is not set', () => {
+    seedViews();
+    const getItem = vi.spyOn(Storage.prototype, 'getItem');
+    render(<DataTable tableId={TABLE_ID} columns={columns} data={rows} ariaLabel="Roles" />);
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.getByText('Role 1')).toBeInTheDocument();
+    // Views off reads neither the stored views nor the device record.
+    const read = getItem.mock.calls.map(([key]) => key);
+    expect(read).not.toContain(getSavedViewsStorageKey(TABLE_ID));
+    expect(read).not.toContain(getDeviceRecordStorageKey(TABLE_ID));
+  });
+});

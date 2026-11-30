@@ -257,7 +257,9 @@ export function useUrlState<TData extends RowData>({
       return;
     }
     if (lastChangeSource.current === 'url' || own.toString() === memory.current.lastOwned) return;
-    writeTable(urlState, own, owned, isSearchOnly(memory.current.lastOwned, own), memory.current);
+    // A view switch is not a step the user takes back through, so it replaces, like a keystroke.
+    const replace = lastChangeSource.current === 'view' || isSearchOnly(memory.current.lastOwned, own);
+    writeTable(urlState, own, owned, replace, memory.current);
   }, [urlState, initialUrl, lastChangeSource, pagination, sorting, columnFilters, globalFilter]);
 
   const adapterSeen = useRef(urlState);

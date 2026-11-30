@@ -4,7 +4,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import StarIcon from '@mui/icons-material/Star';
 import {Box, Button, InputBase, Tab, Tabs, Typography} from '@mui/material';
-import {useEffect, useRef, useState} from 'react';
+import {type ReactNode, useEffect, useRef, useState} from 'react';
 
 import {useLabels} from '../i18n';
 import {ToolbarIconButton} from '../ToolbarIconButton';
@@ -41,6 +41,8 @@ interface ViewTabsProps {
   readonly onMenuAction: (id: string, action: ViewTabAction) => void;
   /** Move the tab `id` by `by` places, negative to the left. */
   readonly onMove: (id: string, by: number) => void;
+  /** Rendered after the save indicator, at the far end of the strip: the saved views menu. */
+  readonly end?: ReactNode;
 }
 
 /**
@@ -61,6 +63,7 @@ export function ViewTabs({
   onRetry,
   onMenuAction,
   onMove,
+  end,
 }: Readonly<ViewTabsProps>) {
   const labels = useLabels();
   const strip = useRef<HTMLDivElement>(null);
@@ -220,6 +223,7 @@ export function ViewTabs({
           </Button>
         )}
       </Typography>
+      {end}
     </Box>
   );
 }

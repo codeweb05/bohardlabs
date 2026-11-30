@@ -9,7 +9,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {getInitialServerState} from './getInitialServerState';
-import {getTableStateStorageKey} from './storage/storageKey';
+import {getDeviceRecordStorageKey, getSavedViewsStorageKey, getTableStateStorageKey} from './storage/storageKey';
 import {DEFAULT_PAGE_SIZE, type DataTableColumnDef, type PersistedTableState, type ServerTableState} from './types';
 
 const TABLE_ID = 'server-state-table';
@@ -257,6 +257,55 @@ describe('getInitialServerState', () => {
       expect(getInitialServerState(TABLE_ID, defaults, {})).toEqual(getInitialServerState(TABLE_ID, defaults));
       expect(getInitialServerState(TABLE_ID, defaults)).toEqual({
         pagination: {pageIndex: 1, pageSize: 10},
+        sorting: [],
+        columnFilters: [],
+        globalFilter: 'stored',
+      });
+    });
+  });
+
+  describe('with views', () => {
+    const tab = (id: string, pageSize: number, globalFilter: string) => ({
+      id,
+      name: id,
+      stored: true,
+      state: {version: 1, sorting: [], columnFilters: [], globalFilter, pageSize},
+    });
+
+    function seedDevice(activeId: string) {
+      localStorage.setItem(
+        getDeviceRecordStorageKey(TABLE_ID),
+        JSON.stringify({version: 1, tabs: [tab('first', 10, 'one'), tab('second', 20, 'two')], activeId}),
+      );
+    }
+
+    it("seeds the first query from the device record's active tab", () => {
+      seed({pageIndex: 3, pageSize: 100, globalFilter: 'stored'});
+      seedDevice('second');
+
+      expect(getInitialServerState(TABLE_ID, defaults, {views: true})).toEqual({
+        pagination: {pageIndex: 0, pageSize: 20},
+        sorting: [],
+        columnFilters: [],
+        globalFilter: 'two',
+      });
+    });
+
+    it('takes the local default view ahead of the last active tab', () => {
+      seedDevice('second');
+      localStorage.setItem(
+        getSavedViewsStorageKey(TABLE_ID),
+        JSON.stringify({version: 1, views: [{...tab('first', 10, 'one'), isDefault: true}]}),
+      );
+
+      expect(getInitialServerState(TABLE_ID, defaults, {views: true}).globalFilter).toBe('one');
+    });
+
+    it('starts a first visit from the stored entry, at page 1', () => {
+      seed({pageIndex: 3, pageSize: 100, globalFilter: 'stored'});
+
+      expect(getInitialServerState(TABLE_ID, defaults, {views: true})).toEqual({
+        pagination: {pageIndex: 0, pageSize: 100},
         sorting: [],
         columnFilters: [],
         globalFilter: 'stored',

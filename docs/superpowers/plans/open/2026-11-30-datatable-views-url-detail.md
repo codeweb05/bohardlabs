@@ -826,7 +826,7 @@ Read the `component-authoring` skill first.
 - Modify: `packages/datatable/src/types.ts` (`views`, `viewStore` props), `packages/datatable/src/DataTable.tsx`, `packages/datatable/src/index.ts`, `packages/datatable/src/getInitialServerState.ts`, `packages/datatable/src/useTableServerState.ts`
 - Test: `packages/datatable/src/DataTable.views.test.tsx` (create), `packages/datatable/src/index.test.ts`, `packages/datatable/src/getInitialServerState.test.ts`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
   - `index.test.ts`: type checks for `SavedView`, `SavedViewState`, `DataTableViewStore`; no new runtime exports.
   - `a tab switch applies the view in one commit and fires one request`.
@@ -836,13 +836,23 @@ Read the `component-authoring` skill first.
   - `seeds the first query from the device record's active tab` (`views: true` option).
   - `renders as before when views is not set`.
 
-- [ ] **Step 2: Run** `vitest run --project @vt-labs/datatable src/DataTable.views.test.tsx src/index.test.ts src/getInitialServerState.test.ts`. Expected: fail.
+- [x] **Step 2: Run** `vitest run --project @vt-labs/datatable src/DataTable.views.test.tsx src/index.test.ts src/getInitialServerState.test.ts`. Expected: fail.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
-- [ ] **Step 4: Run** the same. Expected: pass.
+- [x] **Step 4: Run** the same. Expected: pass.
 
-- [ ] **Step 5: Commit**: `feat(datatable): add saved views as tabs`.
+- [x] **Step 5: Commit**: `feat(datatable): add saved views as tabs`.
+
+**As built:**
+
+- `useSavedViews` gained `remove(id)`, which the delete dialog awaits, and `dispatch` now hands the table the state in front whenever an action other than `update` changes it (a switch, a close, a reset). A duplicate shares the state it copied, so it applies nothing.
+- `useDataTableState` takes `initialView`. With it, the server slices and the column layout start from the view; density, wrapping and grouping still come from the #1 entry. The mount sync of `onColumnOrderChange`/`onColumnVisibilityChange` reports the view's layout.
+- New internal `views/useViewSync.ts` mirrors the live state into the tab in front and points the views' `apply` at the table, and `useViewPreferences` (in `useSavedViews.ts`) reads the #1 entry only when views are on. Both exist to keep `DataTable` under the cognitive-complexity limit. `views/SavedViewsBar.tsx` takes `null` and wires `ViewTabs`, `SavedViewsMenu` and `useViewDialogs` to the views. `ViewTabs` gained an internal `end` slot, which holds the saved views menu.
+- `useUrlState` writes a change from a view switch as a replace.
+- The toolbar's Reset to Default is unchanged; live sync carries the reset into the tab in front only.
+- `getInitialServerState(..., {views: true})` reads the local store's default view, then the device record's active tab, both at page 1. A first visit falls back to the #1 entry, also at page 1. A remote store's default is not visible to it.
+- `renders as before when views is not set` passed on its first run. It is a regression guard, so a red run was not possible. It failed once during the green run: the previous test's #1 entry was flushed on unmount after `afterEach` had cleared storage, which leaked an `ADMIN` filter into it. The file now clears storage in `beforeEach`. The test also asserts that a table without `views` never reads the saved-views or device-record key.
 
 ---
 

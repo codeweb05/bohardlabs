@@ -14,6 +14,7 @@ import type {
 import {resolveInitialState, type StateLayer} from '../url/resolveInitialState';
 import type {InitialUrl} from '../url/useUrlState';
 import type {TableSnapshot} from '../useDataTableState';
+import {useTableStatePersistence} from '../useTableStatePersistence';
 import {
   readDeviceRecord,
   reduceDeviceRecord,
@@ -36,7 +37,10 @@ export interface UseSavedViewsOptions<TData extends RowData> {
   readonly initialUrl: InitialUrl | undefined;
   /** The #1 entry, already read. Seeds the first tab on a device that never had views. */
   readonly preferences: PersistedTableState | null;
-  /** Puts a tab's state into the live table. Called when the store replaces the tab in front. */
+  /**
+   * Puts a tab's state into the live table. Called when another tab comes to the front, when the
+   * tab in front is reset, and when the store replaces the tab in front.
+   */
   readonly apply: (snapshot: Required<TableSnapshot>) => void;
 }
 
@@ -57,6 +61,8 @@ export interface SavedViews {
   readonly retry: () => void;
   /** Makes a view the default, or unsets it. The view that loses the flag is saved too. */
   readonly setDefault: (id: string, isDefault: boolean) => void;
+  /** Deletes a view from the store. Rejects when the store does; the tab is left to the caller. */
+  readonly remove: (id: string) => Promise<void>;
 }
 
 /** "+": the column defaults, with no filter and no search. */
@@ -285,6 +291,13 @@ function reconcile(
   return {record, apply: tab.state};
 }
 
+/** The #1 entry, read once on mount to seed a first tab. Not read at all when views are off. */
+export function useViewPreferences(enabled: boolean, tableId: string | undefined): PersistedTableState | null {
+  const {loadPersistedState} = useTableStatePersistence(enabled ? tableId : undefined);
+  const [preferences] = useState(loadPersistedState);
+  return preferences;
+}
+
 /** How long the table waits after the last change before it sends a view to the store. */
 const SAVE_DELAY_MS = 800;
 
@@ -437,6 +450,12 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
       if (action.type === 'update') dirty.current.add(action.id);
       const next = reduceDeviceRecord(current, action, context);
       commit(next);
+      // Another state in front (a switch, a close, a reset): the table takes it. An update came
+      // from the table, so it already shows it; a duplicate shares the state it copied.
+      const front = activeOf(next);
+      if (action.type !== 'update' && front && front.state !== activeOf(current)?.state) {
+        latest.current.apply(fromViewState(front.state, latest.current.options));
+      }
       if (action.type === 'update' || action.type === 'reset') schedule(action.id);
       // Naming a draft saves it; a duplicate is saved at once, as the copy now in front.
       if (action.type === 'rename') send(action.id);
@@ -459,6 +478,19 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
       if (previous) send(previous.id, false);
     },
     [send],
+  );
+
+  const remove = useCallback(
+    async (id: string) => {
+      if (tableId === undefined) return;
+      clearTimeout(timers.current.get(id));
+      timers.current.delete(id);
+      await store.remove(tableId, id);
+      dirty.current.delete(id);
+      markStatus(id, null);
+      changeViews((current) => current.filter((view) => view.id !== id));
+    },
+    [tableId, store, markStatus, changeViews],
   );
 
   useEffect(() => {
@@ -495,5 +527,5 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
   if (!mounted || !record) return null;
   const front = activeOf(record);
   const status = front?.stored ? (pending.get(front.id) ?? 'saved') : null;
-  return {record, views, initial: mounted.initial, status, dispatch, retry, setDefault};
+  return {record, views, initial: mounted.initial, status, dispatch, retry, setDefault, remove};
 }

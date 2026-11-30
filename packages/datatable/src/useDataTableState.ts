@@ -25,7 +25,7 @@ const NO_OWNED_FILTERS: ReadonlySet<string> = new Set();
  * reported resolved (defaults with the stored choices on top), since that is what renders.
  */
 function syncPersistedColumnLayout(
-  persistedState: PersistedTableState,
+  persistedState: Pick<PersistedTableState, 'columnOrder' | 'columnVisibility'>,
   columnVisibility: ColumnVisibilityState,
   onColumnOrderChange?: (order: ColumnOrderState) => void,
   onColumnVisibilityChange?: (visibility: ColumnVisibilityState) => void,
@@ -104,6 +104,13 @@ export interface UseDataTableStateOptions {
    * then start from the URL ahead of the stored entry.
    */
   readonly initialUrl?: InitialUrl;
+
+  /**
+   * The saved view in front on mount, with `views`. It replaces the URL, the stored entry and the
+   * `initial*` props for the server-facing slices and the column layout; density, wrapping and
+   * grouping still come from the stored entry.
+   */
+  readonly initialView?: Required<TableSnapshot>;
 }
 
 export function useDataTableState(options: UseDataTableStateOptions) {
@@ -127,6 +134,7 @@ export function useDataTableState(options: UseDataTableStateOptions) {
     initialGrouping,
     data,
     initialUrl,
+    initialView,
   } = options;
 
   // State persistence
@@ -152,18 +160,21 @@ export function useDataTableState(options: UseDataTableStateOptions) {
 
   // The server-facing slices: the URL when it holds any of the table's keys, then the stored
   // entry, then the `initial*` props. Without a URL this is the stored entry over the props.
-  const [seed] = useState(() =>
-    resolveInitialState({
-      url: initialUrl?.search,
-      stored: persistedState,
-      defaults: {
-        pagination: {pageIndex: 0, pageSize: initialPageSize},
-        sorting: initialSorting,
-        columnFilters: initialFilters,
-        globalFilter: initialGlobalFilter,
-      },
-      ownedFilterIds: initialUrl?.ownedFilterIds ?? NO_OWNED_FILTERS,
-    }),
+  // A saved view already resolved all of that, the URL included.
+  const [seed] = useState<ServerTableState>(
+    () =>
+      initialView ??
+      resolveInitialState({
+        url: initialUrl?.search,
+        stored: persistedState,
+        defaults: {
+          pagination: {pageIndex: 0, pageSize: initialPageSize},
+          sorting: initialSorting,
+          columnFilters: initialFilters,
+          globalFilter: initialGlobalFilter,
+        },
+        ownedFilterIds: initialUrl?.ownedFilterIds ?? NO_OWNED_FILTERS,
+      }),
   );
 
   // Capture the true initial/default values on first mount so handleResetToDefault
@@ -189,17 +200,19 @@ export function useDataTableState(options: UseDataTableStateOptions) {
   const [columnFilters, setColumnFiltersInternal] = useState<ColumnFiltersState>(seed.columnFilters);
   const [globalFilter, setGlobalFilterInternal] = useState<string>(seed.globalFilter);
   const [columnOrder, setColumnOrderInternal] = useState<ColumnOrderState>(
-    persistedState?.columnOrder ?? initialColumnOrder,
+    initialView?.columnOrder ?? persistedState?.columnOrder ?? initialColumnOrder,
   );
   const [columnPinning, setColumnPinning] = useState<ColumnPinningState>(
-    persistedState?.columnPinning ?? initialColumnPinning,
+    initialView?.columnPinning ?? persistedState?.columnPinning ?? initialColumnPinning,
   );
-  const [columnSizing, setColumnSizing] = useState<ColumnSizingState>(persistedState?.columnSizing ?? {});
-  // Stored visibility holds only the user's choices, so it lands on top of the defaults.
-  const [columnVisibility, setColumnVisibilityInternal] = useState<ColumnVisibilityState>(() => ({
-    ...initialColumnVisibility,
-    ...persistedState?.columnVisibility,
-  }));
+  const [columnSizing, setColumnSizing] = useState<ColumnSizingState>(
+    initialView?.columnSizing ?? persistedState?.columnSizing ?? {},
+  );
+  // Stored visibility holds only the user's choices, so it lands on top of the defaults. A view's
+  // is already resolved.
+  const [columnVisibility, setColumnVisibilityInternal] = useState<ColumnVisibilityState>(
+    () => initialView?.columnVisibility ?? {...initialColumnVisibility, ...persistedState?.columnVisibility},
+  );
   const [rowSelection, setRowSelectionInternal] = useState<RowSelectionState>(initialRowSelection);
   const [expanded, setExpanded] = useState<ExpandedState>({});
   const [grouping, setGrouping] = useState<string[]>(persistedState?.grouping ?? [...initialGrouping]);
@@ -350,11 +363,13 @@ export function useDataTableState(options: UseDataTableStateOptions) {
   const hasSyncedPersistedState = useRef(false);
 
   useEffect(() => {
-    if (!isPersistenceEnabled || !persistedState) return;
+    // A view's layout is the one showing, so it is the one reported.
+    const layout = initialView ?? persistedState;
+    if (!isPersistenceEnabled || !layout) return;
     if (hasSyncedPersistedState.current) return;
     hasSyncedPersistedState.current = true;
 
-    syncPersistedColumnLayout(persistedState, columnVisibility, onColumnOrderChange, onColumnVisibilityChange);
+    syncPersistedColumnLayout(layout, columnVisibility, onColumnOrderChange, onColumnVisibilityChange);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

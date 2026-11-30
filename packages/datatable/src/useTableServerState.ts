@@ -21,6 +21,8 @@ export interface UseTableServerStateOptions<TData extends RowData = RowData> {
   readonly search?: URLSearchParams;
   /** The table's columns, so `search` can be read. Without them `search` is ignored. */
   readonly columns?: readonly DataTableColumnDef<TData>[];
+  /** The table has `views`: seed from the tab it will open on, as `getInitialServerState` does. */
+  readonly views?: boolean;
 }
 
 export interface UseTableServerStateResult {
@@ -60,7 +62,7 @@ export function useTableServerState<TData extends RowData = RowData>(
         columnFilters: options?.columnFilters ?? [],
         globalFilter: options?.globalFilter ?? '',
       },
-      {search: options?.search, columns: options?.columns},
+      {search: options?.search, columns: options?.columns, views: options?.views},
     ),
   );
 

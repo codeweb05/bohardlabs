@@ -1,5 +1,5 @@
 import {isDevelopment} from './isDevelopment';
-import {getTableStateStorageKey} from './storage/storageKey';
+import {getDeviceRecordStorageKey, getTableStateStorageKey} from './storage/storageKey';
 import {
   DEFAULT_PAGE_SIZE,
   type DataTableColumnDef,
@@ -9,6 +9,8 @@ import {
 } from './types';
 import {resolveInitialState, type StateLayer} from './url/resolveInitialState';
 import {ownedKeys, parseTableSearch, urlFilterColumns, type ParsedTableSearch} from './url/searchCodec';
+import {readDeviceRecord} from './views/deviceRecord';
+import {readLocalViews} from './views/localViewStore';
 
 /** A persisted page index/size is only honored when it's a finite, non-negative number. */
 function safePageIndex(value: unknown): number | undefined {
@@ -38,6 +40,24 @@ function readStored(tableId: string | undefined): StateLayer | null {
       columnFilters: safeArray(persisted.columnFilters),
       globalFilter: typeof persisted.globalFilter === 'string' ? persisted.globalFilter : undefined,
     };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * With views on, the tab the table opens on when the URL does not decide: the local store's
+ * default view, else the last active tab. Always at page 1, since a view holds no page.
+ */
+function readView(tableId: string | undefined): StateLayer | null {
+  if (!tableId) return null;
+  try {
+    const localDefault = readLocalViews(localStorage, tableId).find(({isDefault}) => isDefault);
+    const record = readDeviceRecord(JSON.parse(localStorage.getItem(getDeviceRecordStorageKey(tableId)) ?? 'null'));
+    const state = localDefault?.state ?? record?.tabs.find(({id}) => id === record.activeId)?.state;
+    if (!state) return null;
+    const {sorting, columnFilters, globalFilter, pageSize} = state;
+    return {sorting, columnFilters, globalFilter, pageSize, pageIndex: 0};
   } catch {
     return null;
   }
@@ -91,6 +111,12 @@ export function getInitialServerState<TData extends RowData = RowData>(
     readonly search?: URLSearchParams;
     /** The table's columns. Required for `search` to be read. */
     readonly columns?: readonly DataTableColumnDef<TData>[];
+    /**
+     * The table has `views`. The seed then starts from the tab the table will open on. A remote
+     * `viewStore`'s default view cannot be read here, so on a new device the first query may
+     * differ from the one the table settles on.
+     */
+    readonly views?: boolean;
   },
 ): ServerTableState {
   const defaults: ServerTableState = {
@@ -100,11 +126,15 @@ export function getInitialServerState<TData extends RowData = RowData>(
     globalFilter: partialDefaults.globalFilter ?? '',
   };
   const url = readUrl(options?.search, options?.columns, defaults);
+  const view = options?.views ? readView(tableId) : null;
+  // A first visit with views on opens a tab seeded from the stored entry, at page 1.
   const stored = readStored(tableId);
-  if (!url && !stored) return defaults;
+  const below = options?.views && stored ? {...stored, pageIndex: 0} : stored;
+  if (!url && !view && !below) return defaults;
   return resolveInitialState({
     url,
-    stored,
+    view: view ?? undefined,
+    stored: below,
     defaults,
     ownedFilterIds: new Set(urlFilterColumns(options?.columns ?? []).map(({id}) => id)),
   });

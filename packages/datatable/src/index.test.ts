@@ -21,8 +21,11 @@ import type {
   DataTableFeatures,
   DataTableProps,
   DataTableUrlState,
+  DataTableViewStore,
   ParsedTableSearch,
   RowData,
+  SavedView,
+  SavedViewState,
   TableSearchOptions,
 } from './index';
 import * as server from './server';
@@ -141,6 +144,14 @@ describe('public types', () => {
       .toEqualTypeOf<TableSearchOptions<Row>>();
     expectTypeOf(dataTable.parseTableSearch<Row>).returns.toEqualTypeOf<ParsedTableSearch>();
     expectTypeOf(dataTable.serializeTableSearch<Row>).returns.toEqualTypeOf<URLSearchParams>();
+  });
+
+  it('takes a view store, whose views hold plain state', () => {
+    expectTypeOf<DataTableProps<Row>['views']>().toEqualTypeOf<boolean | undefined>();
+    expectTypeOf<DataTableProps<Row>['viewStore']>().toEqualTypeOf<DataTableViewStore | undefined>();
+    expectTypeOf<DataTableViewStore['save']>().returns.toEqualTypeOf<Promise<SavedView>>();
+    expectTypeOf<SavedView['state']>().toEqualTypeOf<SavedViewState>();
+    expectTypeOf(dataTable.getInitialServerState).parameter(2).toExtend<{readonly views?: boolean} | undefined>();
   });
 });
 

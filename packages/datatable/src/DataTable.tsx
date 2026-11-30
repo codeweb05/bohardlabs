@@ -25,8 +25,11 @@ import {FilterChips} from './toolbar/FilterChips';
 import type {DataTableColumnDef, DataTableProps, RowData} from './types';
 import {DEFAULT_HEADER_CASE, DEFAULT_PAGE_SIZE, DEFAULT_PAGE_SIZE_OPTIONS} from './types';
 import {useInitialUrl, useUrlState} from './url/useUrlState';
-import {useDataTableState} from './useDataTableState';
+import {useDataTableState, type TableSnapshot} from './useDataTableState';
 import {useTableInstance} from './useTableInstance';
+import {SavedViewsBar} from './views/SavedViewsBar';
+import {useSavedViews, useViewPreferences} from './views/useSavedViews';
+import {useViewSync} from './views/useViewSync';
 
 /**
  * A server-driven data table: TanStack Table for the engine, MUI for the shell.
@@ -80,6 +83,8 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
     totalRows,
     tableId,
     urlState,
+    views = false,
+    viewStore,
     getRowId,
 
     // Loading/Error states
@@ -201,24 +206,47 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
   const urlOptions = {columns, defaults: {sorting: initialSorting, pageSize: initialPageSize}};
   const initialUrl = useInitialUrl(urlState, urlOptions);
 
-  // All state management extracted to hook
-  const state = useDataTableState({
-    tableId,
-    initialUrl,
-    initialPageSize,
-    onServerStateChange,
-    initialSorting,
-    initialFilters,
-    initialGlobalFilter,
-    initialColumnOrder,
-    initialColumnPinning: readInitialPinning(initialColumnPinning),
+  // The column layout the props declare, which views and the stored entry are measured against.
+  const defaultLayout = {
+    columnOrder: initialColumnOrder,
+    columnPinning: readInitialPinning(initialColumnPinning),
     // A column declared `hidden` starts hidden; `initialColumnVisibility` has the last word.
-    initialColumnVisibility: {
+    columnVisibility: {
       ...Object.fromEntries(
         columns.filter((column) => column.hidden && column.enableHiding !== false).map((column) => [column.id, false]),
       ),
       ...initialColumnVisibility,
     },
+  };
+  const viewOptions = {columns, defaults: {sorting: initialSorting, pageSize: initialPageSize, layout: defaultLayout}};
+
+  // Saved views resolve the tab in front before the state is seeded, so the first query is its own.
+  // The table's state is only there after the views, so a view reaches it through this ref.
+  const applyView = useRef<(snapshot: Required<TableSnapshot>) => void>(() => undefined);
+  const preferences = useViewPreferences(views, tableId);
+  const savedViews = useSavedViews({
+    enabled: views,
+    tableId,
+    viewStore,
+    options: viewOptions,
+    initialUrl,
+    preferences,
+    apply: (snapshot) => applyView.current(snapshot),
+  });
+
+  // All state management extracted to hook
+  const state = useDataTableState({
+    tableId,
+    initialUrl,
+    initialView: savedViews?.initial,
+    initialPageSize,
+    onServerStateChange,
+    initialSorting,
+    initialFilters,
+    initialGlobalFilter,
+    initialColumnOrder: defaultLayout.columnOrder,
+    initialColumnPinning: defaultLayout.columnPinning,
+    initialColumnVisibility: defaultLayout.columnVisibility,
     columnIds: columns.map((column) => column.id),
     onColumnOrderChange,
     onColumnVisibilityChange,
@@ -230,6 +258,9 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
     data,
   });
   useUrlState({urlState, options: urlOptions, initialUrl, table: state});
+
+  // The live state flows into the tab in front, and a view brought to the front into the table.
+  useViewSync(savedViews, state, viewOptions, applyView);
 
   const valueFormat = dateFormats?.value ?? DATE_API_FORMAT;
 
@@ -412,6 +443,8 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
               }),
             }}
           >
+            <SavedViewsBar views={savedViews} />
+
             {/* Toolbar */}
             {showToolbar && (
               <DataTableToolbar

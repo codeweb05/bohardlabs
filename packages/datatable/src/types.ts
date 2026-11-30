@@ -790,6 +790,17 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    */
   readonly urlState?: DataTableUrlState;
   /**
+   * Show saved views as tabs above the toolbar. Each tab holds its own filters, search, sort,
+   * page size and column layout, and saves itself as it changes. Needs `tableId`; without one
+   * it is ignored, with a warning in development.
+   */
+  readonly views?: boolean;
+  /**
+   * Where saved views are kept, with `views`. Defaults to this browser's localStorage under
+   * `tableId`. Pass one to keep views on your backend. Unnamed tabs never reach it.
+   */
+  readonly viewStore?: DataTableViewStore;
+  /**
    * How to identify a row. Defaults to `row.id`, which {@link RowData} requires.
    * Override only when the stable identity lives somewhere else (a composite key, a uuid
    * under another name). Row selection and expansion state are keyed by this.
