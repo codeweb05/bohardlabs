@@ -263,7 +263,7 @@ After a background refetch, briefly highlight rows whose values changed.
 
 ## 14. Virtualization
 
-**What exists:** `enableVirtualization` and `VIRTUALIZATION_THRESHOLD` are declared here but nothing consumes them. A working implementation already exists one generation back at `admin-v2/src/components/DataTable/core/VirtualizedBody.tsx`: `useVirtualizer` over the row model, sized from `DENSITY_CONFIG[density].rowHeight`, with spacer rows top and bottom so the MUI `<TableBody>` keeps valid table markup.
+**What exists:** `VIRTUALIZATION_THRESHOLD` is exported but nothing consumes it. The `enableVirtualization`, `virtualRowHeight` and `virtualOverscan` props were declared and never read, and were removed in 3.0. A working implementation already exists one generation back at `admin-v2/src/components/DataTable/core/VirtualizedBody.tsx`: `useVirtualizer` over the row model, sized from `DENSITY_CONFIG[density].rowHeight`, with spacer rows top and bottom so the MUI `<TableBody>` keeps valid table markup.
 
 **What is missing:** port that file, then fix what it does not handle. Its `getScrollElement` walks `parentRef.current?.parentElement?.parentElement`, which silently returns null if `TableContainer` markup ever changes. Pass the scroll element down explicitly instead. It also drops `rowActions` (the prop is destructured to `_rowActions` and ignored) and predates row expansion, so expanded content has no measured height. Use `measureElement` for variable-height rows rather than a fixed estimate.
 

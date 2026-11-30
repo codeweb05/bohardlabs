@@ -178,15 +178,6 @@ calls `useTableEditing().startEdit(row)`.
 | `renderMobileCard`     | `(row: TData, actions?: readonly RowAction<TData>[]) => ReactNode` | no default                                  | Replace the built-in card entirely.         |
 | `cardTapAction`        | `'open' \| 'select'`                                               | `'open'` with `onRowClick`, else `'select'` | What a tap on a built-in card does.         |
 
-#### Declared, but no effect in this version
-
-These are in `DataTableProps`, so they type-check, but nothing in the package reads them.
-Setting one changes nothing. Do not build on them.
-
-`enableVirtualization`, `virtualRowHeight`, `virtualOverscan`, `loadingMessage`,
-`enableSelectAll`, `allowMultipleExpanded`, `ariaDescribedBy`, `onCellClick`,
-`onCellDoubleClick`, `onEditStart`, `onEditEnd`, `enableInlineEdit`, `editMode`.
-
 ### `ConfirmDialog(props: DataTableConfirmProps)`
 
 The dialog the table shows before a bulk action with `confirmMessage`. Usable on its own, and
@@ -434,22 +425,22 @@ Most keys are strings. These are functions:
 
 ## Other types
 
-| Type                                                          | What it is                                                                                                     |
-| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `RowData`                                                     | `{readonly id: string \| number; readonly [key: string]: unknown}`. Every `TData` extends it.                  |
-| `ServerTableState`                                            | `{pagination, sorting, columnFilters, globalFilter}`                                                           |
-| `DataTableFeatures`                                           | The react-table 9 feature set. First type argument of `Row`, `Column`, `Cell`, `CellContext`, `HeaderContext`. |
-| `Aggregate`                                                   | `'sum' \| 'avg' \| 'count' \| 'min' \| 'max' \| 'median' \| 'distinct'` or `(values) => number \| null`        |
-| `TableDensity`                                                | `'compact' \| 'comfortable' \| 'spacious'`                                                                     |
-| `HeaderCase`                                                  | `'capitalize' \| 'uppercase' \| 'lowercase' \| 'none'`                                                         |
-| `ExportFormat`                                                | `'csv' \| 'xlsx' \| 'json'`                                                                                    |
-| `MobileContentLayout`, `MobileOverflow`                       | Card layout options, see the column table                                                                      |
-| `FilterOption`                                                | `{label: string; value: string \| number \| boolean}`                                                          |
-| `CustomFilterProps<TData>`                                    | `{column, value, onChange}`                                                                                    |
-| `FilterComponentProps<TData>`                                 | `{column, table}`                                                                                              |
-| `EditCellProps<TData>`                                        | Props of a `renderEdit` editor                                                                                 |
-| `DataTableSlots`                                              | `{confirmDialog?: ComponentType<DataTableConfirmProps>}`                                                       |
-| `DataTableDateFormats`                                        | `{display?: string; value?: string}`                                                                           |
-| `DensityConfig`                                               | `{rowHeight, cellPadding, fontSize}`                                                                           |
-| `CellEventHandlers`, `RowEventHandlers`, `TableEventHandlers` | The event props of `DataTableProps`, grouped                                                                   |
-| `DataTableContextValue<TData>`                                | What `useDataTableContext()` returns                                                                           |
+| Type                                     | What it is                                                                                                     |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `RowData`                                | `{readonly id: string \| number; readonly [key: string]: unknown}`. Every `TData` extends it.                  |
+| `ServerTableState`                       | `{pagination, sorting, columnFilters, globalFilter}`                                                           |
+| `DataTableFeatures`                      | The react-table 9 feature set. First type argument of `Row`, `Column`, `Cell`, `CellContext`, `HeaderContext`. |
+| `Aggregate`                              | `'sum' \| 'avg' \| 'count' \| 'min' \| 'max' \| 'median' \| 'distinct'` or `(values) => number \| null`        |
+| `TableDensity`                           | `'compact' \| 'comfortable' \| 'spacious'`                                                                     |
+| `HeaderCase`                             | `'capitalize' \| 'uppercase' \| 'lowercase' \| 'none'`                                                         |
+| `ExportFormat`                           | `'csv' \| 'xlsx' \| 'json'`                                                                                    |
+| `MobileContentLayout`, `MobileOverflow`  | Card layout options, see the column table                                                                      |
+| `FilterOption`                           | `{label: string; value: string \| number \| boolean}`                                                          |
+| `CustomFilterProps<TData>`               | `{column, value, onChange}`                                                                                    |
+| `FilterComponentProps<TData>`            | `{column, table}`                                                                                              |
+| `EditCellProps<TData>`                   | Props of a `renderEdit` editor                                                                                 |
+| `DataTableSlots`                         | `{confirmDialog?: ComponentType<DataTableConfirmProps>}`                                                       |
+| `DataTableDateFormats`                   | `{display?: string; value?: string}`                                                                           |
+| `DensityConfig`                          | `{rowHeight, cellPadding, fontSize}`                                                                           |
+| `RowEventHandlers`, `TableEventHandlers` | The event props of `DataTableProps`, grouped                                                                   |
+| `DataTableContextValue<TData>`           | What `useDataTableContext()` returns                                                                           |

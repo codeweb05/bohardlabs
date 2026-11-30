@@ -157,8 +157,8 @@ const LONG_ARRAY = 40;
 
 /**
  * Cuts an array literal that runs past `LONG_ARRAY` lines down to its first item. The JSX
- * snippet prints a `data` prop in full, which for the virtualized table is five thousand
- * lines of rows above the one prop the story is about.
+ * snippet prints a `data` prop in full, which for a table of a hundred orders is thousands
+ * of lines of rows above the one prop the story is about.
  */
 function shortenArrays(code: string): string {
   const lines = code.split('\n');

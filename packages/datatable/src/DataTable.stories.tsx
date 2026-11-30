@@ -149,7 +149,7 @@ export const Empty: Story = {
 
 /** First load. The toolbar stays mounted so the layout does not jump when rows arrive. */
 export const Loading: Story = {
-  parameters: showcase('isLoading', 'loadingMessage', 'showToolbar'),
+  parameters: showcase('isLoading', 'showToolbar'),
   args: {data: [], isLoading: true},
 };
 
@@ -519,7 +519,6 @@ export const Selection: Story = {
     ...showcase(
       'enableRowSelection',
       'enableMultiRowSelection',
-      'enableSelectAll',
       'bulkActions',
       'initialRowSelection',
       'onRowSelectionChange',
@@ -527,7 +526,6 @@ export const Selection: Story = {
   },
   args: {
     enableRowSelection: true,
-    enableSelectAll: true,
     bulkActions,
     onRowSelectionChange: fn(),
   },
@@ -687,13 +685,7 @@ export const RowActions: Story = {
  * whole TanStack row, so it can reach the original record.
  */
 export const ExpandableRows: Story = {
-  parameters: showcase(
-    'enableExpanding',
-    'renderExpandedRow',
-    'allowMultipleExpanded',
-    'expandTrigger',
-    'animateExpansion',
-  ),
+  parameters: showcase('enableExpanding', 'renderExpandedRow', 'expandTrigger', 'animateExpansion'),
   args: {
     enableExpanding: true,
     renderExpandedRow: (row) => (
@@ -1952,28 +1944,6 @@ export const ServerSide: Story = {
     await userEvent.click(canvas.getByRole('button', {name: /next page/i}));
     await waitFor(() => expect(canvas.getByText('SW-1010')).toBeInTheDocument());
     await expect(canvas.queryByText('SW-1000')).not.toBeInTheDocument();
-  },
-};
-
-/**
- * Past `VIRTUALIZATION_THRESHOLD` rows the body renders a window instead of every row.
- * `maxHeight` is what gives the window something to scroll inside.
- */
-export const Virtualized: Story = {
-  parameters: showcase(
-    'enableVirtualization',
-    'virtualRowHeight',
-    'virtualOverscan',
-    'maxHeight',
-    'stickyHeader',
-    'enablePagination',
-  ),
-  args: {
-    data: makeOrders(500),
-    enableVirtualization: true,
-    enablePagination: false,
-    maxHeight: 480,
-    stickyHeader: true,
   },
 };
 

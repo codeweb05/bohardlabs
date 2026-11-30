@@ -113,17 +113,6 @@ Behaviour that changed in 2.0 without a deprecation: `cardTapAction` defaults to
 `onRowClick` is set, so a card tap on a phone opens the row instead of selecting it. Pass
 `cardTapAction="select"` for the 1.x behaviour.
 
-## Props that do nothing yet
-
-`DataTableProps` declares props that no code reads in this version. They type-check and have no
-effect: `enableVirtualization`, `virtualRowHeight`, `virtualOverscan`, `loadingMessage`,
-`enableSelectAll`, `allowMultipleExpanded`, `ariaDescribedBy`, `onCellClick`,
-`onCellDoubleClick`, `onEditStart`, `onEditEnd`, `enableInlineEdit`, `editMode`.
-
-Inline editing works without `enableInlineEdit`: give a column `enableEditing` and
-`editConfig`, pass `onRowEdit`, and start the edit from a custom cell with
-`useTableEditing().startEdit(row)`.
-
 ## Defaults that surprise
 
 - Filtering, global search, column ordering, column pinning and the Columns menu are **on** by

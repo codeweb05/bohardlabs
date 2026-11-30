@@ -612,12 +612,6 @@ export interface ServerSideTransformers<TData> {
 // EVENT HANDLER TYPES
 // ============================================================================
 
-/** Cell event handlers */
-export interface CellEventHandlers<TData extends RowData> {
-  readonly onCellClick?: (row: TData, columnId: string, cell: Cell<DataTableFeatures, TData, unknown>) => void;
-  readonly onCellDoubleClick?: (row: TData, columnId: string, cell: Cell<DataTableFeatures, TData, unknown>) => void;
-}
-
 /** Row event handlers */
 export interface RowEventHandlers<TData> {
   readonly onRowClick?: (row: TData) => void;
@@ -625,10 +619,8 @@ export interface RowEventHandlers<TData> {
 }
 
 /** Table event handlers */
-export interface TableEventHandlers<TData extends RowData> extends CellEventHandlers<TData>, RowEventHandlers<TData> {
+export interface TableEventHandlers<TData extends RowData> extends RowEventHandlers<TData> {
   readonly onSelectionChange?: (selectedRows: TData[]) => void;
-  readonly onEditStart?: (row: TData) => void;
-  readonly onEditEnd?: (row: TData, saved: boolean) => void;
   readonly onExportStart?: (format: ExportFormat) => void;
   readonly onExportComplete?: (format: ExportFormat, success: boolean) => void;
 }
@@ -1000,14 +992,6 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
   /** Allow more than one row selected. Default `true`; `false` gives radio-like behaviour. */
   readonly enableMultiRowSelection?: boolean;
   /**
-   * Header checkbox.
-   *
-   * In server-side mode it selects the CURRENT PAGE, because that is all the table holds.
-   * If the action needs to mean "all 4,000 matching rows", send the filter state to the
-   * server instead of a list of ids.
-   */
-  readonly enableSelectAll?: boolean;
-  /**
    * Rows selected on the first render, keyed by row id: `{'ord_1': true}`.
    *
    * @defaultValue `{}`
@@ -1052,22 +1036,12 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
 
   // Inline editing
   /**
-   * Edit in place. Columns opt in individually with `enableEditing` and an `editConfig`.
-   * Requires `onRowEdit`; without it an edit has nowhere to go.
-   */
-  readonly enableInlineEdit?: boolean;
-  /**
    * Persist an edit. Receives the row id and only the CHANGED fields, so it maps onto a
    * PATCH. Reject the promise to keep the row in edit mode and surface the error; resolve it
    * and the table exits edit mode. The table does not mutate `data`, so refetch or update
    * the cache in here.
    */
   readonly onRowEdit?: (rowId: string, data: Partial<TData>) => Promise<void>;
-  /**
-   * `'row'` puts the whole row into edit mode with one save; `'cell'` commits each cell on
-   * blur. Default `'row'`, which is the one that maps to a single request.
-   */
-  readonly editMode?: 'row' | 'cell';
 
   // Expanding rows
   /**
@@ -1084,8 +1058,6 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    * detail query rather than over-fetching every row up front.
    */
   readonly renderExpandedRow?: (row: Row<DataTableFeatures, TData>) => ReactNode;
-  /** Keep other rows expanded when one opens. Default `true`; `false` makes it accordion-like. */
-  readonly allowMultipleExpanded?: boolean;
   /**
    * What opens a row: the chevron, a click anywhere on the row, or both.
    * `'row'` and `'both'` conflict with `onRowClick` navigation, so pick one job for a click.
@@ -1184,23 +1156,6 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    */
   readonly exportRowLimit?: number;
 
-  // Virtualization
-  /**
-   * Render only the visible window of rows.
-   *
-   * For long unpaginated lists: it needs `maxHeight` to have something to scroll inside, and
-   * it pairs with `enablePagination={false}`. Below {@link VIRTUALIZATION_THRESHOLD} rows it
-   * costs more than it saves.
-   */
-  readonly enableVirtualization?: boolean;
-  /**
-   * Fixed row height in pixels, used to size the scroll area. A wrong value makes the
-   * scrollbar drift, so keep it in step with `density`.
-   */
-  readonly virtualRowHeight?: number;
-  /** Rows rendered beyond the viewport, trading memory for fewer blank frames while scrolling. */
-  readonly virtualOverscan?: number;
-
   // UI customization
   /**
    * Row height and padding preset. Persisted per `tableId` once the user picks one.
@@ -1241,8 +1196,6 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    * date range") rather than "No data", which tells the user nothing about what to change.
    */
   readonly emptyMessage?: string;
-  /** Overrides the loading label. Defaults to the `loading` entry in {@link DataTableLabels}. */
-  readonly loadingMessage?: string;
   /**
    * Render the toolbar (search, filters, column menu, density, export). Default `true`.
    * Turning it off does not disable the features, it only hides their controls.
@@ -1377,8 +1330,6 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    * ("Orders"), not the widget.
    */
   readonly ariaLabel?: string;
-  /** Id of an element describing the table, for a caption or a note that sits outside it. */
-  readonly ariaDescribedBy?: string;
 }
 
 // ============================================================================

@@ -30,8 +30,6 @@ type. The mistakes that come up most:
   pages the page it was given.
 - Passing sorting or pagination back in as props. The table owns that state and reports it
   through `onServerStateChange`; there is nothing to control.
-- Relying on a declared prop that does nothing yet, such as `enableVirtualization` or
-  `enableInlineEdit`. `gotchas.md` lists them.
 
 ## Install
 
