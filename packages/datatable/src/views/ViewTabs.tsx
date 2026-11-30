@@ -117,7 +117,8 @@ export function ViewTabs({
                 openMenu(tab.id, {element: event.currentTarget, position: {top: event.clientY, left: event.clientX}});
               }}
               onPointerDown={(event) => {
-                if (event.button !== 0) return;
+                // Touch and pen only: a mouse has right-click, and a slow click is not a request for a menu.
+                if ((event.pointerType !== 'touch' && event.pointerType !== 'pen') || event.button !== 0) return;
                 const element = event.currentTarget;
                 cancelPress();
                 press.current = setTimeout(() => openMenu(tab.id, {element, position: null}), LONG_PRESS_MS);

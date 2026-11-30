@@ -59,7 +59,7 @@ describe('ViewTabMenu', () => {
     renderTabs();
     const tab = screen.getByRole('tab', {name: 'This week'});
 
-    fireEvent.pointerDown(tab);
+    fireEvent.pointerDown(tab, {pointerType: 'touch'});
     act(() => {
       vi.advanceTimersByTime(300);
     });
@@ -69,7 +69,7 @@ describe('ViewTabMenu', () => {
     });
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 
-    fireEvent.pointerDown(tab);
+    fireEvent.pointerDown(tab, {pointerType: 'touch'});
     act(() => {
       vi.advanceTimersByTime(499);
     });
@@ -189,7 +189,17 @@ describe('ViewTabMenu', () => {
   it('opens no menu on a long press with a button other than the main one', () => {
     vi.useFakeTimers();
     renderTabs();
-    fireEvent.pointerDown(screen.getByRole('tab', {name: 'This week'}), {button: 2});
+    fireEvent.pointerDown(screen.getByRole('tab', {name: 'This week'}), {pointerType: 'pen', button: 2});
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('opens no menu when a mouse is held down, which right-click already covers', () => {
+    vi.useFakeTimers();
+    renderTabs();
+    fireEvent.pointerDown(screen.getByRole('tab', {name: 'This week'}), {pointerType: 'mouse'});
     act(() => {
       vi.advanceTimersByTime(500);
     });
