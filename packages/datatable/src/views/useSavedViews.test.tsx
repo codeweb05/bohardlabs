@@ -115,6 +115,7 @@ afterEach(() => {
   // Mocks first: one test blocks the storage getter, and clear() would throw through it.
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
   localStorage.clear();
 });
 
@@ -371,6 +372,40 @@ describe('useSavedViews', () => {
     rerender();
     expect(result.current?.record).toBe(first?.record);
     expect(store.list).toHaveBeenCalledTimes(1);
+  });
+
+  it('lists once, and keeps a pending save on its delay, when the parent passes a new store object each render', async () => {
+    vi.useFakeTimers();
+    storeDevice([tab('a', BLANK)], 'a');
+    const list = vi.fn(async () => [{id: 'a', name: 'a', isDefault: false, state: BLANK}]);
+    const save = vi.fn(async (_tableId: string, view: SavedView) => view);
+    // `viewStore={{list, save, remove}}` written inline: same members, a new object every render.
+    const inline = (): DataTableViewStore => ({list, save, remove: async () => undefined});
+    const {result, rerender} = renderHook(
+      (viewStore: DataTableViewStore) =>
+        useSavedViews({
+          enabled: true,
+          tableId: TABLE_ID,
+          viewStore,
+          options: OPTIONS,
+          initialUrl: undefined,
+          preferences: null,
+          apply: vi.fn(),
+        }),
+      {initialProps: inline()},
+    );
+    await act(async () => undefined);
+    act(() => result.current?.dispatch({type: 'update', id: 'a', state: FAILED}));
+
+    rerender(inline());
+
+    expect(list).toHaveBeenCalledTimes(1);
+    expect(save).not.toHaveBeenCalled();
+    // Async, so the save the timer sends settles inside act.
+    await act(async () => {
+      vi.advanceTimersByTime(800);
+    });
+    expect(save).toHaveBeenCalledTimes(1);
   });
 
   it('does nothing when views is off', () => {

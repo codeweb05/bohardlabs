@@ -798,6 +798,9 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
   /**
    * Where saved views are kept, with `views`. Defaults to this browser's localStorage under
    * `tableId`. Pass one to keep views on your backend. Unnamed tabs never reach it.
+   *
+   * Read when the table calls it, so an object written inline is fine. It is listed once, on
+   * mount: a different store passed later takes the next save, but is not listed.
    */
   readonly viewStore?: DataTableViewStore;
   /**

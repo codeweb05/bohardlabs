@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 
 import {isDevelopment} from '../isDevelopment';
 import {dropStaleColumns} from '../storage/preferences';
@@ -355,11 +355,13 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   // One entry per save sent and not answered yet, so a view can have several in flight.
   const inFlight = useRef<string[]>([]);
-  const latest = useRef({options, apply});
+  const [local] = useState(createLocalViewStore);
+  // The store is read when it is called, not depended on: a parent that writes `viewStore` inline
+  // hands a new object every render, which must not list again or flush a save early.
+  const latest = useRef({options, apply, store: viewStore ?? local});
   useEffect(() => {
-    latest.current = {options, apply};
+    latest.current = {options, apply, store: viewStore ?? local};
   });
-  const store = useMemo(() => viewStore ?? createLocalViewStore(), [viewStore]);
 
   useEffect(() => {
     if (enabled && tableId === undefined && isDevelopment()) {
@@ -441,7 +443,7 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
       const save = async () => {
         let stored: SavedView | null = null;
         try {
-          stored = await store.save(key, view);
+          stored = await latest.current.store.save(key, view);
         } catch (error) {
           if (isDevelopment()) console.warn(`[DataTable] Could not save the view "${name}":`, error);
         }
@@ -451,7 +453,7 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
       };
       void save();
     },
-    [key, store, changeViews, markStatus, settled],
+    [key, changeViews, markStatus, settled],
   );
 
   /** Sends the view 800 ms after the last change to it. */
@@ -554,13 +556,13 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
     async (id: string) => {
       clearTimeout(timers.current.get(id));
       timers.current.delete(id);
-      await store.remove(key, id);
+      await latest.current.store.remove(key, id);
       dirty.current.delete(id);
       writeStoredRecord(key, recordRef.current, dirty.current);
       markStatus(id, null);
       changeViews((current) => current.filter((view) => view.id !== id));
     },
-    [key, store, markStatus, changeViews],
+    [key, markStatus, changeViews],
   );
 
   useEffect(() => {
@@ -569,7 +571,7 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
     const load = async () => {
       let listed: SavedView[];
       try {
-        listed = await store.list(key);
+        listed = await latest.current.store.list(key);
       } catch (error) {
         if (!cancelled && isDevelopment()) {
           console.warn(`[DataTable] Could not list the saved views for "${key}":`, error);
@@ -593,7 +595,7 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
     return () => {
       cancelled = true;
     };
-  }, [mounted, key, store, commit, changeViews, context, send]);
+  }, [mounted, key, commit, changeViews, context, send]);
 
   if (!mounted) return null;
   const front = activeOf(record);
