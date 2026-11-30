@@ -236,6 +236,15 @@ export interface DataTableLabels {
   readonly deleteViewBody: string;
   readonly noViewsFound: string;
   readonly deleteViewFailed: string;
+
+  // Row detail
+  /** The detail panel's accessible name, and its heading when the row has no title. */
+  readonly rowDetail: string;
+  /** The open row's place in the list: `12 of 248`. `index` is `null` once a refetch dropped the row. */
+  readonly rowDetailIndex: (index: number | null, total: number) => string;
+  readonly previousRow: string;
+  readonly nextRow: string;
+  readonly closeRowDetail: string;
 }
 
 /** `1 row`, `1,284 rows`. */
@@ -411,4 +420,11 @@ export const DEFAULT_LABELS: DataTableLabels = {
   deleteViewBody: 'The view is removed for good, on every device.',
   noViewsFound: 'No views found',
   deleteViewFailed: 'Could not delete the view. Try again.',
+
+  rowDetail: 'Row detail',
+  rowDetailIndex: (index, total) =>
+    `${index === null ? '-' : index.toLocaleString('en')} of ${total.toLocaleString('en')}`,
+  previousRow: 'Previous row',
+  nextRow: 'Next row',
+  closeRowDetail: 'Close',
 };

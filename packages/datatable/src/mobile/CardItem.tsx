@@ -12,8 +12,8 @@ import {visibleRowActions} from '../rowActions';
 import {RowActionsMenu} from '../RowActionsMenu';
 import type {DataTableColumnDef, RowAction, RowData} from '../types';
 
-/** The columns a card shows, sorted by `mobileOrder`; the first is its title. */
-function cardColumns<TData extends RowData>(table: Table<DataTableFeatures, TData>) {
+/** The columns a card shows, sorted by `mobileOrder`; the first is its title, and the detail panel's. */
+export function cardColumns<TData extends RowData>(table: Table<DataTableFeatures, TData>) {
   return table
     .getAllLeafColumns()
     .filter((col) => {

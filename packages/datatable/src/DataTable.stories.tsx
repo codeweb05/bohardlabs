@@ -1667,6 +1667,11 @@ const HINDI_LABELS: DataTableLabels = {
   deleteViewBody: 'यह व्यू हर डिवाइस से हमेशा के लिए हटा दिया जाएगा।',
   noViewsFound: 'कोई व्यू नहीं मिला',
   deleteViewFailed: 'व्यू हटाया नहीं जा सका। फिर से कोशिश करें।',
+  rowDetail: 'पंक्ति विवरण',
+  rowDetailIndex: (index, total) => `${total} में से ${index ?? '-'}`,
+  previousRow: 'पिछली पंक्ति',
+  nextRow: 'अगली पंक्ति',
+  closeRowDetail: 'बंद करें',
 };
 
 // Column headers and cell content are the consumer's data, not the table's chrome, so they
