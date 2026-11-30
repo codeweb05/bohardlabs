@@ -122,11 +122,14 @@ The table. `columns` and `data` are the only required props. Everything below is
 
 See [Row detail](#row-detail).
 
-| Prop                | Type                        | Default             | What it does                                                                        |
-| ------------------- | --------------------------- | ------------------- | ----------------------------------------------------------------------------------- |
-| `renderRowDetail`   | `(row: TData) => ReactNode` | no default          | Turns on the detail panel and renders its body.                                     |
-| `rowDetailPosition` | `'right' \| 'bottom'`       | `'right'`           | A 480 px column on the right, or the bottom half. Full screen below the breakpoint. |
-| `rowDetailTitle`    | `(row: TData) => ReactNode` | the card title cell | The panel's heading.                                                                |
+| Prop                | Type                                               | Default                              | What it does                                                                               |
+| ------------------- | -------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `renderRowDetail`   | `(row: TData) => ReactNode`                        | no default                           | Turns on the detail panel and renders its body.                                            |
+| `rowDetailPosition` | `'right' \| 'bottom'`                              | `'right'`                            | A 480 px column on the right, or the bottom half. Full screen below the breakpoint.        |
+| `rowDetailTitle`    | `(row: TData) => ReactNode`                        | the card title cell                  | The panel's heading.                                                                       |
+| `rowDetailId`       | `string \| null`                                   | no default (the table keeps its own) | The open row's id. The panel opens, moves or closes whenever it changes; `null` closes it. |
+| `rowDetailRow`      | `TData`                                            | no default                           | The record for a `rowDetailId` that is not on the current page.                            |
+| `onRowDetailChange` | `(id: string \| null, row: TData \| null) => void` | no default                           | Reports the panel's own moves. Not called for a change `rowDetailId` made.                 |
 
 #### Inline editing
 
@@ -576,6 +579,23 @@ a row action opens the panel through `context.openRowDetail()`. A card tap opens
   refetch has dropped that row.
 - A change to the filters, search, sort or the view in front closes the panel and puts focus
   on the table: the row may not be on the page any more.
+
+### Controlled row detail
+
+Pass `rowDetailId` to keep the open row in the app's state, such as a route param, so a link
+opens the panel. The table still steps, counts, moves focus and closes on a filter change, and
+reports each of those moves through `onRowDetailChange(id, row)`, with `null, null` on close.
+It does not report a change the app made through `rowDetailId`, so writing the id back causes
+no loop. Without `rowDetailId` the panel keeps its own state, and `onRowDetailChange` still
+reports its moves.
+
+- An id on the current page opens that row, with its place in the count.
+- An id not on the page opens on `rowDetailRow` when the app passes the record, fetched by id.
+  The count shows "- of 120" and the step buttons are off, since the row's place in the list is
+  not known. A click on a row of the page opens it with its place. Without `rowDetailRow`, the panel
+  waits and opens as soon as a row with that id, or the record, arrives.
+- A filter, search, sort or view change closes the panel and reports `null`; the app clears
+  its param in that callback.
 
 ## Storage
 

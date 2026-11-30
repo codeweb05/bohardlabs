@@ -20,6 +20,10 @@ export interface UseTableRowDetailOptions<TData extends RowData> {
   readonly queryKey: string;
   /** Takes focus when the panel closes without the user, or after the row it was on has gone. */
   readonly container: RefObject<HTMLElement | null>;
+  /** `rowDetailId`, `rowDetailRow` and `onRowDetailChange`. */
+  readonly controlledId?: string | null;
+  readonly fallbackRow?: TData;
+  readonly onChange?: (id: string | null, row: TData | null) => void;
 }
 
 /** Group header rows hold no record of their own, so the panel steps over them. */
@@ -39,6 +43,7 @@ export function useTableRowDetail<TData extends RowData>(
   // The rows come off the stable `table`, so a compiled cache would keep the previous page.
   'use no memo';
   const {enabled, table, pagination, manualPagination, totalRows, loading, error, queryKey, container} = options;
+  const {controlledId, fallbackRow, onChange} = options;
   const rows: RowDetailRow<TData>[] = table
     .getRowModel()
     .rows.filter(steppable)
@@ -63,6 +68,9 @@ export function useTableRowDetail<TData extends RowData>(
     error,
     queryKey,
     setPageIndex: (pageIndex) => table.setPageIndex(pageIndex),
+    controlledId: enabled ? controlledId : undefined,
+    fallbackRow,
+    onChange,
   });
 
   const openId = detail.current?.id ?? null;
@@ -70,6 +78,8 @@ export function useTableRowDetail<TData extends RowData>(
   const [closedOn, setClosedOn] = useState<string | null>(null);
   const [returnId, setReturnId] = useState<string | null>(null);
   const [refocusing, setRefocusing] = useState(false);
+  // Opened again, by the user or by the app: focus no longer belongs to the row it last closed on.
+  if (openId !== null && closedOn !== null) setClosedOn(null);
 
   const open = (row: RowDetailRow<TData>) => {
     setClosedOn(null);

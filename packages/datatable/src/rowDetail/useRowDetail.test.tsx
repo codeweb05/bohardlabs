@@ -177,4 +177,90 @@ describe('useRowDetail', () => {
     expect(detail().canNext).toBe(false);
     expect(detail().canPrevious).toBe(true);
   });
+
+  describe('controlled by the app', () => {
+    it('opens on the id it is given, on the page', () => {
+      const {detail} = setup({controlledId: 'b'});
+      expect(detail().current).toEqual({id: 'b', row: {id: 'b', name: 'b'}, index: 2});
+    });
+
+    it('opens on the record it is given for an id not on the page, without an index or steps', () => {
+      const {detail} = setup({controlledId: 'z', fallbackRow: {id: 'z', name: 'Zed'}});
+      expect(detail().current).toEqual({id: 'z', row: {id: 'z', name: 'Zed'}, index: null});
+      expect(detail().canNext).toBe(false);
+      expect(detail().canPrevious).toBe(false);
+    });
+
+    it('waits for a row not on the page until the page or the record brings it, and says nothing meanwhile', () => {
+      const onChange = vi.fn();
+      const {detail, update} = setup({controlledId: 'c', onChange});
+      expect(detail().current).toBeNull();
+      update({rows: page(['c', 'd']), pageIndex: 1});
+      expect(detail().current).toMatchObject({id: 'c', index: 3});
+
+      update({controlledId: 'z'});
+      expect(detail().current).toBeNull();
+      update({fallbackRow: {id: 'z', name: 'Zed'}});
+      expect(detail().current).toMatchObject({id: 'z', index: null});
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('follows each change of the id, closing on null, and does not echo it back', () => {
+      const onChange = vi.fn();
+      const {detail, update} = setup({controlledId: null, onChange});
+      update({controlledId: 'a'});
+      expect(detail().current).toMatchObject({id: 'a'});
+      update({controlledId: 'b'});
+      expect(detail().current).toMatchObject({id: 'b'});
+      update({controlledId: null});
+      expect(detail().current).toBeNull();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('reports its own opens, steps and closes once each', () => {
+      const onChange = vi.fn();
+      const {detail, open, update} = setup({controlledId: null, onChange});
+      open('a');
+      expect(onChange).toHaveBeenLastCalledWith('a', {id: 'a', name: 'a'});
+      update({controlledId: 'a'});
+      act(() => detail().step('next'));
+      expect(onChange).toHaveBeenLastCalledWith('b', {id: 'b', name: 'b'});
+      // The app has not written it back yet: a render meanwhile does not report it again.
+      update({rows: page(['a', 'b'], ' (fresh)')});
+      act(() => detail().close());
+      expect(onChange).toHaveBeenLastCalledWith(null, null);
+      expect(onChange).toHaveBeenCalledTimes(3);
+    });
+
+    it('reports a step across a server page once the row arrives', () => {
+      const onChange = vi.fn();
+      const {detail, update} = setup({controlledId: 'b', onChange});
+      act(() => detail().step('next'));
+      update({pageIndex: 1, loading: true});
+      expect(onChange).not.toHaveBeenCalled();
+      update({loading: false, rows: page(['c', 'd'])});
+      expect(onChange).toHaveBeenCalledWith('c', {id: 'c', name: 'c'});
+      update({controlledId: 'c'});
+      expect(detail().current).toMatchObject({id: 'c', index: 3});
+    });
+
+    it('reports the close a filter change makes', () => {
+      const onChange = vi.fn();
+      const {detail, update} = setup({controlledId: 'a', onChange});
+      update({queryKey: 'q=acme'});
+      expect(detail().current).toBeNull();
+      expect(onChange).toHaveBeenCalledWith(null, null);
+    });
+
+    it('reports changes without controlling when only onChange is given', () => {
+      const onChange = vi.fn();
+      const {detail, open} = setup({onChange});
+      open('b');
+      act(() => detail().close());
+      expect(onChange.mock.calls).toEqual([
+        ['b', {id: 'b', name: 'b'}],
+        [null, null],
+      ]);
+    });
+  });
 });

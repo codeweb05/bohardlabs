@@ -1438,6 +1438,29 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
   readonly rowDetailPosition?: 'right' | 'bottom';
   /** The detail panel's heading. Defaults to the row's value in the card title column. */
   readonly rowDetailTitle?: (row: TData) => ReactNode;
+  /**
+   * The open row's id, as `getRowId` gives it, or `null` for a closed panel. Leave it out and the
+   * panel keeps its own state. Set, it opens, moves or closes the panel whenever it changes, so
+   * the panel can follow a route such as `/users/42`. The panel's own moves (a click, J and K,
+   * Escape, a filter change) are reported through `onRowDetailChange`, for the app to write
+   * back.
+   *
+   * An id not on the current page opens on `rowDetailRow` when that is given, else as soon as
+   * the row appears on the page.
+   */
+  readonly rowDetailId?: string | null;
+  /**
+   * The record for a `rowDetailId` that is not on the current page, such as a deep link to a
+   * row on page 3 or one the filters hide, fetched by the app. The panel shows it with a `-` in
+   * place of its place in the list, and does not step from it.
+   */
+  readonly rowDetailRow?: TData;
+  /**
+   * Called when the open row changes: a click or a row action opens one, a step moves to
+   * another, Escape, the close button or a filter, search, sort or tab change closes it
+   * (`null, null`). Not called for a change `rowDetailId` made.
+   */
+  readonly onRowDetailChange?: (id: string | null, row: TData | null) => void;
 
   // Accessibility
   /**

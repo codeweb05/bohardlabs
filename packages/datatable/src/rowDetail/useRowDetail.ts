@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 
 import {IDLE, PAGE_CROSSING_TIMEOUT_MS, pageCrossing, type PageCrossing, type StepDirection} from './rowDetailMath';
 
@@ -21,6 +21,12 @@ export interface UseRowDetailOptions<TData> {
   /** Changes when the user changes filters, search or sort, which closes the panel. */
   readonly queryKey: string;
   readonly setPageIndex: (pageIndex: number) => void;
+  /** The open row's id from the app, `null` for closed. `undefined` leaves the panel to itself. */
+  readonly controlledId?: string | null;
+  /** The record for a `controlledId` that is not on the page. */
+  readonly fallbackRow?: TData;
+  /** Each change of the open row the panel made itself, not one `controlledId` made. */
+  readonly onChange?: (id: string | null, row: TData | null) => void;
 }
 
 /** The row the panel shows. */
@@ -62,22 +68,91 @@ function reach(index: number | null, total: number, crossing: PageCrossing) {
   };
 }
 
+/** The row for an id from the app: on the page, else the record the app fetched for it. */
+function findShown<TData>(
+  rows: readonly RowDetailRow<TData>[],
+  fallbackRow: TData | undefined,
+  id: string | null | undefined,
+): Shown<TData> | null {
+  if (id === null || id === undefined) return null;
+  const row = rows.find((candidate) => candidate.id === id)?.original ?? fallbackRow;
+  return row === undefined ? null : {id, row};
+}
+
+/**
+ * Follows the id the app passes: the panel moves whenever it changes, whatever it showed. An id
+ * whose row is not here yet waits, and opens once the row or its record arrives. Returns the
+ * waiting id, or null.
+ */
+function useFollowApp<TData>(
+  controlledId: string | null | undefined,
+  find: (id: string | null | undefined) => Shown<TData> | null,
+  queryChanged: boolean,
+  show: (next: Shown<TData> | null) => void,
+): string | null {
+  const [seenId, setSeenId] = useState(controlledId);
+  const [waiting, setWaiting] = useState(() => (controlledId && !find(controlledId) ? controlledId : null));
+
+  if (controlledId !== undefined && seenId !== controlledId) {
+    setSeenId(controlledId);
+    const next = find(controlledId);
+    show(next);
+    setWaiting(controlledId !== null && !next ? controlledId : null);
+    return waiting;
+  }
+  if (queryChanged) {
+    if (waiting !== null) setWaiting(null);
+    return null;
+  }
+  const arrived = waiting === null ? null : find(waiting);
+  if (arrived) {
+    show(arrived);
+    setWaiting(null);
+  }
+  return waiting;
+}
+
+/** Tells the app about each move the panel made, once: a refetch that replaces the record is no move. */
+function useReportMoves<TData>(
+  shown: Shown<TData> | null,
+  controlledId: string | null | undefined,
+  waiting: string | null,
+  onChange: ((id: string | null, row: TData | null) => void) | undefined,
+) {
+  const shownId = shown?.id ?? null;
+  const shownRow = shown?.row ?? null;
+  const told = useRef<string | null>(controlledId ?? null);
+  useEffect(() => {
+    if (waiting !== null || shownId === told.current) return;
+    told.current = shownId;
+    // The app's own move needs no echo.
+    if (controlledId !== undefined && shownId === controlledId) return;
+    onChange?.(shownId, shownRow);
+  }, [shownId, shownRow, controlledId, waiting, onChange]);
+}
+
 /**
  * The open detail row, tracked by id so a refetch that replaces every row object keeps the panel
  * on the same record, and the stepping across page boundaries, client and server alike.
  */
 export function useRowDetail<TData>(options: UseRowDetailOptions<TData>): RowDetailState<TData> {
   const {rows, pageIndex, rowsBefore, total, loading, error, queryKey, setPageIndex} = options;
-  const [shown, setShown] = useState<Shown<TData> | null>(null);
+  const {controlledId, fallbackRow, onChange} = options;
+  const find = (id: string | null | undefined) => findShown(rows, fallbackRow, id);
+  const [shown, setShown] = useState<Shown<TData> | null>(() => find(controlledId));
   const [crossing, setCrossing] = useState<PageCrossing>(IDLE);
   const [seenQuery, setSeenQuery] = useState(queryKey);
-
   // A different list from the user's own filters, search or sort: what was open is not in it.
-  if (seenQuery !== queryKey) {
+  const queryChanged = seenQuery !== queryKey;
+  if (queryChanged) {
     setSeenQuery(queryKey);
     setShown(null);
     setCrossing(IDLE);
   }
+  const waiting = useFollowApp(controlledId, find, queryChanged, (next) => {
+    setShown(next);
+    setCrossing(IDLE);
+  });
 
   const ids = rows.map(({id}) => id);
   const at = shown ? ids.indexOf(shown.id) : -1;
@@ -109,6 +184,8 @@ export function useRowDetail<TData>(options: UseRowDetailOptions<TData>): RowDet
     );
     return () => clearTimeout(timer);
   }, [pending]);
+
+  useReportMoves(shown, controlledId, waiting, onChange);
 
   const open = (row: RowDetailRow<TData>) => {
     setShown({id: row.id, row: row.original});

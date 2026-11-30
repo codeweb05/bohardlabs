@@ -199,6 +199,9 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
     renderRowDetail,
     rowDetailPosition = 'right',
     rowDetailTitle,
+    rowDetailId,
+    rowDetailRow,
+    onRowDetailChange,
 
     // Events
     onRowClick,
@@ -352,6 +355,9 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
     // A tab switch closes the panel too, even onto a view with the same filters.
     queryKey: JSON.stringify([state.sorting, state.columnFilters, state.globalFilter, savedViews?.record.activeId]),
     container: contentRef,
+    controlledId: rowDetailId,
+    fallbackRow: rowDetailRow,
+    onChange: onRowDetailChange,
   });
 
   // Compute selected rows lazily — only when bulk actions or onSelectionChange exist

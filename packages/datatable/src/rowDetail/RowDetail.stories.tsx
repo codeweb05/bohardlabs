@@ -1,12 +1,12 @@
 import type {Theme} from '@mui/material';
-import {Box, TextField, ThemeProvider, Typography, createTheme} from '@mui/material';
+import {Box, Button, TextField, ThemeProvider, Typography, createTheme} from '@mui/material';
 import type {Decorator, Meta, StoryObj} from '@storybook/react-vite';
 import {useEffect, useState} from 'react';
 import {expect, fn, screen, userEvent, waitFor, within} from 'storybook/test';
 
 import {DataTable} from '../DataTable';
 import {makeOrders, type Order} from '../stories/fixtures';
-import type {DataTableColumnDef, ServerTableState} from '../types';
+import type {DataTableColumnDef, DataTableProps, ServerTableState} from '../types';
 
 const ORDERS = makeOrders(40);
 const PAGE_SIZE = 10;
@@ -61,7 +61,7 @@ async function closeWithEscape() {
  * A server that takes 300 ms per page and, like `placeholderData`, keeps the previous page on
  * screen until the next one lands.
  */
-function ServerDemo() {
+function ServerDemo(props: Partial<DataTableProps<Order>>) {
   const [requested, setRequested] = useState(0);
   const [shown, setShown] = useState(0);
   const fetching = requested !== shown;
@@ -84,9 +84,33 @@ function ServerDemo() {
       onServerStateChange={(state: ServerTableState) => setRequested(state.pagination.pageIndex)}
       renderRowDetail={renderRowDetail}
       ariaLabel="Orders"
+      {...props}
     />
   );
 }
+
+/**
+ * A page at `/orders/:orderId` as a router would drive it: the param is the open row, and the
+ * panel writes its own moves back. `found` stands in for the record the app fetches by id.
+ */
+function RoutedDemo({initialId = null}: {readonly initialId?: string | null}) {
+  const [orderId, setOrderId] = useState<string | null>(initialId);
+  const found = ORDERS.find((order) => order.id === orderId);
+  return (
+    <Box sx={{display: 'flex', flexDirection: 'column', gap: 2}}>
+      <Box sx={{display: 'flex', gap: 2, alignItems: 'center'}}>
+        <Typography component="output" aria-label="Route" variant="body2">
+          {orderId ? `/orders/${orderId}` : '/orders'}
+        </Typography>
+        <Button onClick={() => setOrderId('order-35')}>Link to SW-1034</Button>
+      </Box>
+      <ServerDemo rowDetailId={orderId} rowDetailRow={found} onRowDetailChange={(id) => setOrderId(id)} />
+    </Box>
+  );
+}
+
+const routeOf = (canvasElement: HTMLElement) =>
+  within(canvasElement).getByRole('status', {name: 'Route', hidden: true});
 
 // The card layout is chosen by the theme's `sm` breakpoint. Raising it past any screen puts
 // the test run, whatever its window, on the layout a phone gets.
@@ -107,9 +131,9 @@ const meta = {
   component: DataTable<Order>,
   parameters: {
     layout: 'padded',
-    controls: {include: ['renderRowDetail', 'rowDetailPosition', 'rowDetailTitle', 'getRowId']},
+    controls: {include: ['renderRowDetail', 'rowDetailPosition', 'rowDetailTitle', 'rowDetailId', 'getRowId']},
     docs: {
-      controls: {include: ['renderRowDetail', 'rowDetailPosition', 'rowDetailTitle', 'getRowId']},
+      controls: {include: ['renderRowDetail', 'rowDetailPosition', 'rowDetailTitle', 'rowDetailId', 'getRowId']},
       description: {
         component: [
           'With `renderRowDetail`, a row click opens the row in a panel beside the table, so a list',
@@ -254,5 +278,43 @@ export const FormInsidePanel: Story = {
     await expect(note).toHaveValue('jk');
     await expect(dialog.getByText('1 of 40')).toBeInTheDocument();
     await closeWithEscape();
+  },
+};
+
+/**
+ * `rowDetailId` and `onRowDetailChange` keep a route in step with the panel. A deep link opens
+ * the panel on load; a click, a step across a server page and Escape each write the route back.
+ */
+export const ControlledByRoute: Story = {
+  render: () => <RoutedDemo initialId="order-3" />,
+  play: async ({canvasElement}) => {
+    const dialog = within(await panel());
+    await expect(dialog.getByRole('heading', {name: 'SW-1002'})).toBeInTheDocument();
+    await expect(dialog.getByText('3 of 40')).toBeInTheDocument();
+    await closeWithEscape();
+    await expect(routeOf(canvasElement)).toHaveTextContent('/orders');
+    await waitFor(() => expect(rowOf(canvasElement, 'SW-1002')).toHaveFocus());
+
+    await userEvent.click(within(canvasElement).getByText('SW-1009'));
+    await expect(routeOf(canvasElement)).toHaveTextContent('/orders/order-10');
+    await userEvent.keyboard('j');
+    await expect(await within(await panel()).findByRole('heading', {name: 'SW-1010'})).toBeInTheDocument();
+    // SW-1010 opens the next server page; the route follows once that page has loaded.
+    await waitFor(() => expect(routeOf(canvasElement)).toHaveTextContent('/orders/order-11'));
+  },
+};
+
+/**
+ * A deep link to a row on another page opens on the record the app fetched, passed as
+ * `rowDetailRow`. Its place in the list is not known on this page, so the count shows a dash.
+ */
+export const DeepLinkToAnotherPage: Story = {
+  render: () => <RoutedDemo />,
+  play: async ({canvasElement}) => {
+    await userEvent.click(within(canvasElement).getByRole('button', {name: 'Link to SW-1034'}));
+    const dialog = within(await panel());
+    await expect(dialog.getByRole('heading', {name: 'SW-1034'})).toBeInTheDocument();
+    await expect(dialog.getByText('- of 40')).toBeInTheDocument();
+    await expect(dialog.getByRole('button', {name: 'Next row'})).toBeDisabled();
   },
 };

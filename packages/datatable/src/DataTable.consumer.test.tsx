@@ -432,3 +432,113 @@ describe('views on the built-in store, as an app lives with it', () => {
     expect(screen.getByRole('textbox', {name: L.globalSearch})).toHaveValue('Role 2');
   });
 });
+
+/** A route such as `/roles/:roleId` that the panel keeps in step: the param is the open row. */
+function RoutedRoles({initialId = null, ...props}: Partial<DataTableProps<TestRole>> & {initialId?: string | null}) {
+  const [roleId, setRoleId] = useState<string | null>(initialId);
+  return (
+    <>
+      <output aria-label="Route">{roleId ?? 'none'}</output>
+      <button type="button" onClick={() => setRoleId(null)}>
+        Back to the list
+      </button>
+      <button type="button" onClick={() => setRoleId('role-4')}>
+        Link to Role 4
+      </button>
+      <ServerRoles rowDetailId={roleId} onRowDetailChange={(id) => setRoleId(id)} {...props} />
+    </>
+  );
+}
+
+const route = () => screen.getByRole('status', {name: 'Route', hidden: true});
+
+describe('row detail controlled by the route', () => {
+  it('opens a deep link to a row on the page, with its place in the list', () => {
+    render(<RoutedRoles initialId="role-3" />);
+    expect(within(panel()).getByRole('heading', {name: 'Role 3'})).toBeInTheDocument();
+    expect(within(panel()).getByText('3 of 30')).toBeInTheDocument();
+    expect(rowOf('Role 3')).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('opens a deep link to a row on another page from the record the app fetched', () => {
+    render(<RoutedRoles initialId="role-25" rowDetailRow={rows[24]} />);
+    expect(within(panel()).getByRole('heading', {name: 'Role 25'})).toBeInTheDocument();
+    expect(within(panel()).getByText('Detail of Role 25')).toBeInTheDocument();
+    expect(within(panel()).getByText('- of 30')).toBeInTheDocument();
+    expect(within(panel()).getByRole('button', {name: 'Next row'})).toBeDisabled();
+    expect(route()).toHaveTextContent('role-25');
+  });
+
+  it('writes a click, J across a server page and Escape to the route, and returns focus to the row', async () => {
+    render(<RoutedRoles />);
+    await userEvent.click(screen.getByText('Role 10'));
+    expect(route()).toHaveTextContent('role-10');
+
+    await userEvent.keyboard('j');
+    expect(await within(panel()).findByText('Detail of Role 11')).toBeInTheDocument();
+    // The route is written once the next page has loaded, which can trail the heading under load.
+    await waitFor(() => expect(route()).toHaveTextContent('role-11'));
+    expect(within(panel()).getByText('11 of 30')).toBeInTheDocument();
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(route()).toHaveTextContent('none');
+    await waitFor(() => expect(rowOf('Role 11')).toHaveFocus());
+  });
+
+  it('follows a route change: another row, then closed, with focus on the table', async () => {
+    render(<RoutedRoles initialId="role-2" />);
+    await userEvent.click(screen.getByRole('button', {name: 'Link to Role 4', hidden: true}));
+    expect(within(panel()).getByRole('heading', {name: 'Role 4'})).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', {name: 'Back to the list', hidden: true}));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('data-table-content')).toHaveFocus());
+  });
+
+  it('closes on a search and clears the route', async () => {
+    const user = userEvent.setup();
+    render(<RoutedRoles initialId="role-2" />);
+    await user.click(within(panel()).getByRole('button', {name: 'Close'}));
+    await user.type(screen.getByRole('textbox', {name: L.globalSearch, hidden: true}), 'Role');
+    await user.click(screen.getByText('Role 5'));
+    expect(route()).toHaveTextContent('role-5');
+
+    await user.type(screen.getByRole('textbox', {name: L.globalSearch, hidden: true}), ' 1');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(route()).toHaveTextContent('none');
+  });
+
+  it('writes a row action opening the panel to the route', async () => {
+    const onRowClick = vi.fn();
+    render(
+      <RoutedRoles
+        onRowClick={onRowClick}
+        rowActions={[{id: 'open', label: 'Open', onClick: (_role, {openRowDetail}) => openRowDetail()}]}
+      />,
+    );
+    await userEvent.click(within(rowOf('Role 2')).getByRole('button', {name: 'Actions'}));
+    await userEvent.click(screen.getByRole('menuitem', {name: 'Open'}));
+    expect(route()).toHaveTextContent('role-2');
+    expect(onRowClick).not.toHaveBeenCalled();
+  });
+
+  it('opens a deep link on a phone, full screen over the cards', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockImplementation((query: string) => ({
+        matches: query.includes('max-width'),
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    );
+    render(<RoutedRoles initialId="role-3" />);
+    expect(within(panel()).getByText('3 of 30')).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+});

@@ -519,3 +519,49 @@ const rowActions: RowAction<Order>[] = [
 
 `rowDetailPosition="bottom"` opens the panel over the lower half of the screen instead. On a
 phone it takes the whole screen either way, and a card tap opens it.
+
+### Keep the open row in the route
+
+With `rowDetailId` the open row lives in the app's state, so a link to `/orders/SW-1034`
+opens the panel. This is TanStack Router, with an optional `$orderId` param on the list route.
+Story: `DataTable/Row detail/Controlled By Route`.
+
+```tsx
+import {useQuery} from '@tanstack/react-query';
+import {createFileRoute, useNavigate} from '@tanstack/react-router';
+
+export const Route = createFileRoute('/orders/{-$orderId}')({component: OrdersPage});
+
+function OrdersPage() {
+  const {orderId} = Route.useParams();
+  const navigate = useNavigate({from: Route.fullPath});
+  const orders = useOrders(); // the page of rows, as in recipe 2
+  // A shared link may name an order that is on another page: fetch it by id.
+  const onPage = orders.data?.rows.some((order) => order.id === orderId);
+  const linked = useQuery({
+    queryKey: ['order', orderId],
+    queryFn: () => fetchOrder(orderId!),
+    enabled: orderId !== undefined && orders.data !== undefined && !onPage,
+  });
+
+  return (
+    <DataTable
+      {...orders.tableProps}
+      renderRowDetail={(order) => <OrderSummary order={order} />}
+      rowDetailId={orderId ?? null}
+      rowDetailRow={linked.data}
+      onRowDetailChange={(id) => navigate({params: {orderId: id ?? undefined}, search: (prev) => prev, replace: true})}
+      ariaLabel="Orders"
+    />
+  );
+}
+```
+
+- `replace: true` keeps J and K from filling the history with one entry per row. Use a push
+  when Back should close the panel instead.
+- The table does not call `onRowDetailChange` for a change that came from the route, so Back
+  and Forward move the panel without writing the URL again.
+- A row on another page opens on `rowDetailRow`, with "-" for its place in the count and the
+  step buttons off. Without the fetch, the panel opens once a page holding that id arrives.
+- A filter or search change closes the panel and calls `onRowDetailChange(null, null)`, which
+  takes the param out of the URL.
