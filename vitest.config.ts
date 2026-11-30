@@ -51,8 +51,15 @@ export default defineConfig({
         plugins: [storybookTest({configDir: storybookConfigDir})],
         // Vite discovering a new dependency mid-run reloads the page under the test, which
         // Vitest reports as a lost suite rather than as what it is. These are imported from
-        // the preview config, which the scanner does not crawl, so they are named here.
-        optimizeDeps: {include: ['storybook/viewport']},
+        // the preview config, which the scanner does not crawl, so they are named here. The
+        // arrow icons are the row detail panel's; a cold cache found them mid-run.
+        optimizeDeps: {
+          include: [
+            'storybook/viewport',
+            '@mui/icons-material/KeyboardArrowDown',
+            '@mui/icons-material/KeyboardArrowUp',
+          ],
+        },
         test: {
           // Overridden to `storybook:<configDir>` when the Storybook panel runs this; the
           // name here is what a CLI run and `--project` filtering see.
