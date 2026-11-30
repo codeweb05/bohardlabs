@@ -706,7 +706,7 @@ Read the `component-authoring` skill first.
 - Modify: `packages/datatable/src/views/ViewTabs.tsx`
 - Test: `packages/datatable/src/views/ViewTabMenu.test.tsx`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
   - `opens on right-click`, `on a 500 ms long press`, `from the tab's menu button`.
   - `lists Rename, Duplicate, Set as default, Reset to column defaults, Close tab, Delete view, Move left, Move right`.
@@ -715,14 +715,31 @@ Read the `component-authoring` skill first.
   - `reorders by drag`.
   - `disables Move left on the first tab and Move right on the last`.
 
-- [ ] **Step 2: Run** `vitest run --project @vt-labs/datatable src/views`. Expected: fail.
+- [x] **Step 2: Run** `vitest run --project @vt-labs/datatable src/views`. Expected: fail.
 
-- [ ] **Step 3: Implement.** Reuse the pointer handling from `ColumnOrdering`; if it does not
+- [x] **Step 3: Implement.** Reuse the pointer handling from `ColumnOrdering`; if it does not
       factor out cleanly, say so in the commit and keep keyboard Move as the guaranteed path.
 
-- [ ] **Step 4: Run** the same. Expected: pass.
+- [x] **Step 4: Run** the same. Expected: pass.
 
-- [ ] **Step 5: Commit**: `feat(datatable): add the view tab menu and tab reordering`.
+- [x] **Step 5: Commit**: `feat(datatable): add the view tab menu and tab reordering`.
+
+**As built:**
+
+- Drag does not factor out of `ColumnOrdering`: its drag state sits inline in that component, tied
+  to column indexes. Tabs use the same native HTML5 drag events (`draggable`, `dragstart`,
+  `dragover`, `drop`) and report `onMove(id, offset)`. Move left and Move right in the menu are the
+  keyboard path.
+- The menu opens three ways: right-click (at the pointer), a 500 ms press with the primary button,
+  and a "View options" button after "+" that acts on the tab in front. The button sits outside the
+  tablist because a tab cannot hold an interactive child (axe `nested-interactive`).
+- `ViewTabs` takes `onMenuAction(id, action)` and `onMove(id, by)`. `ViewTabAction` lists the
+  actions the owner runs (`duplicate`, `setDefault`, `unsetDefault`, `reset`, `close`, `delete`);
+  Rename goes through `onEditingChange`.
+- The menu restores focus itself after its exit transition, except after Rename, so MUI's focus
+  restore does not blur the name field as it opens.
+- The drag test was tightened after review: it drags both ways and drops a tab on itself, and the
+  red run failed on the move callback rather than on the `draggable` attribute.
 
 ---
 

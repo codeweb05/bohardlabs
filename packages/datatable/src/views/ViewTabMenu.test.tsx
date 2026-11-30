@@ -1,0 +1,174 @@
+/**
+ * The tab menu: three ways to open it (right-click, a long press, the menu button for keyboard
+ * users), the items a view and a draft get, and reordering by drag or by Move left / right.
+ */
+import {act, fireEvent} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type {ComponentProps} from 'react';
+import {afterEach, describe, expect, it, vi} from 'vitest';
+
+import {render, screen, waitFor} from '../test/test-utils';
+import type {SavedViewState} from '../types';
+import type {DeviceTab} from './deviceRecord';
+import {ViewTabs} from './ViewTabs';
+
+const STATE: SavedViewState = {version: 1, sorting: [], columnFilters: [], globalFilter: '', pageSize: 25};
+
+const TABS: DeviceTab[] = [
+  {id: 'a', name: 'Failed jobs', stored: true, state: STATE},
+  {id: 'b', name: 'This week', stored: true, state: STATE},
+  {id: 'draft', name: null, stored: false, state: STATE},
+];
+
+function renderTabs(props: Partial<ComponentProps<typeof ViewTabs>> = {}) {
+  const callbacks = {
+    onActivate: vi.fn(),
+    onNew: vi.fn(),
+    onRename: vi.fn(),
+    onEditingChange: vi.fn(),
+    onRetry: vi.fn(),
+    onMenuAction: vi.fn(),
+    onMove: vi.fn(),
+  };
+  const view = render(
+    <ViewTabs tabs={TABS} activeId="a" defaultId={null} status="saved" editingId={null} {...callbacks} {...props} />,
+  );
+  return {...view, ...callbacks};
+}
+
+const itemNames = () => screen.getAllByRole('menuitem').map((item) => item.textContent);
+
+/** MUI keeps a menu mounted through its exit transition. */
+const menuClosed = async () => waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('ViewTabMenu', () => {
+  it('opens on right-click, for the tab that was clicked', () => {
+    const {onMenuAction} = renderTabs();
+    fireEvent.contextMenu(screen.getByRole('tab', {name: 'This week'}));
+    fireEvent.click(screen.getByRole('menuitem', {name: 'Duplicate'}));
+    expect(onMenuAction).toHaveBeenCalledWith('b', 'duplicate');
+  });
+
+  it('opens on a 500 ms long press, and not on a shorter one', () => {
+    vi.useFakeTimers();
+    renderTabs();
+    const tab = screen.getByRole('tab', {name: 'This week'});
+
+    fireEvent.pointerDown(tab);
+    act(() => vi.advanceTimersByTime(300));
+    fireEvent.pointerUp(tab);
+    act(() => vi.advanceTimersByTime(500));
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+    fireEvent.pointerDown(tab);
+    act(() => vi.advanceTimersByTime(499));
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(1));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+
+  it("opens from the tab's menu button, for the tab in front", async () => {
+    const user = userEvent.setup();
+    const {onMenuAction} = renderTabs({activeId: 'b'});
+    await user.click(screen.getByRole('button', {name: 'View options'}));
+    await user.click(screen.getByRole('menuitem', {name: 'Close tab'}));
+    expect(onMenuAction).toHaveBeenCalledWith('b', 'close');
+    await menuClosed();
+  });
+
+  it('lists Rename, Duplicate, Set as default, Reset to column defaults, Move left, Move right, Close tab, Delete view', async () => {
+    const user = userEvent.setup();
+    const {onEditingChange, onMenuAction} = renderTabs();
+    fireEvent.contextMenu(screen.getByRole('tab', {name: 'This week'}));
+    expect(itemNames()).toEqual([
+      'Rename',
+      'Duplicate',
+      'Set as default',
+      'Reset to column defaults',
+      'Move left',
+      'Move right',
+      'Close tab',
+      'Delete view',
+    ]);
+
+    await user.click(screen.getByRole('menuitem', {name: 'Rename'}));
+    expect(onEditingChange).toHaveBeenCalledWith('b');
+    await menuClosed();
+
+    fireEvent.contextMenu(screen.getByRole('tab', {name: 'This week'}));
+    await user.click(screen.getByRole('menuitem', {name: 'Set as default'}));
+    await menuClosed();
+    fireEvent.contextMenu(screen.getByRole('tab', {name: 'This week'}));
+    await user.click(screen.getByRole('menuitem', {name: 'Reset to column defaults'}));
+    await menuClosed();
+    fireEvent.contextMenu(screen.getByRole('tab', {name: 'This week'}));
+    await user.click(screen.getByRole('menuitem', {name: 'Delete view'}));
+    expect(onMenuAction.mock.calls).toEqual([
+      ['b', 'setDefault'],
+      ['b', 'reset'],
+      ['b', 'delete'],
+    ]);
+  });
+
+  it('hides Delete and Set as default on a draft', () => {
+    renderTabs();
+    fireEvent.contextMenu(screen.getByRole('tab', {name: 'Untitled view'}));
+    expect(itemNames()).toEqual([
+      'Rename',
+      'Duplicate',
+      'Reset to column defaults',
+      'Move left',
+      'Move right',
+      'Close tab',
+    ]);
+  });
+
+  it('shows Unset default on the default view', async () => {
+    const user = userEvent.setup();
+    const {onMenuAction} = renderTabs({defaultId: 'a'});
+    fireEvent.contextMenu(screen.getByRole('tab', {name: /^Failed jobs/}));
+    expect(screen.queryByRole('menuitem', {name: 'Set as default'})).not.toBeInTheDocument();
+    await user.click(screen.getByRole('menuitem', {name: 'Unset default'}));
+    expect(onMenuAction).toHaveBeenCalledWith('a', 'unsetDefault');
+  });
+
+  it('reorders by drag, by the offset from the dragged tab to the one it is dropped on', () => {
+    const {onMove} = renderTabs();
+    const first = screen.getByRole('tab', {name: 'Failed jobs'});
+    const last = screen.getByRole('tab', {name: 'Untitled view'});
+
+    fireEvent.dragStart(first);
+    fireEvent.dragOver(last);
+    fireEvent.drop(last);
+    expect(onMove).toHaveBeenLastCalledWith('a', 2);
+
+    fireEvent.dragStart(last);
+    fireEvent.dragOver(first);
+    fireEvent.drop(first);
+    expect(onMove).toHaveBeenLastCalledWith('draft', -2);
+
+    // Dropped back on itself, nothing moves.
+    fireEvent.dragStart(first);
+    fireEvent.drop(first);
+    expect(onMove).toHaveBeenCalledTimes(2);
+    expect(first).toHaveAttribute('draggable', 'true');
+  });
+
+  it('disables Move left on the first tab and Move right on the last', async () => {
+    const user = userEvent.setup();
+    const {onMove} = renderTabs();
+    fireEvent.contextMenu(screen.getByRole('tab', {name: 'Failed jobs'}));
+    expect(screen.getByRole('menuitem', {name: 'Move left'})).toHaveAttribute('aria-disabled', 'true');
+    await user.click(screen.getByRole('menuitem', {name: 'Move right'}));
+    expect(onMove).toHaveBeenCalledWith('a', 1);
+    await menuClosed();
+
+    fireEvent.contextMenu(screen.getByRole('tab', {name: 'Untitled view'}));
+    expect(screen.getByRole('menuitem', {name: 'Move right'})).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('menuitem', {name: 'Move left'})).not.toHaveAttribute('aria-disabled');
+  });
+});

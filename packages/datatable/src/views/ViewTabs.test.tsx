@@ -32,6 +32,8 @@ function renderTabs(props: Partial<ComponentProps<typeof ViewTabs>> = {}) {
     onRename: vi.fn(),
     onEditingChange: vi.fn(),
     onRetry: vi.fn(),
+    onMenuAction: vi.fn(),
+    onMove: vi.fn(),
   };
   const view = render(
     <ViewTabs tabs={TABS} activeId="a" defaultId={null} status="saved" editingId={null} {...callbacks} {...props} />,
@@ -69,7 +71,15 @@ describe('ViewTabs', () => {
     await user.dblClick(screen.getByRole('tab', {name: 'Failed jobs'}));
     expect(onEditingChange).toHaveBeenCalledWith('a');
 
-    const callbacks = {onActivate: vi.fn(), onNew: vi.fn(), onRetry: vi.fn(), onRename, onEditingChange};
+    const callbacks = {
+      onActivate: vi.fn(),
+      onNew: vi.fn(),
+      onRetry: vi.fn(),
+      onRename,
+      onEditingChange,
+      onMenuAction: vi.fn(),
+      onMove: vi.fn(),
+    };
     rerender(<ViewTabs tabs={TABS} activeId="a" defaultId={null} status="saved" editingId="a" {...callbacks} />);
     const field = screen.getByRole('textbox', {name: 'View name'});
     expect(field).toHaveFocus();
@@ -97,7 +107,15 @@ describe('ViewTabs', () => {
     const {rerender, onRetry} = renderTabs();
     expect(screen.getByRole('status')).toHaveTextContent('Saved');
 
-    const callbacks = {onActivate: vi.fn(), onNew: vi.fn(), onRename: vi.fn(), onEditingChange: vi.fn(), onRetry};
+    const callbacks = {
+      onActivate: vi.fn(),
+      onNew: vi.fn(),
+      onRename: vi.fn(),
+      onEditingChange: vi.fn(),
+      onRetry,
+      onMenuAction: vi.fn(),
+      onMove: vi.fn(),
+    };
     rerender(<ViewTabs tabs={TABS} activeId="a" defaultId={null} status="saving" editingId={null} {...callbacks} />);
     expect(screen.getByRole('status')).toHaveTextContent('Saving…');
 
@@ -157,6 +175,8 @@ describe('ViewTabs', () => {
           onRename={vi.fn()}
           onEditingChange={vi.fn()}
           onRetry={vi.fn()}
+          onMenuAction={vi.fn()}
+          onMove={vi.fn()}
         />
       </DataTableLabelsProvider>,
     );

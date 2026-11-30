@@ -1,13 +1,24 @@
 import AddIcon from '@mui/icons-material/Add';
 import CheckIcon from '@mui/icons-material/Check';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
 import StarIcon from '@mui/icons-material/Star';
 import {Box, Button, InputBase, Tab, Tabs, Typography} from '@mui/material';
-import {useRef, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 
 import {useLabels} from '../i18n';
 import {ToolbarIconButton} from '../ToolbarIconButton';
 import type {DeviceTab} from './deviceRecord';
 import type {ViewSaveStatus} from './useSavedViews';
+import {type ViewTabAction, ViewTabMenu, type ViewTabMenuAnchor} from './ViewTabMenu';
+
+/** How long a press has to be held before it opens the tab menu, as on a touch screen. */
+const LONG_PRESS_MS = 500;
+
+interface OpenMenu {
+  readonly id: string;
+  readonly anchor: ViewTabMenuAnchor;
+  readonly open: boolean;
+}
 
 interface ViewTabsProps {
   /** The tabs open on this device, in order. */
@@ -25,6 +36,10 @@ interface ViewTabsProps {
   /** A rename was committed with a non-empty name. */
   readonly onRename: (id: string, name: string) => void;
   readonly onRetry: () => void;
+  /** A tab menu item was picked for the tab `id`. */
+  readonly onMenuAction: (id: string, action: ViewTabAction) => void;
+  /** Move the tab `id` by `by` places, negative to the left. */
+  readonly onMove: (id: string, by: number) => void;
 }
 
 /**
@@ -43,10 +58,36 @@ export function ViewTabs({
   onNew,
   onRename,
   onRetry,
+  onMenuAction,
+  onMove,
 }: Readonly<ViewTabsProps>) {
   const labels = useLabels();
   const strip = useRef<HTMLDivElement>(null);
   const editing = tabs.find(({id}) => id === editingId);
+
+  const [menu, setMenu] = useState<OpenMenu | null>(null);
+  const menuTab = menu ? tabs.find(({id}) => id === menu.id) : undefined;
+  const menuIndex = menuTab ? tabs.indexOf(menuTab) : -1;
+  // Rename hands focus to the name field; every other way out returns it to where the menu opened.
+  const restoreFocus = useRef(true);
+  const press = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const dragged = useRef<string | null>(null);
+  useEffect(() => () => clearTimeout(press.current), []);
+
+  const openMenu = (id: string, anchor: ViewTabMenuAnchor) => setMenu({id, anchor, open: true});
+  const closeMenu = (restore: boolean) => {
+    restoreFocus.current = restore;
+    setMenu((current) => current && {...current, open: false});
+  };
+  const cancelPress = () => clearTimeout(press.current);
+
+  const drop = (targetId: string) => {
+    const sourceId = dragged.current;
+    dragged.current = null;
+    const from = tabs.findIndex(({id}) => id === sourceId);
+    const to = tabs.findIndex(({id}) => id === targetId);
+    if (sourceId !== null && from >= 0 && to >= 0 && from !== to) onMove(sourceId, to - from);
+  };
 
   return (
     <Box sx={{display: 'flex', alignItems: 'flex-end', gap: 0.5, px: 1, pt: 0.5, bgcolor: 'action.hover'}}>
@@ -65,6 +106,28 @@ export function ViewTabs({
               value={tab.id}
               data-view-id={tab.id}
               onDoubleClick={() => onEditingChange(tab.id)}
+              onContextMenu={(event) => {
+                event.preventDefault();
+                openMenu(tab.id, {element: event.currentTarget, position: {top: event.clientY, left: event.clientX}});
+              }}
+              onPointerDown={(event) => {
+                if (event.button !== 0) return;
+                const element = event.currentTarget;
+                cancelPress();
+                press.current = setTimeout(() => openMenu(tab.id, {element, position: null}), LONG_PRESS_MS);
+              }}
+              onPointerUp={cancelPress}
+              onPointerLeave={cancelPress}
+              draggable
+              onDragStart={() => {
+                cancelPress();
+                dragged.current = tab.id;
+              }}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => {
+                event.preventDefault();
+                drop(tab.id);
+              }}
               label={<TabLabel tab={tab} isDefault={tab.id === defaultId} hidden={tab.id === editingId} />}
               sx={{
                 minHeight: 36,
@@ -94,7 +157,41 @@ export function ViewTabs({
         <ToolbarIconButton label={labels.newView} onClick={onNew}>
           <AddIcon fontSize="small" />
         </ToolbarIconButton>
+        {/* Outside the tabs, since a tab cannot hold a button; it acts on the tab in front. */}
+        <ToolbarIconButton
+          label={labels.viewMenu}
+          onClick={(event) => openMenu(activeId, {element: event.currentTarget, position: null})}
+        >
+          <MoreVertIcon fontSize="small" />
+        </ToolbarIconButton>
       </Box>
+      {menu && menuTab && (
+        <ViewTabMenu
+          open={menu.open}
+          anchor={menu.anchor}
+          tab={menuTab}
+          isDefault={menuTab.id === defaultId}
+          isFirst={menuIndex === 0}
+          isLast={menuIndex === tabs.length - 1}
+          onRename={() => {
+            closeMenu(false);
+            onEditingChange(menuTab.id);
+          }}
+          onAction={(action) => {
+            closeMenu(true);
+            onMenuAction(menuTab.id, action);
+          }}
+          onMove={(by) => {
+            closeMenu(true);
+            onMove(menuTab.id, by);
+          }}
+          onClose={() => closeMenu(true)}
+          onExited={() => {
+            if (restoreFocus.current && menu.anchor.element.isConnected) menu.anchor.element.focus();
+            setMenu(null);
+          }}
+        />
+      )}
       <Box sx={{flex: 1}} />
       <Typography
         role="status"
