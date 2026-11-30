@@ -266,6 +266,7 @@ export function DataTableToolbar<TData extends RowData>({
               fontSize: {xs: '0.75rem', sm: '0.8125rem'},
               minWidth: 'auto',
               px: 1.5,
+              color: primaryOnTint,
             }}
           >
             {labels.resetFilters}
