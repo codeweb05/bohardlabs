@@ -746,6 +746,16 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    */
   readonly tableId?: string;
   /**
+   * Keep filters, search, sort, page and page size in the URL. Column layout never goes
+   * there. Pass `useBrowserUrlState()` when nothing else owns the URL, or wrap your router
+   * (see recipes).
+   *
+   * A URL that holds any of the table's keys decides the state on mount, ahead of the
+   * stored entry. After that a change is a new history entry, or a replace when only the
+   * search moved, and back and forward are applied without being written back.
+   */
+  readonly urlState?: DataTableUrlState;
+  /**
    * How to identify a row. Defaults to `row.id`, which {@link RowData} requires.
    * Override only when the stable identity lives somewhere else (a composite key, a uuid
    * under another name). Row selection and expansion state are keyed by this.

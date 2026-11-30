@@ -24,6 +24,7 @@ import {DataTableToolbar} from './toolbar/DataTableToolbar';
 import {FilterChips} from './toolbar/FilterChips';
 import type {DataTableColumnDef, DataTableProps, RowData} from './types';
 import {DEFAULT_HEADER_CASE, DEFAULT_PAGE_SIZE, DEFAULT_PAGE_SIZE_OPTIONS} from './types';
+import {useInitialUrl, useUrlState} from './url/useUrlState';
 import {useDataTableState} from './useDataTableState';
 import {useTableInstance} from './useTableInstance';
 
@@ -78,6 +79,7 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
     data,
     totalRows,
     tableId,
+    urlState,
     getRowId,
 
     // Loading/Error states
@@ -195,9 +197,14 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down(mobileBreakpoint));
 
+  // The URL is read once, before the state is seeded, so the first render already shows it.
+  const urlOptions = {columns, defaults: {sorting: initialSorting, pageSize: initialPageSize}};
+  const initialUrl = useInitialUrl(urlState, urlOptions);
+
   // All state management extracted to hook
   const state = useDataTableState({
     tableId,
+    initialUrl,
     initialPageSize,
     onServerStateChange,
     initialSorting,
@@ -222,6 +229,7 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
     initialGrouping,
     data,
   });
+  useUrlState({urlState, options: urlOptions, initialUrl, table: state});
 
   const valueFormat = dateFormats?.value ?? DATE_API_FORMAT;
 

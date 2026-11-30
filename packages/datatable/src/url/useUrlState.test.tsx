@@ -235,6 +235,9 @@ describe('useUrlState, reading the URL on mount', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     renderHook(() => useHarness({urlState: memoryUrl('status=nope,nope&page=0').adapter}));
     expect(warn.mock.calls).toEqual([
+      [
+        '[DataTable] The column "q" has the id of a URL key the table reserves (q, sort, page, size), so its filter stays out of the URL.',
+      ],
       ['[DataTable] Ignored the URL param "status": no option "nope".'],
       ['[DataTable] Ignored the URL param "page": not a whole number of at least 1.'],
     ]);

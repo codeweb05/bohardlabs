@@ -86,6 +86,11 @@ export {getInitialServerState} from './getInitialServerState';
 export {useTableServerState} from './useTableServerState';
 export type {UseTableServerStateOptions, UseTableServerStateResult} from './useTableServerState';
 
+// URL state. The table reads and writes the URL through a `DataTableUrlState` adapter and
+// imports no router; the codec is exported for anyone writing an adapter of their own.
+export {parseTableSearch, serializeTableSearch} from './url/searchCodec';
+export type {ParsedTableSearch, TableSearchOptions} from './url/searchCodec';
+
 // Storage. Only needed to migrate an app's existing persisted keys onto the package.
 export {DEFAULT_STORAGE_PREFIX, getTableStateStorageKey} from './storage/storageKey';
 
@@ -122,6 +127,7 @@ export type {
   DataTableDateFormats,
   DataTableProps,
   DataTableSlots,
+  DataTableUrlState,
   DensityConfig,
   EditCellProps,
   EditFieldType,

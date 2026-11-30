@@ -15,7 +15,16 @@ import type {ReactNode} from 'react';
 import {describe, expect, expectTypeOf, it} from 'vitest';
 
 import * as dataTable from './index';
-import type {CustomFilterProps, DataTableColumnDef, DataTableFeatures, RowData} from './index';
+import type {
+  CustomFilterProps,
+  DataTableColumnDef,
+  DataTableFeatures,
+  DataTableProps,
+  DataTableUrlState,
+  ParsedTableSearch,
+  RowData,
+  TableSearchOptions,
+} from './index';
 import * as server from './server';
 
 /** Every runtime export of the main entry, alphabetical. Add to this list only with intent. */
@@ -31,6 +40,8 @@ const PUBLIC_API = [
   'VIRTUALIZATION_THRESHOLD',
   'getInitialServerState',
   'getTableStateStorageKey',
+  'parseTableSearch',
+  'serializeTableSearch',
   'useDataTable',
   'useDataTableContext',
   'useInlineEdit',
@@ -119,6 +130,16 @@ describe('public types', () => {
       DataTableColumnDef<Row, number>
     >();
     expectTypeOf<'total'>().not.toExtend<NonNullable<DataTableColumnDef<Row>['aggregationFn']>>();
+  });
+
+  it('takes a URL adapter whose subscribe is optional, and the codec types its options and result', () => {
+    expectTypeOf<DataTableProps<Row>['urlState']>().toEqualTypeOf<DataTableUrlState | undefined>();
+    expectTypeOf({read: () => new URLSearchParams(), write: () => undefined}).toExtend<DataTableUrlState>();
+    expectTypeOf(dataTable.parseTableSearch<Row>)
+      .parameter(1)
+      .toEqualTypeOf<TableSearchOptions<Row>>();
+    expectTypeOf(dataTable.parseTableSearch<Row>).returns.toEqualTypeOf<ParsedTableSearch>();
+    expectTypeOf(dataTable.serializeTableSearch<Row>).returns.toEqualTypeOf<URLSearchParams>();
   });
 });
 

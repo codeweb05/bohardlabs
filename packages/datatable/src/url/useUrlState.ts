@@ -9,6 +9,7 @@ import {
   ownedKeys,
   PAGE_KEY,
   parseTableSearch,
+  RESERVED_KEYS,
   SEARCH_KEY,
   serializeTableSearch,
   urlFilterColumns,
@@ -39,6 +40,17 @@ function warnIgnored(ignored: ParsedTableSearch['ignored']): void {
     if (seen.has(message)) continue;
     seen.add(message);
     console.warn(message);
+  }
+}
+
+/** A filterable column named like a reserved key gets no URL key. Its filter still works. */
+function warnReservedIds<TData extends RowData>(columns: TableSearchOptions<TData>['columns']): void {
+  for (const column of columns) {
+    if (column.filterConfig === undefined || column.enableFiltering === false || !RESERVED_KEYS.has(column.id))
+      continue;
+    console.warn(
+      `[DataTable] The column "${column.id}" has the id of a URL key the table reserves (${[...RESERVED_KEYS].join(', ')}), so its filter stays out of the URL.`,
+    );
   }
 }
 
@@ -207,7 +219,10 @@ export function useUrlState<TData extends RowData>({
     const owned = ownedKeys(optionsRef.current.columns);
     if (!hasNormalised.current) {
       hasNormalised.current = true;
-      if (isDevelopment()) warnIgnored(initialUrl?.search?.ignored ?? []);
+      if (isDevelopment()) {
+        warnReservedIds(optionsRef.current.columns);
+        warnIgnored(initialUrl?.search?.ignored ?? []);
+      }
       writeTable(urlState, own, owned, true, memory.current);
       return;
     }
