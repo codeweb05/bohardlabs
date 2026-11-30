@@ -56,6 +56,21 @@ export function ownedKeys<TData extends RowData>(columns: readonly DataTableColu
   return new Set([...RESERVED_KEYS, ...urlFilterColumns(columns).map((column) => column.id)]);
 }
 
+/** Stands for a value that is set but kept on this device: too long for the URL, or not writable. */
+const KEPT_LOCAL = '~';
+const MAX_VALUE_LENGTH = 200;
+
+/** The text as it goes in the URL: the marker when it is too long, a literal leading `~` escaped. */
+function capped(text: string): string {
+  if (text.length > MAX_VALUE_LENGTH) return KEPT_LOCAL;
+  return /^\\*~/.test(text) ? `\\${text}` : text;
+}
+
+/** Undoes the escape `capped` adds: one backslash off a value that starts with backslashes and a `~`. */
+function uncapped(raw: string): string {
+  return /^\\+~/.test(raw) ? raw.slice(1) : raw;
+}
+
 function sortText(sorting: SortingState): string {
   return sorting.map(({id, desc}) => `${desc ? '-' : ''}${id}`).join(',');
 }
@@ -67,8 +82,11 @@ function writeFilters<TData extends RowData>(
 ): void {
   for (const column of urlFilterColumns(columns)) {
     const filter = columnFilters.find(({id}) => id === column.id);
-    const text = filter ? encodeFilter(column.filterConfig.type, filter.value) : undefined;
-    if (text !== undefined) params.set(column.id, text);
+    if (!filter) continue;
+    const text = encodeFilter(column.filterConfig.type, filter.value);
+    if (text !== undefined) params.set(column.id, capped(text));
+    // A custom value JSON cannot hold is still set, so it stays on this device rather than vanishing.
+    else if (column.filterConfig.type === 'custom' && filter.value !== undefined) params.set(column.id, KEPT_LOCAL);
   }
 }
 
@@ -78,7 +96,7 @@ export function serializeTableSearch<TData extends RowData>(
   options: TableSearchOptions<TData>,
 ): URLSearchParams {
   const params = new URLSearchParams();
-  if (state.globalFilter) params.set(SEARCH_KEY, state.globalFilter);
+  if (state.globalFilter) params.set(SEARCH_KEY, capped(state.globalFilter));
   if (state.sorting) {
     const text = sortText(state.sorting);
     // An explicit "no sort" over a non-empty default is `sort=`, so it survives the trip.
@@ -127,12 +145,17 @@ function readFilters<TData extends RowData>(
   params: URLSearchParams,
   columns: readonly DataTableColumnDef<TData>[],
   ignored: Ignored[],
+  keptLocal: string[],
 ): ColumnFiltersState | undefined {
   const filters: {id: string; value: unknown}[] = [];
   for (const column of urlFilterColumns(columns)) {
     const raw = params.get(column.id);
     if (raw === null) continue;
-    const {value, problems} = decodeFilter(column.filterConfig.type, raw, column.filterConfig.options);
+    if (raw === KEPT_LOCAL) {
+      keptLocal.push(column.id);
+      continue;
+    }
+    const {value, problems} = decodeFilter(column.filterConfig.type, uncapped(raw), column.filterConfig.options);
     for (const reason of problems) ignored.push({key: column.id, reason});
     if (value !== undefined) filters.push({id: column.id, value});
   }
@@ -145,16 +168,18 @@ export function parseTableSearch<TData extends RowData>(
   options: TableSearchOptions<TData>,
 ): ParsedTableSearch {
   const ignored: Ignored[] = [];
+  const keptLocal: string[] = [];
   const state: {-readonly [K in keyof ServerTableState]?: ServerTableState[K]} = {};
 
   const search = params.get(SEARCH_KEY);
-  if (search !== null) state.globalFilter = search;
+  if (search === KEPT_LOCAL) keptLocal.push(SEARCH_KEY);
+  else if (search !== null) state.globalFilter = uncapped(search);
 
   const sort = params.get(SORT_KEY);
   const sorting = sort === null ? undefined : readSorting(sort, options.columns, ignored);
   if (sorting) state.sorting = sorting;
 
-  const columnFilters = readFilters(params, options.columns, ignored);
+  const columnFilters = readFilters(params, options.columns, ignored, keptLocal);
   if (columnFilters) state.columnFilters = columnFilters;
 
   const page = readCount(params, PAGE_KEY, ignored);
@@ -167,5 +192,5 @@ export function parseTableSearch<TData extends RowData>(
     state.pagination = pagination;
   }
 
-  return {state, keptLocal: [], ignored};
+  return {state, keptLocal, ignored};
 }

@@ -157,3 +157,139 @@ describe('parseTableSearch', () => {
     });
   });
 });
+
+const more: TableSearchOptions<Payment> = {
+  columns: [
+    ...columns,
+    {id: 'ref', header: 'Ref', filterConfig: {type: 'text'}},
+    {id: 'meta', header: 'Meta', filterConfig: {type: 'custom'}},
+    {id: 'due', header: 'Due', filterConfig: {type: 'date'}},
+    {id: 'paid', header: 'Paid', filterConfig: {type: 'boolean'}},
+  ],
+  defaults: {pageSize: 25},
+};
+
+describe('the cap, the marker and unreadable input', () => {
+  it('writes a value over 200 characters as the kept-locally marker', () => {
+    const long = 'x'.repeat(201);
+    const params = serializeTableSearch({globalFilter: long, columnFilters: [{id: 'ref', value: long}]}, more);
+    expect(params.toString()).toBe('q=%7E&ref=%7E');
+    const atCap = 'x'.repeat(200);
+    expect(serializeTableSearch({columnFilters: [{id: 'ref', value: atCap}]}, more).get('ref')).toBe(atCap);
+  });
+
+  it('reports a kept-locally key in keptLocal and not in state', () => {
+    expect(parseTableSearch(new URLSearchParams('ref=~&q=~&status=pending'), more)).toEqual({
+      state: {columnFilters: [{id: 'status', value: 'pending'}]},
+      keptLocal: ['q', 'ref'],
+      ignored: [],
+    });
+  });
+
+  it('escapes a literal value starting with a tilde', () => {
+    for (const value of ['~', '~abc', String.raw`\~x`, String.raw`\\~`]) {
+      const params = serializeTableSearch({globalFilter: value, columnFilters: [{id: 'ref', value}]}, more);
+      expect(params.get('ref')).toBe(`\\${value}`);
+      expect(parseTableSearch(params, more).state).toEqual({globalFilter: value, columnFilters: [{id: 'ref', value}]});
+    }
+    expect(parseTableSearch(new URLSearchParams('ref=a~'), more).state.columnFilters).toEqual([
+      {id: 'ref', value: 'a~'},
+    ]);
+  });
+
+  it('skips an unknown sort column and reports it', () => {
+    expect(parseTableSearch(new URLSearchParams('sort=-nope,created,fixed,-created'), more)).toEqual({
+      state: {sorting: [{id: 'created', desc: false}]},
+      keptLocal: [],
+      ignored: [
+        {key: 'sort', reason: 'no sortable column "nope"'},
+        {key: 'sort', reason: 'no sortable column "fixed"'},
+        {key: 'sort', reason: '"created" twice'},
+      ],
+    });
+    expect(parseTableSearch(new URLSearchParams('sort=nope'), more).state).toEqual({});
+  });
+
+  it('skips page=abc, page=0 and page=-1 and reports each', () => {
+    for (const page of ['abc', '0', '-1', '1.5', '99999999999999999999']) {
+      expect(parseTableSearch(new URLSearchParams({page}), more)).toEqual({
+        state: {},
+        keptLocal: [],
+        ignored: [{key: 'page', reason: 'not a whole number of at least 1'}],
+      });
+    }
+    expect(parseTableSearch(new URLSearchParams('size=0'), more).ignored).toEqual([
+      {key: 'size', reason: 'not a whole number of at least 1'},
+    ]);
+  });
+
+  it('skips a select token with no matching option and keeps the others', () => {
+    expect(parseTableSearch(new URLSearchParams('status=pending,nope'), more)).toEqual({
+      state: {columnFilters: [{id: 'status', value: ['pending']}]},
+      keptLocal: [],
+      ignored: [{key: 'status', reason: 'no option "nope"'}],
+    });
+  });
+
+  it('skips broken JSON for a custom filter', () => {
+    expect(parseTableSearch(new URLSearchParams('meta={'), more)).toEqual({
+      state: {},
+      keptLocal: [],
+      ignored: [{key: 'meta', reason: 'not valid JSON'}],
+    });
+  });
+
+  it('does not write a custom value that cannot be serialized', () => {
+    const cycle: {self?: unknown} = {};
+    cycle.self = cycle;
+    for (const value of [10n, cycle, () => 1]) {
+      const params = serializeTableSearch({columnFilters: [{id: 'meta', value}]}, more);
+      expect(params.get('meta')).toBe('~');
+      expect(parseTableSearch(params, more).keptLocal).toEqual(['meta']);
+    }
+    expect(serializeTableSearch({columnFilters: [{id: 'meta', value: undefined}]}, more).has('meta')).toBe(false);
+  });
+
+  const junk = [
+    '',
+    '~',
+    String.raw`\~`,
+    '\\',
+    String.raw`\\`,
+    ',',
+    ',,',
+    '..',
+    '...',
+    '-',
+    '--',
+    '-,',
+    'NaN',
+    'Infinity',
+    '-0',
+    '1e400',
+    '9'.repeat(400),
+    '{',
+    '[',
+    'null',
+    'undefined',
+    '%',
+    '%E0%A4%A',
+    '\u0000',
+    '\uD800',
+    '\u{1F642}',
+    ' ',
+    'true,false',
+    '0x10',
+    '__proto__',
+  ];
+  const keys = ['q', 'sort', 'page', 'size', 'status', 'amount', 'ref', 'meta', 'due', 'paid', 'created', 'other'];
+
+  it.each(keys)('never throws on arbitrary input for %s', (key) => {
+    expect(junk).toHaveLength(30);
+    for (const value of junk) {
+      const parsed = parseTableSearch(new URLSearchParams([[key, value]]), more);
+      expect(Array.isArray(parsed.ignored)).toBe(true);
+      expect(() => serializeTableSearch(parsed.state, more)).not.toThrow();
+    }
+  });
+});
