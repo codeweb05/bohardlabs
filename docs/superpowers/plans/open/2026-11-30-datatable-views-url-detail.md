@@ -898,11 +898,22 @@ Read the `component-authoring` skill first.
 - Create: `.changeset/datatable-saved-views.md` (`minor`)
 - Modify: `packages/datatable/docs/api.md` (props `views`, `viewStore`; types; new labels), `packages/datatable/docs/recipes.md` (a backend `viewStore` with React Query; views with URL state), `packages/datatable/docs/gotchas.md` (Persistence: what a view holds and what stays device-wide; drafts never reach the store; last write wins; a remote default view arrives after the first render on a new device), `packages/datatable/README.md`, `docs/packages/datatable/roadmap.md` (row 2), `docs/roadmap.md`
 
-- [ ] **Step 1: Write.**
+- [x] **Step 1: Write.**
 
-- [ ] **Step 2: Run** `pnpm format:check` and `pnpm lint` through check-agent. Expected: clean.
+- [x] **Step 2: Run** `pnpm format:check` and `pnpm lint` through check-agent. Expected: clean.
 
-- [ ] **Step 3: Commit**: `docs(datatable): document saved views`.
+- [x] **Step 3: Commit**: `docs(datatable): document saved views`.
+
+**As built:**
+
+- `api.md` has a Saved views section with the three public shapes, as built: `SavedView`
+  carries `isDefault`, `SavedViewState` holds layout as preferences, and `save` may answer with
+  a new `id`, which the table adopts. It states the default-flag behaviour: the table saves
+  both the old and the new default, and the local store also clears the flag on every other
+  view.
+- The changeset lists all 31 label keys, the four beyond the spec (`viewName`, `moveTabLeft`,
+  `moveTabRight`, `deleteViewFailed`) among them.
+- The recipe is numbered 10 and covers both the React Query store and views with URL state.
 
 ---
 

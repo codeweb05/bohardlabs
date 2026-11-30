@@ -22,14 +22,16 @@ The table. `columns` and `data` are the only required props. Everything below is
 
 #### Data and identity
 
-| Prop        | Type                                   | Default    | What it does                                                                                          |
-| ----------- | -------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------- |
-| `columns`   | `readonly DataTableColumnDef<TData>[]` | required   | Column definitions. Keep the array's identity stable (module constant or `useMemo`).                  |
-| `data`      | `readonly TData[]`                     | required   | The rows. In server mode, one page.                                                                   |
-| `totalRows` | `number`                               | no default | Rows on the server across all pages. Required with `manualPagination`.                                |
-| `tableId`   | `string`                               | no default | Persistence key in `localStorage`. Omit it for a stateless table. Two tables with one id share state. |
-| `urlState`  | `DataTableUrlState`                    | no default | Keep search, sort, filters, page and page size in the URL. See [URL state](#url-state).               |
-| `getRowId`  | `(row: TData) => string`               | `row.id`   | Row identity. Selection and expansion are keyed by it.                                                |
+| Prop        | Type                                   | Default      | What it does                                                                                          |
+| ----------- | -------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------- |
+| `columns`   | `readonly DataTableColumnDef<TData>[]` | required     | Column definitions. Keep the array's identity stable (module constant or `useMemo`).                  |
+| `data`      | `readonly TData[]`                     | required     | The rows. In server mode, one page.                                                                   |
+| `totalRows` | `number`                               | no default   | Rows on the server across all pages. Required with `manualPagination`.                                |
+| `tableId`   | `string`                               | no default   | Persistence key in `localStorage`. Omit it for a stateless table. Two tables with one id share state. |
+| `urlState`  | `DataTableUrlState`                    | no default   | Keep search, sort, filters, page and page size in the URL. See [URL state](#url-state).               |
+| `views`     | `boolean`                              | `false`      | Saved views as tabs above the toolbar. Needs `tableId`. See [Saved views](#saved-views).              |
+| `viewStore` | `DataTableViewStore`                   | localStorage | Where saved views are kept, with `views`. Pass one to keep them on your backend.                      |
+| `getRowId`  | `(row: TData) => string`               | `row.id`     | Row identity. Selection and expansion are keyed by it.                                                |
 
 #### Loading and errors
 
@@ -320,8 +322,10 @@ at the persisted page size.
 | `globalFilter`  | `string`                               | `''`                |
 | `search`        | `URLSearchParams`                      | none                |
 | `columns`       | `readonly DataTableColumnDef<TData>[]` | none                |
+| `views`         | `boolean`                              | `false`             |
 
-With `search` and `columns`, the seed reads the URL the way a table with `urlState` does, so
+With `views`, the seed starts from the tab the table will open on, as `getInitialServerState`
+does. With `search` and `columns`, the seed reads the URL the way a table with `urlState` does, so
 the first request matches the table's mount emit. `search` without `columns` is ignored, with a
 warning in development.
 
@@ -331,12 +335,17 @@ emit carries its own.
 
 ### `getInitialServerState(tableId, defaults, options?)`
 
-`(tableId: string | undefined, defaults: Partial<ServerTableState>, options?: {search?, columns?}) => ServerTableState`.
+`(tableId: string | undefined, defaults: Partial<ServerTableState>, options?: {search?, columns?, views?}) => ServerTableState`.
 The synchronous version of the hook's seeding, for a router loader or anywhere outside React.
 A slice missing from `defaults` starts empty, at page 1 of `DEFAULT_PAGE_SIZE`. Without a URL,
 it returns the defaults when `tableId` is undefined, nothing is stored, or the entry does not
 parse. With `search` and `columns`, a search holding any of the table's keys decides every
 slice, as it does for the table.
+
+With `views: true` and no URL deciding, the seed comes from the tab the table opens on: the
+local store's default view, then the tab last in front on this device, then the stored entry,
+always at page 1. A remote `viewStore` cannot be read here, so its default view is not seen and
+the first query on a new device may differ from the one the table settles on.
 
 ### `useBrowserUrlState()`
 
@@ -461,6 +470,65 @@ The URL format is a public contract, because bookmarks and shared links hold it:
 marker. Changing any of them breaks saved links, so it ships only in a major release. Renaming
 a column id changes its key, so treat that as a breaking change in your app.
 
+## Saved views
+
+With `views` and a `tableId`, the table shows its views as tabs above the toolbar, Chrome-like:
+"+" opens an unnamed tab, a double-click renames, a right-click, a long press or the "View
+options" button opens the tab menu (rename, duplicate, set as default, reset, move left and
+right, close, delete), and a "Saved views" menu lists every view with a search. Every change
+lands in the tab in front. A named view reaches the store 800 ms after the last change; an
+unnamed tab stays on this device and never reaches the store. Without `tableId`, `views` is
+ignored, with a warning in development.
+
+```ts
+interface SavedViewState {
+  readonly version: 1;
+  readonly sorting: SortingState;
+  readonly columnFilters: ColumnFiltersState;
+  readonly globalFilter: string;
+  readonly pageSize: number;
+  // Layout as preferences: only what differs from the column defaults.
+  readonly columnOrder?: ColumnOrderState;
+  readonly columnVisibility?: ColumnVisibilityState;
+  readonly columnSizing?: Record<string, number>;
+  readonly columnPinning?: ColumnPinningState;
+}
+
+interface SavedView {
+  readonly id: string;
+  readonly name: string;
+  readonly isDefault: boolean;
+  readonly state: SavedViewState;
+}
+
+interface DataTableViewStore {
+  list(tableId: string): Promise<SavedView[]>;
+  save(tableId: string, view: SavedView): Promise<SavedView>;
+  remove(tableId: string, viewId: string): Promise<void>;
+}
+```
+
+- `SavedViewState` is plain JSON, safe to store as it is. It never holds the page or the
+  selection. Density, cell wrap and grouping stay device-wide, in the `tableId` entry.
+- `save` creates or updates by `id`. Resolve with the stored view: when its `id` differs (a
+  backend that assigns ids), the table adopts it.
+- At most one view is the default. When the user changes the default, the table saves both
+  the new and the old default, so a backend store does not have to clear the flag itself. The
+  built-in local store also clears it on every other view when a view is saved as the default.
+- A rejected `save` turns the indicator into "Not saved, retry". A rejected `remove` keeps the
+  tab and says so in the delete dialog. A rejected `list` keeps the tabs this device had, with
+  a warning in development.
+- On load the table opens, in order: the open tab matching the URL (or a new unnamed tab
+  holding it), the default view, the tab last in front on this device, then a first unnamed tab
+  seeded from the stored entry. A remote store's default arrives with `list()`, after the first
+  render; it replaces the first tab only on a new device where the user has not changed
+  anything yet.
+- A view brought to the front lands at page 1 with the selection cleared. With `urlState`, a
+  tab switch replaces the URL rather than pushing an entry.
+
+The tabs open on a device are kept in `localStorage` under `dataTableViews_<tableId>`, and the
+built-in store keeps the views under `dataTableSavedViews_<tableId>`. Neither key is exported.
+
 ## Storage
 
 | Export                                      | What it is                                                                               |
@@ -480,7 +548,8 @@ Most keys are strings. These are functions:
 `exportAllMatching(count)`, `exportCurrentPageOnly(count)`,
 `exportRowLimitReached(count, limit)`, `selectRow(id)`, `bulkResult(succeeded, failed)`,
 `selectAllMatching(count)`, `allMatchingSelected(count)`, `pageOf(current, total)`,
-`totalRows(count)`, `rowsDisplayed(from, to, count)`.
+`totalRows(count)`, `rowsDisplayed(from, to, count)`, `duplicateViewName(name)`,
+`closeUnnamedTitle(name)`, `deleteViewTitle(name)`.
 
 ## Constants
 
@@ -499,6 +568,8 @@ Most keys are strings. These are functions:
 | `RowData`                                | `{readonly id: string \| number; readonly [key: string]: unknown}`. Every `TData` extends it.                  |
 | `ServerTableState`                       | `{pagination, sorting, columnFilters, globalFilter}`                                                           |
 | `DataTableUrlState`                      | The `urlState` adapter: `{read, write, subscribe?}`. See [URL state](#url-state).                              |
+| `DataTableViewStore`                     | The `viewStore` adapter: `{list, save, remove}`. See [Saved views](#saved-views).                              |
+| `SavedView`, `SavedViewState`            | A stored view and what it holds. See [Saved views](#saved-views).                                              |
 | `DataTableFeatures`                      | The react-table 9 feature set. First type argument of `Row`, `Column`, `Cell`, `CellContext`, `HeaderContext`. |
 | `Aggregate`                              | `'sum' \| 'avg' \| 'count' \| 'min' \| 'max' \| 'median' \| 'distinct'` or `(values) => number \| null`        |
 | `TableDensity`                           | `'compact' \| 'comfortable' \| 'spacious'`                                                                     |

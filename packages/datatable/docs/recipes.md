@@ -384,3 +384,76 @@ does the same. Do not use it in a page that renders on the server: `window` does
 during that render, and reading it throws.
 
 `getInitialServerState('orders', {}, {search, columns})` does the same in a router loader.
+
+## 10. Saved views
+
+Pass `views` with a `tableId` and the table shows named views as tabs above the toolbar. They
+live in `localStorage` until you pass a `viewStore`. Story: `DataTable/Saved views`.
+
+```tsx
+<DataTable tableId="orders" views columns={columns} data={orders} ariaLabel="Orders" />
+```
+
+To keep views on your backend, pass a store. With React Query, a store is three calls to your
+API, and the cache is refreshed after each write:
+
+```tsx
+import {useQueryClient} from '@tanstack/react-query';
+import type {DataTableViewStore, SavedView} from '@vt-labs/datatable';
+
+function useViewStore(): DataTableViewStore {
+  const queryClient = useQueryClient();
+  return useMemo(
+    () => ({
+      list: (tableId) =>
+        queryClient.fetchQuery({
+          queryKey: ['views', tableId],
+          queryFn: () => api.get<SavedView[]>(`/views/${tableId}`),
+        }),
+      save: async (tableId, view) => {
+        // Resolve with what the server stored: a new id is adopted by the table.
+        const saved = await api.put<SavedView>(`/views/${tableId}/${view.id}`, view);
+        await queryClient.invalidateQueries({queryKey: ['views', tableId]});
+        return saved;
+      },
+      remove: async (tableId, viewId) => {
+        await api.delete(`/views/${tableId}/${viewId}`);
+        await queryClient.invalidateQueries({queryKey: ['views', tableId]});
+      },
+    }),
+    [queryClient],
+  );
+}
+```
+
+`api` stands for your own HTTP client. Store `view.state` as a JSON column. When the user
+moves the default, the table saves both views, so the endpoint does not have to clear the old
+flag. A rejected promise shows "Not saved, retry" on the tab and keeps the change on the device.
+
+Views and URL state work together. The URL follows the tab in front, and a tab switch replaces
+the URL rather than pushing an entry, so back does not step through tabs. A shared link that
+matches an open tab brings it to the front; one that matches none opens in a new unnamed tab.
+For a server-driven table, seed with `views` too, so the first query matches the tab the table
+opens on:
+
+```tsx
+const {serverState, onServerStateChange} = useTableServerState('orders', {
+  search: new URLSearchParams(searchParams.toString()),
+  columns,
+  views: true,
+});
+
+<DataTable
+  tableId="orders"
+  views
+  urlState={urlState}
+  columns={columns}
+  data={data?.data ?? []}
+  totalRows={data?.meta?.total ?? 0}
+  manualPagination
+  manualSorting
+  manualFiltering
+  onServerStateChange={onServerStateChange}
+  ariaLabel="Orders"
+/>;
+```

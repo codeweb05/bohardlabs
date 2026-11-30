@@ -74,6 +74,21 @@ No CSS import, no `<DataTableProvider>`, no global registry.
   file marked `'use client'`). `getInitialServerState` wraps its storage read in `try`/`catch`
   and falls back to the defaults it was given.
 
+## Saved views
+
+- **A view holds filters, search, sort, page size and the column layout.** Density, cell wrap
+  and grouping stay device-wide, and the page and the selection are never saved: a view always
+  opens at page 1 with nothing selected.
+- **Unnamed tabs stay on the device.** A draft is kept in `localStorage` with the open tabs and
+  never reaches `viewStore`. Naming it saves it.
+- **Last write wins.** Two people editing one shared view overwrite each other, 800 ms after
+  each change. The table has no merge or lock; a backend that needs one rejects the `save`.
+- **A remote default view arrives after the first render.** `list()` resolves after mount, so
+  on a new device the table first shows a tab seeded from the stored entry, then switches to
+  the default if the user has not touched anything. `getInitialServerState` cannot see a remote
+  default either. The built-in local store has neither delay.
+- **The tabs need `tableId`.** Without one, `views` is ignored, with a warning in development.
+
 ## URL state
 
 - **A router that validates or reshapes search params must let the table's keys through.**
