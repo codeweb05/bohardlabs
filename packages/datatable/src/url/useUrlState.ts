@@ -99,6 +99,22 @@ interface UrlMemory {
   lastOwned: string;
   /** The table's params in the URL at the last read. No adapter reads as empty. */
   lastRead: string;
+  /**
+   * Writes the adapter did not read back yet, oldest first. A router that commits a write
+   * after its next render reads the old URL until then, so a read of one of these is an echo.
+   */
+  pending: string[];
+}
+
+/** Enough for a burst of quick changes; an adapter that never commits cannot grow it past this. */
+const MAX_PENDING = 10;
+
+/** Whether `text` is a write still on its way, dropping it and every older one when it is. */
+function takePending(memory: UrlMemory, text: string): boolean {
+  const index = memory.pending.indexOf(text);
+  if (index === -1) return false;
+  memory.pending.splice(0, index + 1);
+  return true;
 }
 
 /** The table's own params in `params`, as text, in the order they appear. */
@@ -110,6 +126,8 @@ function withoutSearchAndPage(params: URLSearchParams): string {
   const rest = new URLSearchParams(params);
   rest.delete(SEARCH_KEY);
   rest.delete(PAGE_KEY);
+  // A URL from a link or a back step keeps its own key order, so compare in key order.
+  rest.sort();
   return rest.toString();
 }
 
@@ -134,8 +152,13 @@ function writeTable(
   memory.lastOwned = own.toString();
   const current = adapter.read();
   const next = mergeParams(current, owned, own);
-  if (next.toString() !== current.toString()) adapter.write(next, {replace});
+  // With a write still pending the read is stale, so it cannot say the URL already matches.
+  if (memory.pending.length > 0 || next.toString() !== current.toString()) adapter.write(next, {replace});
   memory.lastRead = ownedText(adapter.read(), owned);
+  if (memory.lastRead !== memory.lastOwned) {
+    memory.pending.push(memory.lastOwned);
+    if (memory.pending.length > MAX_PENDING) memory.pending.shift();
+  }
 }
 
 /**
@@ -156,7 +179,9 @@ function followUrl<TData extends RowData>(
   const text = ownedText(params, owned);
   const previousRead = memory.lastRead;
   memory.lastRead = text;
-  if (text === memory.lastOwned) return;
+  if (takePending(memory, text) || text === memory.lastOwned) return;
+  // Not one of the table's writes: a navigation, which supersedes any still on their way.
+  memory.pending = [];
 
   const current = serverState(table);
   if (text === previousRead) {
@@ -203,7 +228,7 @@ export function useUrlState<TData extends RowData>({
   const {pagination, sorting, columnFilters, globalFilter, lastChangeSource} = table;
   const optionsRef = useRef(options);
   const hasNormalised = useRef(false);
-  const memory = useRef<UrlMemory>({lastOwned: '', lastRead: ''});
+  const memory = useRef<UrlMemory>({lastOwned: '', lastRead: '', pending: []});
 
   // The listener reads the latest table and options through these, so it can stay subscribed.
   // Columns can change after mount, and the codec needs the current ones.

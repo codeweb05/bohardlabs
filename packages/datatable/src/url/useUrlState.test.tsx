@@ -335,6 +335,14 @@ describe('useUrlState, writing the URL', () => {
     expect(lastWrite(url)).toEqual({replace: true});
   });
 
+  it('replaces on a search-only change after a back step to a URL in another key order', () => {
+    const {url, result} = mounted('status=failed');
+    act(() => url.navigate('size=10&status=failed&page=2'));
+    act(() => result.current.handleGlobalFilterChange('acme'));
+    expect(url.search()).toBe('q=acme&status=failed&size=10');
+    expect(lastWrite(url)).toEqual({replace: true});
+  });
+
   it('writes once, as a push, when a filter change also resets the page', () => {
     const {url, result} = mounted('page=3');
     act(() => result.current.handleFiltersChange([{id: 'status', value: 'pending'}]));
@@ -469,6 +477,72 @@ describe('useUrlState, back and forward', () => {
       [{pagination: page, sorting: [], columnFilters: [{id: 'status', value: 'failed'}], globalFilter: ''}],
       [{pagination: page, sorting: [], columnFilters: [], globalFilter: ''}],
     ]);
+  });
+
+  it('treats each of two quick writes as an echo when the router commits them late', () => {
+    const onServerStateChange = vi.fn();
+    const router = memoryUrl();
+    // A router adapter memoized on the committed search: it reads that until the next render.
+    const committed = (search: string): DataTableUrlState => ({
+      read: () => new URLSearchParams(search),
+      write: (params, options) => router.adapter.write(params, options),
+    });
+    const {result, rerender} = renderHook((current: HarnessProps) => useHarness(current), {
+      initialProps: {urlState: committed(''), onServerStateChange},
+    });
+    act(() => result.current.handleFiltersChange([{id: 'status', value: 'failed'}]));
+    act(() => result.current.handlePaginationChange({pageIndex: 1, pageSize: 25}));
+    expect(router.search()).toBe('status=failed&page=2');
+    onServerStateChange.mockClear();
+
+    rerender({urlState: committed('status=failed'), onServerStateChange});
+    rerender({urlState: committed('status=failed&page=2'), onServerStateChange});
+    expect(onServerStateChange).not.toHaveBeenCalled();
+    expect(result.current.pagination).toEqual({pageIndex: 1, pageSize: 25});
+    expect(router.write).toHaveBeenCalledTimes(2);
+  });
+
+  it('writes a change back to the committed URL while an earlier write is still on its way', () => {
+    const router = memoryUrl();
+    const committed = (search: string): DataTableUrlState => ({
+      read: () => new URLSearchParams(search),
+      write: (params, options) => router.adapter.write(params, options),
+    });
+    const {result, rerender} = renderHook((current: HarnessProps) => useHarness(current), {
+      initialProps: {urlState: committed('')},
+    });
+    act(() => result.current.handleFiltersChange([{id: 'status', value: 'failed'}]));
+    act(() => result.current.handleFiltersChange([]));
+    expect(router.search()).toBe('');
+
+    rerender({urlState: committed('status=failed')});
+    rerender({urlState: committed('')});
+    expect(result.current.columnFilters).toEqual([]);
+  });
+
+  it('remembers only the last ten writes the router has not committed', () => {
+    const router = memoryUrl();
+    const committed = (search: string): DataTableUrlState => ({
+      read: () => new URLSearchParams(search),
+      write: (params, options) => router.adapter.write(params, options),
+    });
+    const {result, rerender} = renderHook((current: HarnessProps) => useHarness(current), {
+      initialProps: {urlState: committed('')},
+    });
+    for (let pageIndex = 1; pageIndex <= 11; pageIndex++) {
+      act(() => result.current.handlePaginationChange({pageIndex, pageSize: 25}));
+    }
+    // The oldest write was dropped, so its arrival reads as a navigation.
+    rerender({urlState: committed('page=2')});
+    expect(result.current.pagination).toEqual({pageIndex: 1, pageSize: 25});
+  });
+
+  it('applies a back step to a URL the table wrote earlier and has already seen', () => {
+    const {url, result} = mounted();
+    act(() => result.current.handleFiltersChange([{id: 'status', value: 'failed'}]));
+    act(() => result.current.handleFiltersChange([{id: 'status', value: 'pending'}]));
+    act(() => url.navigate('status=failed'));
+    expect(result.current.columnFilters).toEqual([{id: 'status', value: 'failed'}]);
   });
 
   it('writes its state when a new adapter shows a URL its last write never reached', () => {
