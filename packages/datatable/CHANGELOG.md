@@ -1,5 +1,18 @@
 # @vt-labs/datatable
 
+## 3.1.0
+
+### Minor Changes
+
+- 4d0c91f: `clearTableStorage(tableId)` removes everything the table keeps in `localStorage` for an id: the state entry, the tabs open with `views`, and the built-in store's saved views. Call it when a different user signs in on the same browser, so the last user's searches and views are gone. `getViewsStorageKey(tableId)` and `getSavedViewsStorageKey(tableId)` name the two view keys, beside `getTableStateStorageKey`.
+- f99d12b: The row detail panel can be controlled. `rowDetailId` names the open row (`null` closes it), and the panel follows it whenever it changes, so a route param can open a row from a link. `onRowDetailChange(id, row)` reports the panel's own moves: a click, a row action, J or K, Escape, close, and the close a filter, search, sort or view change makes. It is not called for a change `rowDetailId` made. A `rowDetailId` that is not on the current page opens on `rowDetailRow`, the record the app fetched by id, with "-" for its place in the count; without it the panel opens once the row arrives. Without `rowDetailId` the panel behaves as before.
+
+### Patch Changes
+
+- 6c7c565: `getInitialServerState` with `views` and `columns` now drops a saved view's sort and filters on columns the table no longer has, as the table does when it opens the tab. The seed kept them, so the first query asked for a column that the mount emit left out.
+- 9d838ce: `getInitialServerState` with `views` and a URL that decides now reads what the URL keeps on the device (`q=~`) and the filters it has no key for from the last active tab, as the table does, rather than from the local default view. The two disagreed when the default was not the tab in front, and the page fetched twice.
+- f4de331: With `views`, a first visit's tab now starts from `initialFilters` and `initialGlobalFilter` where the stored entry has none, as the table does without views. They were dropped, so the first query differed from the seed `getInitialServerState` gives for the same defaults and the page fetched twice.
+
 ## 3.0.0
 
 ### Major Changes
