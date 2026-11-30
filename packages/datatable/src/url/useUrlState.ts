@@ -2,10 +2,14 @@ import type {ColumnFiltersState, PaginationState, SortingState} from '@tanstack/
 import {useEffect, useRef, useState} from 'react';
 
 import {isDevelopment} from '../isDevelopment';
-import type {DataTableUrlState, RowData} from '../types';
+import {DEFAULT_PAGE_SIZE, type DataTableUrlState, type RowData, type ServerTableState} from '../types';
+import type {ChangeSource, TableSnapshot} from '../useDataTableState';
+import {resolveInitialState} from './resolveInitialState';
 import {
   ownedKeys,
+  PAGE_KEY,
   parseTableSearch,
+  SEARCH_KEY,
   serializeTableSearch,
   urlFilterColumns,
   type ParsedTableSearch,
@@ -55,12 +59,14 @@ export function useInitialUrl<TData extends RowData>(
   return initial;
 }
 
-/** The server-facing slices of the table state, as `useDataTableState` returns them. */
+/** The part of `useDataTableState` the URL reads from and applies to. */
 export interface UrlTableState {
   readonly pagination: PaginationState;
   readonly sorting: SortingState;
   readonly columnFilters: ColumnFiltersState;
   readonly globalFilter: string;
+  readonly lastChangeSource: {readonly current: ChangeSource};
+  readonly applySnapshot: (snapshot: TableSnapshot, options: {readonly source: Exclude<ChangeSource, 'user'>}) => void;
 }
 
 export interface UseUrlStateOptions<TData extends RowData> {
@@ -70,10 +76,106 @@ export interface UseUrlStateOptions<TData extends RowData> {
   readonly table: UrlTableState;
 }
 
+/** What the hook remembers about the URL between signals. */
+interface UrlMemory {
+  /** The table's params as it last wrote or applied them. A read that matches is an echo. */
+  lastOwned: string;
+  /** The table's params in the URL at the last read. No adapter reads as empty. */
+  lastRead: string;
+}
+
+/** The table's own params in `params`, as text, in the order they appear. */
+function ownedText(params: URLSearchParams, owned: ReadonlySet<string>): string {
+  return new URLSearchParams([...params].filter(([key]) => owned.has(key))).toString();
+}
+
+function withoutSearchAndPage(params: URLSearchParams): string {
+  const rest = new URLSearchParams(params);
+  rest.delete(SEARCH_KEY);
+  rest.delete(PAGE_KEY);
+  return rest.toString();
+}
+
+/** Only the search moved, with the page reset it brings. The URL records that as a replace. */
+function isSearchOnly(previous: string, next: URLSearchParams): boolean {
+  const before = new URLSearchParams(previous);
+  return before.get(SEARCH_KEY) !== next.get(SEARCH_KEY) && withoutSearchAndPage(before) === withoutSearchAndPage(next);
+}
+
+function serverState({pagination, sorting, columnFilters, globalFilter}: UrlTableState): ServerTableState {
+  return {pagination, sorting, columnFilters, globalFilter};
+}
+
+/** Puts the table's params into the URL, leaving the app's params as they are. */
+function writeTable(
+  adapter: DataTableUrlState,
+  own: URLSearchParams,
+  owned: ReadonlySet<string>,
+  replace: boolean,
+  memory: UrlMemory,
+): void {
+  memory.lastOwned = own.toString();
+  const current = adapter.read();
+  const next = mergeParams(current, owned, own);
+  if (next.toString() !== current.toString()) adapter.write(next, {replace});
+  memory.lastRead = ownedText(adapter.read(), owned);
+}
+
+/**
+ * Called when the URL may have changed from outside: a `subscribe` notification or a new
+ * adapter. An echo of the table's own write does nothing. A URL that has not moved since the
+ * last read means the table's last write never reached it (an adapter that arrived after
+ * mount, or hydration), so the table writes again. Anything else is back, forward or a link,
+ * and is applied with every missing key at its default.
+ */
+function followUrl<TData extends RowData>(
+  adapter: DataTableUrlState,
+  table: UrlTableState,
+  options: TableSearchOptions<TData>,
+  memory: UrlMemory,
+): void {
+  const params = adapter.read();
+  const owned = ownedKeys(options.columns);
+  const text = ownedText(params, owned);
+  const previousRead = memory.lastRead;
+  memory.lastRead = text;
+  if (text === memory.lastOwned) return;
+
+  const current = serverState(table);
+  if (text === previousRead) {
+    writeTable(adapter, serializeTableSearch(current, options), owned, true, memory);
+    return;
+  }
+
+  memory.lastOwned = text;
+  const next = resolveInitialState({
+    url: parseTableSearch(params, options),
+    // The current state stands in for the stored entry: a kept-locally key keeps what the table has.
+    stored: {
+      sorting: current.sorting,
+      columnFilters: current.columnFilters,
+      globalFilter: current.globalFilter,
+      pageIndex: current.pagination.pageIndex,
+      pageSize: current.pagination.pageSize,
+    },
+    defaults: {
+      pagination: {pageIndex: 0, pageSize: options.defaults?.pageSize ?? DEFAULT_PAGE_SIZE},
+      sorting: options.defaults?.sorting ?? [],
+      columnFilters: [],
+      globalFilter: '',
+    },
+    ownedFilterIds: new Set(urlFilterColumns(options.columns).map(({id}) => id)),
+  });
+  // A URL that spells the same state differently (`page=1`) is not a step.
+  if (serializeTableSearch(next, options).toString() === serializeTableSearch(current, options).toString()) return;
+  table.applySnapshot(next, {source: 'url'});
+}
+
 /**
  * Keeps the URL in step with the table. On mount it reports what it could not read and
  * writes the resolved state back as a replace, so defaults and junk leave the address bar
- * without a new history entry.
+ * without a new history entry. After that a user change is a push, or a replace when only
+ * the search moved, and back and forward are applied without being written back.
  */
 export function useUrlState<TData extends RowData>({
   urlState,
@@ -81,17 +183,44 @@ export function useUrlState<TData extends RowData>({
   initialUrl,
   table,
 }: UseUrlStateOptions<TData>): void {
-  const {pagination, sorting, columnFilters, globalFilter} = table;
+  const {pagination, sorting, columnFilters, globalFilter, lastChangeSource} = table;
   const optionsRef = useRef(options);
   const hasNormalised = useRef(false);
+  const memory = useRef<UrlMemory>({lastOwned: '', lastRead: ''});
+
+  // The listener reads the latest table and adapter through this, so it can stay subscribed.
+  const follow = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    follow.current = () => {
+      if (urlState) followUrl(urlState, table, optionsRef.current, memory.current);
+    };
+  });
 
   useEffect(() => {
-    if (!urlState || hasNormalised.current) return;
-    hasNormalised.current = true;
-    if (isDevelopment()) warnIgnored(initialUrl?.search?.ignored ?? []);
-    const current = urlState.read();
     const own = serializeTableSearch({pagination, sorting, columnFilters, globalFilter}, optionsRef.current);
-    const next = mergeParams(current, ownedKeys(optionsRef.current.columns), own);
-    if (next.toString() !== current.toString()) urlState.write(next, {replace: true});
-  }, [urlState, initialUrl, pagination, sorting, columnFilters, globalFilter]);
+    if (!urlState) {
+      // Without an adapter there is nothing to normalise; one that arrives later is followed.
+      hasNormalised.current = true;
+      memory.current.lastOwned = own.toString();
+      return;
+    }
+    const owned = ownedKeys(optionsRef.current.columns);
+    if (!hasNormalised.current) {
+      hasNormalised.current = true;
+      if (isDevelopment()) warnIgnored(initialUrl?.search?.ignored ?? []);
+      writeTable(urlState, own, owned, true, memory.current);
+      return;
+    }
+    if (lastChangeSource.current === 'url' || own.toString() === memory.current.lastOwned) return;
+    writeTable(urlState, own, owned, isSearchOnly(memory.current.lastOwned, own), memory.current);
+  }, [urlState, initialUrl, lastChangeSource, pagination, sorting, columnFilters, globalFilter]);
+
+  const adapterSeen = useRef(urlState);
+  useEffect(() => {
+    const changed = adapterSeen.current !== urlState;
+    adapterSeen.current = urlState;
+    if (!urlState) return undefined;
+    if (changed) follow.current();
+    return urlState.subscribe?.(() => follow.current());
+  }, [urlState]);
 }

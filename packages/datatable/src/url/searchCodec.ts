@@ -31,7 +31,7 @@ export interface ParsedTableSearch {
 /** The global search's key. */
 export const SEARCH_KEY = 'q';
 const SORT_KEY = 'sort';
-const PAGE_KEY = 'page';
+export const PAGE_KEY = 'page';
 const SIZE_KEY = 'size';
 
 /** The keys the table owns whatever its columns are. A column with one of these ids gets no key. */
