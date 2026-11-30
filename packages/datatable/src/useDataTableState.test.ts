@@ -7,6 +7,7 @@
  * column-sizing handler. Each is called out in its own block below.
  */
 import {act, renderHook} from '@testing-library/react';
+import {useEffect} from 'react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {getTableStateStorageKey} from './storage/storageKey';
@@ -318,5 +319,178 @@ describe('useDataTableState, under StrictMode', () => {
     });
 
     expect(onColumnOrderChange).toHaveBeenCalledTimes(1);
+  });
+});
+
+// ===========================================================================
+// `applySnapshot`: a whole state handed to a mounted table, by back/forward (#3) or a
+// saved-view switch (#2). It is not a user edit, so none of the side effects a user edit
+// carries apply: the page is not reset, and the change is tagged with where it came from
+// so the URL writer does not echo it back into history.
+// ===========================================================================
+describe('useDataTableState, applying a snapshot', () => {
+  it('applies every slice in a snapshot in one commit', () => {
+    // Counted in an effect, not in the render: a page change adjusts state during render,
+    // which runs the render twice for one commit.
+    let commits = 0;
+    const {result} = renderHook(() => {
+      useEffect(() => {
+        commits += 1;
+      });
+      return useDataTableState(baseOptions());
+    });
+    const before = commits;
+
+    act(() => {
+      result.current.applySnapshot(
+        {
+          pagination: {pageIndex: 2, pageSize: 10},
+          sorting: [{id: 'name', desc: false}],
+          columnFilters: [{id: 'email', value: 'a'}],
+          globalFilter: 'acme',
+          columnOrder: ['email', 'name'],
+          columnVisibility: {email: false},
+          columnSizing: {name: 200},
+          columnPinning: {start: ['name'], end: []},
+        },
+        {source: 'url'},
+      );
+    });
+
+    expect(commits - before).toBe(1);
+    expect(result.current.pagination).toEqual({pageIndex: 2, pageSize: 10});
+    expect(result.current.sorting).toEqual([{id: 'name', desc: false}]);
+    expect(result.current.columnFilters).toEqual([{id: 'email', value: 'a'}]);
+    expect(result.current.globalFilter).toBe('acme');
+    expect(result.current.columnOrder).toEqual(['email', 'name']);
+    expect(result.current.columnVisibility).toEqual({email: false});
+    expect(result.current.columnSizing).toEqual({name: 200});
+    expect(result.current.columnPinning).toEqual({start: ['name'], end: []});
+  });
+
+  it('reports a layout in the snapshot to the column callbacks', () => {
+    const onColumnOrderChange = vi.fn();
+    const onColumnVisibilityChange = vi.fn();
+    const {result} = renderHook(() => useDataTableState(baseOptions({onColumnOrderChange, onColumnVisibilityChange})));
+
+    act(() => {
+      result.current.applySnapshot(
+        {columnOrder: ['email', 'name'], columnVisibility: {email: false}},
+        {source: 'view'},
+      );
+    });
+
+    expect(onColumnOrderChange).toHaveBeenCalledWith(['email', 'name']);
+    expect(onColumnVisibilityChange).toHaveBeenCalledWith({email: false});
+  });
+
+  it("keeps the snapshot's page index instead of resetting it", () => {
+    const {result} = renderHook(() => useDataTableState(baseOptions()));
+
+    act(() => {
+      result.current.applySnapshot(
+        {columnFilters: [{id: 'name', value: 'soap'}], pagination: {pageIndex: 3, pageSize: 25}},
+        {source: 'url'},
+      );
+    });
+
+    expect(result.current.pagination.pageIndex).toBe(3);
+  });
+
+  it('emits onServerStateChange once per snapshot', () => {
+    const onServerStateChange = vi.fn();
+    const {result} = renderHook(() => useDataTableState(baseOptions({onServerStateChange})));
+    onServerStateChange.mockClear();
+
+    act(() => {
+      result.current.applySnapshot(
+        {
+          columnFilters: [{id: 'name', value: 'soap'}],
+          globalFilter: 'x',
+          sorting: [{id: 'name', desc: true}],
+          pagination: {pageIndex: 1, pageSize: 25},
+        },
+        {source: 'url'},
+      );
+    });
+
+    expect(onServerStateChange).toHaveBeenCalledTimes(1);
+    expect(onServerStateChange).toHaveBeenCalledWith({
+      pagination: {pageIndex: 1, pageSize: 25},
+      sorting: [{id: 'name', desc: true}],
+      columnFilters: [{id: 'name', value: 'soap'}],
+      globalFilter: 'x',
+    });
+  });
+
+  it('leaves slices the snapshot omits unchanged', () => {
+    const {result} = renderHook(() =>
+      useDataTableState(baseOptions({initialSorting: [{id: 'email', desc: false}], initialGlobalFilter: 'keep'})),
+    );
+    act(() => {
+      result.current.handlePaginationChange({pageIndex: 4, pageSize: 25});
+    });
+
+    act(() => {
+      result.current.applySnapshot({columnFilters: [{id: 'name', value: 'soap'}]}, {source: 'url'});
+    });
+
+    expect(result.current.sorting).toEqual([{id: 'email', desc: false}]);
+    expect(result.current.globalFilter).toBe('keep');
+    expect(result.current.pagination).toEqual({pageIndex: 4, pageSize: 25});
+  });
+
+  it('clears selection only when the page changed in server mode', () => {
+    const onRowSelectionChange = vi.fn();
+    const {result} = renderHook(() => useDataTableState(baseOptions({manualPagination: true, onRowSelectionChange})));
+    act(() => {
+      result.current.handleRowSelectionChange({'row-1': true});
+    });
+
+    act(() => {
+      result.current.applySnapshot({sorting: [{id: 'name', desc: true}]}, {source: 'url'});
+    });
+    expect(result.current.rowSelection).toEqual({'row-1': true});
+
+    act(() => {
+      result.current.applySnapshot({pagination: {pageIndex: 1, pageSize: 25}}, {source: 'url'});
+    });
+    expect(result.current.rowSelection).toEqual({});
+  });
+
+  it('marks the change with its source so a writer can skip it', () => {
+    const {result} = renderHook(() => useDataTableState(baseOptions()));
+    expect(result.current.lastChangeSource.current).toBe('user');
+
+    act(() => {
+      result.current.applySnapshot({globalFilter: 'a'}, {source: 'url'});
+    });
+    expect(result.current.lastChangeSource.current).toBe('url');
+
+    act(() => {
+      result.current.applySnapshot({globalFilter: 'b'}, {source: 'view'});
+    });
+    expect(result.current.lastChangeSource.current).toBe('view');
+  });
+
+  it('a later user change is marked as user-driven again', () => {
+    const {result} = renderHook(() => useDataTableState(baseOptions()));
+    const userChanges: ((state: typeof result.current) => void)[] = [
+      (state) => state.handlePaginationChange({pageIndex: 1, pageSize: 25}),
+      (state) => state.handleSortingChange([{id: 'name', desc: false}]),
+      (state) => state.handleFiltersChange([{id: 'name', value: 'x'}]),
+      (state) => state.handleGlobalFilterChange('y'),
+      (state) => state.handleResetToDefault(),
+    ];
+
+    for (const change of userChanges) {
+      act(() => {
+        result.current.applySnapshot({globalFilter: 'from-url'}, {source: 'url'});
+      });
+      act(() => {
+        change(result.current);
+      });
+      expect(result.current.lastChangeSource.current).toBe('user');
+    }
   });
 });

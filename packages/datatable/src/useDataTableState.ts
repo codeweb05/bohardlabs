@@ -36,6 +36,24 @@ function syncPersistedColumnLayout(
   }
 }
 
+/**
+ * A whole table state handed over after mount: the server-facing slices plus the column
+ * layout. A slice left out stays as it is.
+ */
+export interface TableSnapshot extends Partial<ServerTableState> {
+  readonly columnOrder?: ColumnOrderState;
+  readonly columnVisibility?: ColumnVisibilityState;
+  readonly columnSizing?: ColumnSizingState;
+  readonly columnPinning?: ColumnPinningState;
+}
+
+/**
+ * Where the last change came from. `'user'` is anything done in the table; `'url'` is
+ * back/forward or a link, which must not be written back; `'view'` is a saved-view switch,
+ * which the URL records as a replace.
+ */
+export type ChangeSource = 'user' | 'url' | 'view';
+
 export interface UseDataTableStateOptions {
   readonly tableId?: string;
 
@@ -201,10 +219,15 @@ export function useDataTableState(options: UseDataTableStateOptions) {
     columnVisibilityRef.current = columnVisibility;
   }, [columnVisibility]);
 
+  // Read by the URL writer in its effect, after the commit the change landed in. Every
+  // server-facing handler below marks its change as the user's; `applySnapshot` marks its own.
+  const lastChangeSource = useRef<ChangeSource>('user');
+
   // --- Handlers: resolve next state from ref, then setState + notify parent in event-handler context ---
 
   const handlePaginationChange = useCallback(
     (updater: PaginationState | ((prev: PaginationState) => PaginationState)) => {
+      lastChangeSource.current = 'user';
       const next = typeof updater === 'function' ? updater(paginationRef.current) : updater;
       // A new object with the old numbers would still read as a change downstream and
       // report the same state a second time.
@@ -231,6 +254,7 @@ export function useDataTableState(options: UseDataTableStateOptions) {
   }, []);
 
   const handleSortingChange = useCallback((updater: SortingState | ((prev: SortingState) => SortingState)) => {
+    lastChangeSource.current = 'user';
     const next = typeof updater === 'function' ? updater(sortingRef.current) : updater;
     sortingRef.current = next;
     setSortingInternal(next);
@@ -238,6 +262,7 @@ export function useDataTableState(options: UseDataTableStateOptions) {
 
   const handleFiltersChange = useCallback(
     (updater: ColumnFiltersState | ((prev: ColumnFiltersState) => ColumnFiltersState)) => {
+      lastChangeSource.current = 'user';
       const next = typeof updater === 'function' ? updater(columnFiltersRef.current) : updater;
       columnFiltersRef.current = next;
       setColumnFiltersInternal(next);
@@ -248,6 +273,7 @@ export function useDataTableState(options: UseDataTableStateOptions) {
 
   const handleGlobalFilterChange = useCallback(
     (value: string) => {
+      lastChangeSource.current = 'user';
       setGlobalFilterInternal(value);
       resetToFirstPage();
     },
@@ -427,6 +453,7 @@ export function useDataTableState(options: UseDataTableStateOptions) {
     const defPageSize = defaultPageSizeRef.current;
     const defRowSelection = defaultRowSelectionRef.current;
     const defGrouping = defaultGroupingRef.current;
+    lastChangeSource.current = 'user';
 
     // Pagination/sorting/filters reset is surfaced to the parent via the
     // consolidated emit effect; column order/visibility/selection still notify
@@ -472,6 +499,43 @@ export function useDataTableState(options: UseDataTableStateOptions) {
     setColumnPinning(defaultColumnPinningRef.current);
   }, [handleColumnOrderChange, handleColumnVisibilityChange]);
 
+  // --- Take a whole state after mount ---
+  // Back/forward and a saved-view switch. Every slice lands in one commit, so the emit
+  // effect reports it once. The setters are called directly rather than through the
+  // handlers: a filter here comes with its own page, which the handlers would reset.
+  // Selection still clears on a page change in server mode, through the render-time check below.
+  const applySnapshot = useCallback(
+    (snapshot: TableSnapshot, {source}: {readonly source: Exclude<ChangeSource, 'user'>}) => {
+      lastChangeSource.current = source;
+      if (snapshot.pagination) {
+        paginationRef.current = snapshot.pagination;
+        setInternalPaginationRaw(snapshot.pagination);
+      }
+      if (snapshot.sorting) {
+        sortingRef.current = snapshot.sorting;
+        setSortingInternal(snapshot.sorting);
+      }
+      if (snapshot.columnFilters) {
+        columnFiltersRef.current = snapshot.columnFilters;
+        setColumnFiltersInternal(snapshot.columnFilters);
+      }
+      if (snapshot.globalFilter !== undefined) setGlobalFilterInternal(snapshot.globalFilter);
+      if (snapshot.columnOrder) {
+        columnOrderRef.current = snapshot.columnOrder;
+        setColumnOrderInternal(snapshot.columnOrder);
+        onColumnOrderChange?.(snapshot.columnOrder);
+      }
+      if (snapshot.columnVisibility) {
+        columnVisibilityRef.current = snapshot.columnVisibility;
+        setColumnVisibilityInternal(snapshot.columnVisibility);
+        onColumnVisibilityChange?.(snapshot.columnVisibility);
+      }
+      if (snapshot.columnSizing) setColumnSizing(snapshot.columnSizing);
+      if (snapshot.columnPinning) setColumnPinning(snapshot.columnPinning);
+    },
+    [onColumnOrderChange, onColumnVisibilityChange],
+  );
+
   return {
     // State values
     density,
@@ -508,6 +572,8 @@ export function useDataTableState(options: UseDataTableStateOptions) {
     // Actions
     handleResetToDefault,
     handleResetColumns,
+    applySnapshot,
+    lastChangeSource,
 
     // Persistence
     isPersistenceEnabled,
