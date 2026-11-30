@@ -160,7 +160,12 @@ function readLocalDefault(tableId: string): SavedView | undefined {
   }
 }
 
-const createId = () => crypto.randomUUID();
+/** A random id. `randomUUID` exists only in a secure context, so plain http gets 16 random bytes as hex. */
+function createId(): string {
+  const random: Partial<Pick<Crypto, 'randomUUID'>> = crypto;
+  if (random.randomUUID) return random.randomUUID();
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
 
 const activeOf = (record: DeviceRecord): DeviceTab | undefined => record.tabs.find(({id}) => id === record.activeId);
 

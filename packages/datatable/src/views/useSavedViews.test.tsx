@@ -114,6 +114,7 @@ const activeTab = (result: {current: ReturnType<typeof useSavedViews>}) =>
 afterEach(() => {
   // Mocks first: one test blocks the storage getter, and clear() would throw through it.
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   localStorage.clear();
 });
 
@@ -228,6 +229,13 @@ describe('useSavedViews', () => {
     expect(result.current?.record.tabs).toEqual([tab('a', BLANK), tab('d', PENDING, 'Failed')]);
     expect(result.current?.record.activeId).toBe('d');
     expect(result.current?.initial.columnFilters).toEqual([{id: 'status', value: ['pending']}]);
+  });
+
+  it('makes tab ids outside a secure context, where crypto has no randomUUID', () => {
+    // Plain http: `getRandomValues` is there, `randomUUID` is not.
+    vi.stubGlobal('crypto', {getRandomValues: crypto.getRandomValues.bind(crypto)});
+    const {result} = render();
+    expect(result.current?.record.activeId).toMatch(/^[0-9a-f]{32}$/);
   });
 
   it('reads an unreadable device record as a new device', () => {
