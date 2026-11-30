@@ -2,6 +2,8 @@ import {screen} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 
 import {DataTable} from './DataTable';
+import {getInitialServerState} from './getInitialServerState';
+import {getTableStateStorageKey} from './storage/storageKey';
 import type {TestRole} from './test/test-utils';
 import {generateTestRoles, render} from './test/test-utils';
 import {DEFAULT_PAGE_SIZE, type DataTableColumnDef, type DataTableUrlState} from './types';
@@ -99,5 +101,33 @@ describe('DataTable urlState', () => {
         '[DataTable] The column "page" has the id of a URL key the table reserves (q, sort, page, size), so its filter stays out of the URL.',
       ],
     ]);
+  });
+
+  it("matches the page's seed to the table's mount emit for the same URL and storage", () => {
+    localStorage.setItem(
+      getTableStateStorageKey('roles'),
+      JSON.stringify({pageSize: 10, sorting: [{id: 'name', desc: true}], globalFilter: 'stored'}),
+    );
+    const search = 'roleType=ADMIN&roleType=CUSTOM&sort=name&page=2&ref=nav';
+    const seed = getInitialServerState(
+      'roles',
+      {pagination: {pageIndex: 0, pageSize: 5}, sorting: [], columnFilters: [], globalFilter: ''},
+      {search: new URLSearchParams(search), columns},
+    );
+    const onServerStateChange = vi.fn();
+    render(
+      <DataTable
+        tableId="roles"
+        columns={columns}
+        data={rows}
+        pageSize={5}
+        urlState={memoryUrl(search).adapter}
+        onServerStateChange={onServerStateChange}
+        ariaLabel="Roles"
+      />,
+    );
+    expect(onServerStateChange).toHaveBeenCalledTimes(1);
+    expect(onServerStateChange).toHaveBeenCalledWith(seed);
+    expect(seed.pagination).toEqual({pageIndex: 1, pageSize: 5});
   });
 });

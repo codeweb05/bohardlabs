@@ -10,7 +10,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {getInitialServerState} from './getInitialServerState';
 import {getTableStateStorageKey} from './storage/storageKey';
-import type {PersistedTableState, ServerTableState} from './types';
+import type {DataTableColumnDef, PersistedTableState, ServerTableState} from './types';
 
 const TABLE_ID = 'server-state-table';
 
@@ -168,5 +168,81 @@ describe('getInitialServerState', () => {
 
     expect(localStorage.getItem(getTableStateStorageKey(TABLE_ID))).not.toBeNull();
     expect(getInitialServerState(TABLE_ID, defaults).pagination.pageSize).toBe(10);
+  });
+
+  describe('the URL', () => {
+    interface Order {
+      readonly id: string;
+      readonly status: string;
+      readonly [key: string]: unknown;
+    }
+    const columns: DataTableColumnDef<Order>[] = [
+      {
+        id: 'status',
+        accessorKey: 'status',
+        header: 'Status',
+        filterConfig: {type: 'select', options: [{label: 'Paid', value: 'PAID'}]},
+      },
+    ];
+
+    it('seeds from the URL when search holds an owned key', () => {
+      seed({pageSize: 10, sorting: [{id: 'status', desc: true}], globalFilter: 'stored'});
+
+      expect(
+        getInitialServerState(TABLE_ID, defaults, {search: new URLSearchParams('status=PAID&page=3&ref=x'), columns}),
+      ).toEqual({
+        // The URL decides every slice: the page size it does not hold is the default, not the stored 10.
+        pagination: {pageIndex: 2, pageSize: 50},
+        sorting: [],
+        columnFilters: [{id: 'status', value: 'PAID'}],
+        globalFilter: '',
+      });
+    });
+
+    it('falls through to storage when search holds no owned key', () => {
+      seed({pageSize: 10});
+
+      expect(
+        getInitialServerState(TABLE_ID, defaults, {search: new URLSearchParams('ref=x'), columns}).pagination,
+      ).toEqual({pageIndex: 0, pageSize: 10});
+    });
+
+    it('reads the URL without a tableId', () => {
+      expect(
+        getInitialServerState(undefined, defaults, {search: new URLSearchParams('q=late'), columns}).globalFilter,
+      ).toBe('late');
+    });
+
+    it('ignores search when columns are missing, with a dev warning', () => {
+      vi.stubEnv('NODE_ENV', 'development');
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+      expect(getInitialServerState(TABLE_ID, defaults, {search: new URLSearchParams('q=late')})).toEqual(defaults);
+      expect(warn).toHaveBeenCalledWith(
+        '[DataTable] getInitialServerState was given a search but no columns, so it ignored the URL.',
+      );
+      vi.unstubAllEnvs();
+    });
+
+    it('does not warn about missing columns in production', () => {
+      vi.stubEnv('NODE_ENV', 'production');
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+      expect(getInitialServerState(TABLE_ID, defaults, {search: new URLSearchParams('q=late')})).toEqual(defaults);
+      expect(warn).not.toHaveBeenCalled();
+      vi.unstubAllEnvs();
+    });
+
+    it('is unchanged when the options are omitted', () => {
+      seed({pageIndex: 1, pageSize: 10, globalFilter: 'stored'});
+
+      expect(getInitialServerState(TABLE_ID, defaults, {})).toEqual(getInitialServerState(TABLE_ID, defaults));
+      expect(getInitialServerState(TABLE_ID, defaults)).toEqual({
+        pagination: {pageIndex: 1, pageSize: 10},
+        sorting: [],
+        columnFilters: [],
+        globalFilter: 'stored',
+      });
+    });
   });
 });

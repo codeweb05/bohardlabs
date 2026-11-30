@@ -10,7 +10,7 @@ import {act, renderHook} from '@testing-library/react';
 import {beforeEach, describe, expect, it} from 'vitest';
 
 import {getTableStateStorageKey} from './storage/storageKey';
-import type {ServerTableState} from './types';
+import type {DataTableColumnDef, ServerTableState} from './types';
 import {DEFAULT_PAGE_SIZE} from './types';
 import {useTableServerState} from './useTableServerState';
 
@@ -136,5 +136,31 @@ describe('useTableServerState', () => {
     });
 
     expect(localStorage.getItem(getTableStateStorageKey(TABLE_ID))).toBeNull();
+  });
+
+  it('seeds from the URL when search holds an owned key', () => {
+    seed({pageSize: 10});
+    const columns: DataTableColumnDef<{readonly id: string; readonly status: string}>[] = [
+      {id: 'status', accessorKey: 'status', header: 'Status', filterConfig: {type: 'text'}},
+    ];
+
+    const {result} = renderHook(() =>
+      useTableServerState(TABLE_ID, {pageSize: 25, search: new URLSearchParams('status=late&size=5'), columns}),
+    );
+
+    expect(result.current.serverState).toEqual({
+      pagination: {pageIndex: 0, pageSize: 5},
+      sorting: [],
+      columnFilters: [{id: 'status', value: 'late'}],
+      globalFilter: '',
+    });
+  });
+
+  it('ignores search without columns', () => {
+    seed({pageSize: 10});
+
+    const {result} = renderHook(() => useTableServerState(TABLE_ID, {search: new URLSearchParams('size=5')}));
+
+    expect(result.current.serverState.pagination.pageSize).toBe(10);
   });
 });

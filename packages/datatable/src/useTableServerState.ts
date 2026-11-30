@@ -2,10 +2,10 @@ import type {ColumnFiltersState, SortingState} from '@tanstack/react-table';
 import {useCallback, useState} from 'react';
 
 import {getInitialServerState} from './getInitialServerState';
-import type {ServerTableState} from './types';
+import type {DataTableColumnDef, RowData, ServerTableState} from './types';
 import {DEFAULT_PAGE_SIZE} from './types';
 
-export interface UseTableServerStateOptions {
+export interface UseTableServerStateOptions<TData extends RowData = RowData> {
   /** Page size to use when nothing is persisted (default: DEFAULT_PAGE_SIZE). */
   readonly pageSize?: number;
   /** Default sorting when nothing is persisted (default: none). */
@@ -14,6 +14,13 @@ export interface UseTableServerStateOptions {
   readonly columnFilters?: ColumnFiltersState;
   /** Default global filter when nothing is persisted (default: ''). */
   readonly globalFilter?: string;
+  /**
+   * The URL's search params, when the table has `urlState`. A search holding any of the
+   * table's keys decides every slice, as it does for the table. Needs `columns`.
+   */
+  readonly search?: URLSearchParams;
+  /** The table's columns, so `search` can be read. Without them `search` is ignored. */
+  readonly columns?: readonly DataTableColumnDef<TData>[];
 }
 
 export interface UseTableServerStateResult {
@@ -40,14 +47,21 @@ export interface UseTableServerStateResult {
  * The defaults are read once (lazy `useState` initializer); later changes to `options`
  * are ignored by design — the resolved state is owned from mount onward.
  */
-export function useTableServerState(tableId: string, options?: UseTableServerStateOptions): UseTableServerStateResult {
+export function useTableServerState<TData extends RowData = RowData>(
+  tableId: string,
+  options?: UseTableServerStateOptions<TData>,
+): UseTableServerStateResult {
   const [serverState, setServerState] = useState<ServerTableState>(() =>
-    getInitialServerState(tableId, {
-      pagination: {pageIndex: 0, pageSize: options?.pageSize ?? DEFAULT_PAGE_SIZE},
-      sorting: options?.sorting ?? [],
-      columnFilters: options?.columnFilters ?? [],
-      globalFilter: options?.globalFilter ?? '',
-    }),
+    getInitialServerState(
+      tableId,
+      {
+        pagination: {pageIndex: 0, pageSize: options?.pageSize ?? DEFAULT_PAGE_SIZE},
+        sorting: options?.sorting ?? [],
+        columnFilters: options?.columnFilters ?? [],
+        globalFilter: options?.globalFilter ?? '',
+      },
+      {search: options?.search, columns: options?.columns},
+    ),
   );
 
   const onServerStateChange = useCallback((next: ServerTableState) => {
