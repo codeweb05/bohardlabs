@@ -477,6 +477,20 @@ describe('useSavedViews, an edit the page closed on', () => {
     expect(second.store.save).toHaveBeenCalledWith(TABLE_ID, {id: 'a', name: 'a', isDefault: false, state: FAILED});
   });
 
+  it('keeps an unsent edit as a draft when the view was deleted elsewhere, rather than recreating it', async () => {
+    const record = {version: 1, tabs: [tab('v', FAILED)], activeId: 'v', unsaved: ['v']};
+    localStorage.setItem(getDeviceRecordStorageKey(TABLE_ID), JSON.stringify(record));
+    const {store, answer} = deferredStore();
+    const {result} = render({viewStore: store});
+    await act(async () => {
+      answer([]);
+    });
+
+    expect(store.save).not.toHaveBeenCalled();
+    expect(activeTab(result)).toMatchObject({id: 'v', stored: false, state: FAILED});
+    expect(storedRecord()).not.toHaveProperty('unsaved');
+  });
+
   it('sends a pending edit when the page is hidden, and forgets it once the store has it', async () => {
     storeDevice([tab('a', BLANK)], 'a');
     const {store} = deferredStore();

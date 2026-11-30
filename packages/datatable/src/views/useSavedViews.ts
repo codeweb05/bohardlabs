@@ -579,6 +579,9 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
         return;
       }
       if (cancelled) return;
+      // An unsent edit to a view deleted elsewhere is not sent, or an upsert would recreate it. It
+      // stays on the tab, which reconcile turns into a draft like any other view gone from the store.
+      for (const id of mounted.unsaved) if (!listed.some((view) => view.id === id)) dirty.current.delete(id);
       changeViews(() => listed);
       const {record: next, apply: state} = reconcile(recordRef.current, listed, {
         resolved: mounted,
