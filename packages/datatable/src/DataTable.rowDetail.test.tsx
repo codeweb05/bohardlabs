@@ -9,7 +9,7 @@ import {useState} from 'react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {DataTable} from './DataTable';
-import {getDeviceRecordStorageKey, getSavedViewsStorageKey} from './storage/storageKey';
+import {getViewsStorageKey, getSavedViewsStorageKey} from './storage/storageKey';
 import type {TestRole} from './test/test-utils';
 import {generateTestRoles, render} from './test/test-utils';
 import type {
@@ -409,7 +409,7 @@ describe('DataTable row detail', () => {
     ];
     localStorage.setItem(getSavedViewsStorageKey('roles'), JSON.stringify({version: 1, views}));
     localStorage.setItem(
-      getDeviceRecordStorageKey('roles'),
+      getViewsStorageKey('roles'),
       JSON.stringify({
         version: 1,
         tabs: views.map(({id, name, state}) => ({id, name, stored: true, state})),

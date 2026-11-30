@@ -26,12 +26,51 @@ export function getTableStateStorageKey(tableId: string, prefix: string = DEFAUL
   return `${prefix}${tableId}`;
 }
 
-/** The tabs open on this device, with `views` on. Private: neither view key is exported. */
-export function getDeviceRecordStorageKey(tableId: string): string {
+/**
+ * The `localStorage` key holding the tabs a table with `views` has open on this device, unnamed
+ * tabs and their search text included.
+ *
+ * @example
+ * ```ts
+ * getViewsStorageKey('orders'); // 'dataTableViews_orders'
+ * ```
+ */
+export function getViewsStorageKey(tableId: string): string {
   return `dataTableViews_${tableId}`;
 }
 
-/** The saved views, when the table keeps them itself because no `viewStore` was given. */
+/**
+ * The `localStorage` key the built-in view store keeps a table's saved views under. Nothing is
+ * written there when the table has a `viewStore`.
+ *
+ * @example
+ * ```ts
+ * getSavedViewsStorageKey('orders'); // 'dataTableSavedViews_orders'
+ * ```
+ */
 export function getSavedViewsStorageKey(tableId: string): string {
   return `dataTableSavedViews_${tableId}`;
+}
+
+/**
+ * Removes everything the table keeps in `localStorage` for this `tableId`: the state entry, the
+ * open tabs and the saved views of the built-in store. Never throws; storage that is blocked or
+ * unavailable is left as it is. Views kept by a `viewStore` are the store's to delete.
+ *
+ * A mounted table writes its state again as it changes and when it unmounts, so call this while
+ * no table with the id is mounted, for example when another user signs in.
+ *
+ * @example
+ * ```ts
+ * for (const tableId of ['orders', 'customers']) clearTableStorage(tableId);
+ * ```
+ */
+export function clearTableStorage(tableId: string): void {
+  for (const key of [getTableStateStorageKey(tableId), getViewsStorageKey(tableId), getSavedViewsStorageKey(tableId)]) {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      // Blocked or unavailable storage holds nothing this page can clear.
+    }
+  }
 }

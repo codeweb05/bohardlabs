@@ -5,7 +5,7 @@
 import {act, renderHook} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
-import {getDeviceRecordStorageKey} from '../storage/storageKey';
+import {getViewsStorageKey} from '../storage/storageKey';
 import type {DataTableColumnDef, DataTableViewStore, RowData, SavedView, SavedViewState} from '../types';
 import type {DeviceRecord, DeviceTab} from './deviceRecord';
 import {useSavedViews} from './useSavedViews';
@@ -42,10 +42,10 @@ const view = (id: string, state: SavedViewState, isDefault = false): SavedView =
 
 function storeDevice(tabs: DeviceTab[], activeId: string): void {
   const record: DeviceRecord = {version: 1, tabs, activeId};
-  localStorage.setItem(getDeviceRecordStorageKey(TABLE_ID), JSON.stringify(record));
+  localStorage.setItem(getViewsStorageKey(TABLE_ID), JSON.stringify(record));
 }
 
-const storedRecord = (): unknown => JSON.parse(localStorage.getItem(getDeviceRecordStorageKey(TABLE_ID)) ?? 'null');
+const storedRecord = (): unknown => JSON.parse(localStorage.getItem(getViewsStorageKey(TABLE_ID)) ?? 'null');
 
 /** A remote store that lists `views` and answers each save as the test says. */
 function remoteStore(views: SavedView[]) {

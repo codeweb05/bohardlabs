@@ -552,10 +552,10 @@ interface DataTableViewStore {
 - A view brought to the front lands at page 1 with the selection cleared. With `urlState`, a
   tab switch replaces the URL rather than pushing an entry.
 
-The tabs open on a device are kept in `localStorage` under `dataTableViews_<tableId>`, and the
-built-in store keeps the views under `dataTableSavedViews_<tableId>`. Neither key is exported,
-but both are named here and apps will read them, so treat them as semi-public: renaming one is
-a breaking change that needs a migration.
+The tabs open on a device are kept in `localStorage` under `getViewsStorageKey(tableId)`
+(`dataTableViews_<tableId>`), and the built-in store keeps the views under
+`getSavedViewsStorageKey(tableId)` (`dataTableSavedViews_<tableId>`). Both hold search text.
+`clearTableStorage(tableId)` removes them with the state entry; see [Storage](#storage).
 
 ## Row detail
 
@@ -578,10 +578,21 @@ a row action opens the panel through `context.openRowDetail()`. A card tap opens
 
 ## Storage
 
-| Export                                      | What it is                                                                               |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `DEFAULT_STORAGE_PREFIX`                    | `'dataTableState_'`                                                                      |
-| `getTableStateStorageKey(tableId, prefix?)` | The `localStorage` key for a table: `prefix + tableId`. For migrating an app's old keys. |
+Every `localStorage` key the table writes is named by one of these, so an app can migrate or
+clear them without spelling the strings out.
+
+| Export                                      | What it is                                                                                     |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `DEFAULT_STORAGE_PREFIX`                    | `'dataTableState_'`                                                                            |
+| `getTableStateStorageKey(tableId, prefix?)` | `(tableId: string, prefix?: string) => string`. The state entry: `prefix + tableId`.           |
+| `getViewsStorageKey(tableId)`               | `(tableId: string) => string`. The tabs open on this device: `'dataTableViews_' + tableId`.    |
+| `getSavedViewsStorageKey(tableId)`          | `(tableId: string) => string`. The built-in store's views: `'dataTableSavedViews_' + tableId`. |
+| `clearTableStorage(tableId)`                | `(tableId: string) => void`. Removes all three keys for the id. Never throws.                  |
+
+`clearTableStorage` is for a browser shared by several users: call it for each `tableId` when a
+different user signs in, so the last one's searches, filters and views are gone. A mounted
+table writes its entry again as it changes and when it unmounts, so call it while no table with
+that id is mounted. Views kept by a `viewStore` are on your backend and are not touched.
 
 ## Strings
 

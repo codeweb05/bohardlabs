@@ -65,6 +65,10 @@ No CSS import, no `<DataTableProvider>`, no global registry.
 
 - **`tableId` is a `localStorage` key** (`dataTableState_<tableId>`). Two tables with the same
   id share their state. A detail-page sub-list needs its own id.
+- **Stored state outlives a sign-out.** The state entry, the open tabs and the built-in
+  store's views stay in `localStorage`, search text included. On a shared browser, call
+  `clearTableStorage(tableId)` for each table when a different user signs in, after the tables
+  have unmounted: a mounted table writes its entry again when it unmounts.
 - **Changing a column `id` orphans its stored state.** The id keys widths, visibility, filters
   and the reported sort field.
 - **Only user changes are stored** for the column layout, so a new default in your column defs

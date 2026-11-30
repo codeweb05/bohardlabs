@@ -9,7 +9,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {getInitialServerState} from './getInitialServerState';
-import {getDeviceRecordStorageKey, getSavedViewsStorageKey, getTableStateStorageKey} from './storage/storageKey';
+import {getViewsStorageKey, getSavedViewsStorageKey, getTableStateStorageKey} from './storage/storageKey';
 import {DEFAULT_PAGE_SIZE, type DataTableColumnDef, type PersistedTableState, type ServerTableState} from './types';
 
 const TABLE_ID = 'server-state-table';
@@ -274,7 +274,7 @@ describe('getInitialServerState', () => {
 
     function seedDevice(activeId: string) {
       localStorage.setItem(
-        getDeviceRecordStorageKey(TABLE_ID),
+        getViewsStorageKey(TABLE_ID),
         JSON.stringify({version: 1, tabs: [tab('first', 10, 'one'), tab('second', 20, 'two')], activeId}),
       );
     }
@@ -322,7 +322,7 @@ describe('getInitialServerState', () => {
     });
 
     it('reads an unreadable device record as no tab, and keeps the defaults', () => {
-      localStorage.setItem(getDeviceRecordStorageKey(TABLE_ID), '{not json');
+      localStorage.setItem(getViewsStorageKey(TABLE_ID), '{not json');
 
       expect(getInitialServerState(TABLE_ID, defaults, {views: true})).toEqual(
         getInitialServerState(TABLE_ID, defaults),

@@ -458,6 +458,27 @@ const {serverState, onServerStateChange} = useTableServerState('orders', {
 />;
 ```
 
+Stored views hold search text. On a browser that several people sign in to, clear each table's
+keys when the user changes, once the tables have unmounted (a mounted table writes its entry
+again on unmount):
+
+```tsx
+import {clearTableStorage} from '@vt-labs/datatable';
+
+const TABLE_IDS = ['orders', 'customers', 'invoices'] as const;
+
+function onSignedIn(userId: string) {
+  // The id of the last user to sign in on this browser, kept by the app.
+  if (localStorage.getItem('lastUserId') !== userId) {
+    for (const tableId of TABLE_IDS) clearTableStorage(tableId);
+    localStorage.setItem('lastUserId', userId);
+  }
+}
+```
+
+`clearTableStorage` never throws. It leaves a `viewStore`'s views alone, since those are on
+your backend and belong to the user.
+
 ## 11. Work through rows in a detail panel
 
 Pass `renderRowDetail` and a row click opens the row in a panel beside the list. J and K (or

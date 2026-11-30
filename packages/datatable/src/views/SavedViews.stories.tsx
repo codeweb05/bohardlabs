@@ -6,7 +6,7 @@ import {useState, useSyncExternalStore} from 'react';
 import {expect, screen, userEvent, waitFor, within} from 'storybook/test';
 
 import {DataTable} from '../DataTable';
-import {getDeviceRecordStorageKey, getSavedViewsStorageKey, getTableStateStorageKey} from '../storage/storageKey';
+import {getViewsStorageKey, getSavedViewsStorageKey, getTableStateStorageKey} from '../storage/storageKey';
 import {makeOrders, STATUS_OPTIONS, type Order} from '../stories/fixtures';
 import type {DataTableColumnDef, DataTableUrlState, DataTableViewStore, SavedView} from '../types';
 
@@ -28,7 +28,7 @@ const columns: DataTableColumnDef<Order>[] = [
 /** Every key a table with views writes for `tableId`, so each story starts on a clean device. */
 function clearTable(tableId: string): void {
   localStorage.removeItem(getTableStateStorageKey(tableId));
-  localStorage.removeItem(getDeviceRecordStorageKey(tableId));
+  localStorage.removeItem(getViewsStorageKey(tableId));
   localStorage.removeItem(getSavedViewsStorageKey(tableId));
 }
 

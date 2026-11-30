@@ -265,7 +265,8 @@ on the next mount. Omit it and the table is stateless, which is what a modal or 
 
 Two tables sharing an id share their state, so a detail-page sub-list gets its own id even
 when it reuses the same columns. `getTableStateStorageKey(tableId)` is exported for apps
-migrating existing keys.
+migrating existing keys, and `clearTableStorage(tableId)` removes everything the table stored
+for an id, views included, for when another user signs in on the same browser.
 
 Pass `urlState` as well and search, sort, filters, page and page size also live in the URL,
 so a pasted link reproduces the view and back undoes a filter. A URL holding any of the
@@ -487,6 +488,7 @@ rather than a part of its composition.
 | `renderRowDetail`, `RowActionContext`               | a row opened in a panel, stepped with J and K    |
 | `DEFAULT_LABELS`, `DataTableLabels`                 | strings and their type                           |
 | `getTableStateStorageKey`, `DEFAULT_STORAGE_PREFIX` | persistence keys, for migrating an app           |
+| `clearTableStorage`, `getViewsStorageKey`, …        | clear one user's stored state and views          |
 | `useDataTable`, `useTableUI`, `useTableCore`, …     | context, for custom cells that need table state  |
 | `DataTableFeatures`                                 | the feature set, for typing a renderer by hand   |
 | `DEFAULT_PAGE_SIZE`, `DENSITY_CONFIG`, …            | the defaults, so an app can match them           |

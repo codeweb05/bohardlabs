@@ -9,7 +9,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 
 import {DataTable} from './DataTable';
 import {DEFAULT_LABELS as L} from './i18n';
-import {getDeviceRecordStorageKey, getSavedViewsStorageKey, getTableStateStorageKey} from './storage/storageKey';
+import {getViewsStorageKey, getSavedViewsStorageKey, getTableStateStorageKey} from './storage/storageKey';
 import type {TestRole} from './test/test-utils';
 import {generateTestRoles, render} from './test/test-utils';
 import type {DataTableColumnDef, DataTableUrlState, SavedView, SavedViewState} from './types';
@@ -58,7 +58,7 @@ const VIEWS: SavedView[] = [
 function seedViews() {
   localStorage.setItem(getSavedViewsStorageKey(TABLE_ID), JSON.stringify({version: 1, views: VIEWS}));
   localStorage.setItem(
-    getDeviceRecordStorageKey(TABLE_ID),
+    getViewsStorageKey(TABLE_ID),
     JSON.stringify({
       version: 1,
       tabs: VIEWS.map(({id, name, state}) => ({id, name, stored: true, state})),
@@ -68,7 +68,7 @@ function seedViews() {
 }
 
 function readTab(id: string): SavedViewState | undefined {
-  const record = JSON.parse(localStorage.getItem(getDeviceRecordStorageKey(TABLE_ID)) ?? 'null') as {
+  const record = JSON.parse(localStorage.getItem(getViewsStorageKey(TABLE_ID)) ?? 'null') as {
     tabs: {id: string; state: SavedViewState}[];
   } | null;
   return record?.tabs.find((tab) => tab.id === id)?.state;
@@ -329,6 +329,6 @@ describe('DataTable views', () => {
     // Views off reads neither the stored views nor the device record.
     const read = getItem.mock.calls.map(([key]) => key);
     expect(read).not.toContain(getSavedViewsStorageKey(TABLE_ID));
-    expect(read).not.toContain(getDeviceRecordStorageKey(TABLE_ID));
+    expect(read).not.toContain(getViewsStorageKey(TABLE_ID));
   });
 });

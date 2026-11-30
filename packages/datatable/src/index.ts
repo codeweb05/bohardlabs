@@ -93,8 +93,14 @@ export {useBrowserUrlState} from './url/useBrowserUrlState';
 export {parseTableSearch, serializeTableSearch} from './url/searchCodec';
 export type {ParsedTableSearch, TableSearchOptions} from './url/searchCodec';
 
-// Storage. Only needed to migrate an app's existing persisted keys onto the package.
-export {DEFAULT_STORAGE_PREFIX, getTableStateStorageKey} from './storage/storageKey';
+// Storage. Every key the table writes, to migrate an app's old keys or clear one user's state.
+export {
+  DEFAULT_STORAGE_PREFIX,
+  clearTableStorage,
+  getSavedViewsStorageKey,
+  getTableStateStorageKey,
+  getViewsStorageKey,
+} from './storage/storageKey';
 
 // Strings. The table ships English and takes overrides; it has no i18n runtime of its own.
 export {DEFAULT_LABELS} from './i18n';

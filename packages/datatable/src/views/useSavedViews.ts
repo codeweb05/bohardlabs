@@ -2,7 +2,7 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 
 import {isDevelopment} from '../isDevelopment';
 import {dropStaleColumns} from '../storage/preferences';
-import {getDeviceRecordStorageKey} from '../storage/storageKey';
+import {getViewsStorageKey} from '../storage/storageKey';
 import type {
   DataTableViewStore,
   PersistedTableState,
@@ -131,7 +131,7 @@ function readStoredRecord(tableId: string): {
   readonly unsaved: readonly string[];
 } {
   try {
-    const value: unknown = JSON.parse(localStorage.getItem(getDeviceRecordStorageKey(tableId)) ?? 'null');
+    const value: unknown = JSON.parse(localStorage.getItem(getViewsStorageKey(tableId)) ?? 'null');
     return {record: readDeviceRecord(value), unsaved: readUnsaved(value)};
   } catch {
     return {record: null, unsaved: []};
@@ -143,7 +143,7 @@ function writeStoredRecord(tableId: string, record: DeviceRecord, dirty: Readonl
   const unsaved = record.tabs.filter(({id, stored}) => stored && dirty.has(id)).map(({id}) => id);
   try {
     localStorage.setItem(
-      getDeviceRecordStorageKey(tableId),
+      getViewsStorageKey(tableId),
       JSON.stringify(unsaved.length > 0 ? {...record, unsaved} : record),
     );
   } catch {

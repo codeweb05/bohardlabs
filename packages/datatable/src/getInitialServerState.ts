@@ -1,5 +1,5 @@
 import {isDevelopment} from './isDevelopment';
-import {getDeviceRecordStorageKey, getTableStateStorageKey} from './storage/storageKey';
+import {getViewsStorageKey, getTableStateStorageKey} from './storage/storageKey';
 import {
   DEFAULT_PAGE_SIZE,
   type DataTableColumnDef,
@@ -53,7 +53,7 @@ function readView(tableId: string | undefined): StateLayer | null {
   if (!tableId) return null;
   try {
     const localDefault = readLocalViews(localStorage, tableId).find(({isDefault}) => isDefault);
-    const record = readDeviceRecord(JSON.parse(localStorage.getItem(getDeviceRecordStorageKey(tableId)) ?? 'null'));
+    const record = readDeviceRecord(JSON.parse(localStorage.getItem(getViewsStorageKey(tableId)) ?? 'null'));
     const tabOf = (id: string | undefined) => record?.tabs.find((tab) => tab.id === id)?.state;
     // A default already open keeps this device's changes to it, as the table does.
     const state = localDefault ? (tabOf(localDefault.id) ?? localDefault.state) : tabOf(record?.activeId);

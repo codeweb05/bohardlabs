@@ -5,7 +5,7 @@
 import {act, renderHook, waitFor} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 
-import {getDeviceRecordStorageKey, getSavedViewsStorageKey} from '../storage/storageKey';
+import {getViewsStorageKey, getSavedViewsStorageKey} from '../storage/storageKey';
 import type {
   DataTableColumnDef,
   DataTableViewStore,
@@ -60,7 +60,7 @@ const tab = (id: string, state: SavedViewState, name: string | null = id): Devic
 
 function storeDevice(tabs: DeviceTab[], activeId: string): void {
   const record: DeviceRecord = {version: 1, tabs, activeId};
-  localStorage.setItem(getDeviceRecordStorageKey(TABLE_ID), JSON.stringify(record));
+  localStorage.setItem(getViewsStorageKey(TABLE_ID), JSON.stringify(record));
 }
 
 function storeLocalViews(views: SavedView[]): void {
@@ -185,9 +185,7 @@ describe('useSavedViews', () => {
       },
     ]);
     // Written at once, so the next mount finds the same tab.
-    expect(JSON.parse(localStorage.getItem(getDeviceRecordStorageKey(TABLE_ID)) ?? 'null')).toEqual(
-      result.current?.record,
-    );
+    expect(JSON.parse(localStorage.getItem(getViewsStorageKey(TABLE_ID)) ?? 'null')).toEqual(result.current?.record);
   });
 
   it('keeps the column defaults for any slice the preferences leave out', () => {
@@ -240,7 +238,7 @@ describe('useSavedViews', () => {
   });
 
   it('reads an unreadable device record as a new device', () => {
-    localStorage.setItem(getDeviceRecordStorageKey(TABLE_ID), '{not json');
+    localStorage.setItem(getViewsStorageKey(TABLE_ID), '{not json');
     const {result} = render();
     expect(result.current?.record.tabs).toEqual([{id: expect.any(String), name: null, stored: false, state: BLANK}]);
   });
@@ -319,11 +317,11 @@ describe('useSavedViews', () => {
   it('ignores a list() that answers after the table unmounted', async () => {
     const {store, answer} = deferredStore();
     const {apply, unmount} = render({viewStore: store});
-    const written = localStorage.getItem(getDeviceRecordStorageKey(TABLE_ID));
+    const written = localStorage.getItem(getViewsStorageKey(TABLE_ID));
     unmount();
     await act(async () => answer([{id: 'd', name: 'Failed', isDefault: true, state: FAILED}]));
     expect(apply).not.toHaveBeenCalled();
-    expect(localStorage.getItem(getDeviceRecordStorageKey(TABLE_ID))).toBe(written);
+    expect(localStorage.getItem(getViewsStorageKey(TABLE_ID))).toBe(written);
   });
 
   it('does not warn about a list() that fails after the table unmounted', async () => {
@@ -494,7 +492,7 @@ describe('useSavedViews, back and forward', () => {
 });
 
 describe('useSavedViews, an edit the page closed on', () => {
-  const storedRecord = () => JSON.parse(localStorage.getItem(getDeviceRecordStorageKey(TABLE_ID)) ?? 'null') as unknown;
+  const storedRecord = () => JSON.parse(localStorage.getItem(getViewsStorageKey(TABLE_ID)) ?? 'null') as unknown;
 
   it('keeps an edit the store never got, and sends it again on the next visit', async () => {
     storeDevice([tab('a', BLANK)], 'a');
@@ -517,7 +515,7 @@ describe('useSavedViews, an edit the page closed on', () => {
 
   it('keeps an unsent edit as a draft when the view was deleted elsewhere, rather than recreating it', async () => {
     const record = {version: 1, tabs: [tab('v', FAILED)], activeId: 'v', unsaved: ['v']};
-    localStorage.setItem(getDeviceRecordStorageKey(TABLE_ID), JSON.stringify(record));
+    localStorage.setItem(getViewsStorageKey(TABLE_ID), JSON.stringify(record));
     const {store, answer} = deferredStore();
     const {result} = render({viewStore: store});
     await act(async () => {
