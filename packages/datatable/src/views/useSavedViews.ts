@@ -379,11 +379,13 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
   const key = tableId ?? '';
 
   const remember = useCallback((next: DeviceRecord) => {
-    const front = activeOf(next);
-    if (!front) return;
-    const query = viewKey(serverStateOf(front.state), latest.current.options);
-    written.current.delete(query);
-    written.current.set(query, front.id);
+    // The reducer always keeps the front tab in the record, so this sets exactly one query.
+    for (const front of next.tabs) {
+      if (front.id !== next.activeId) continue;
+      const query = viewKey(serverStateOf(front.state), latest.current.options);
+      written.current.delete(query);
+      written.current.set(query, front.id);
+    }
     for (const stale of [...written.current.keys()].slice(0, -WRITTEN_LIMIT)) written.current.delete(stale);
   }, []);
 

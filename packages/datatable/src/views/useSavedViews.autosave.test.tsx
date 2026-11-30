@@ -277,6 +277,27 @@ describe('useSavedViews autosave', () => {
     expect(result.current?.status).toBe('saved');
   });
 
+  it('follows back to a draft under the id the store gave it while another tab was in front', async () => {
+    storeDevice([tab('a', FAILED), tab('draft', BLANK, null)], 'a');
+    const {store, pending} = remoteStore([view('a', FAILED)]);
+    const {result} = await render(store);
+    act(() => result.current?.dispatch({type: 'activate', id: 'draft'}));
+    act(() => result.current?.dispatch({type: 'rename', id: 'draft', name: 'Blank'}));
+    act(() => result.current?.dispatch({type: 'activate', id: 'a'}));
+    await act(async () => {
+      pending[0]?.resolve({id: 'server-1', name: 'Blank', isDefault: false, state: BLANK});
+    });
+    act(() => result.current?.dispatch({type: 'update', id: 'server-1', state: SEARCHED}));
+
+    act(() => result.current?.follow(BLANK, 0));
+
+    expect(result.current?.record).toEqual({
+      version: 1,
+      tabs: [tab('a', FAILED), tab('server-1', BLANK, 'Blank')],
+      activeId: 'server-1',
+    });
+  });
+
   it('sends an edit made during a draft’s first save under the id the store gives it', async () => {
     storeDevice([tab('draft', FAILED, null)], 'draft');
     const {store, pending} = remoteStore([]);
