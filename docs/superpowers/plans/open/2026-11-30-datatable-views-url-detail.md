@@ -612,7 +612,7 @@ Read the `storybook-stories` skill first.
 - Modify: `packages/datatable/src/views/useSavedViews.ts`
 - Test: `packages/datatable/src/views/useSavedViews.autosave.test.tsx`
 
-- [ ] **Step 1: Write the failing tests** (fake timers)
+- [x] **Step 1: Write the failing tests** (fake timers)
 
   - `writes the device record at once on every change`.
   - `debounces viewStore.save by 800 ms`.
@@ -623,13 +623,30 @@ Read the `storybook-stories` skill first.
   - `retry sends the latest state, not the failed one`.
   - `set as default saves both views whose flag changed`.
 
-- [ ] **Step 2: Run** `vitest run --project @vt-labs/datatable src/views`. Expected: fail.
+- [x] **Step 2: Run** `vitest run --project @vt-labs/datatable src/views`. Expected: fail.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
-- [ ] **Step 4: Run** the same. Expected: pass.
+- [x] **Step 4: Run** the same. Expected: pass.
 
-- [ ] **Step 5: Commit**: `feat(datatable): autosave saved views with a visible status`.
+- [x] **Step 5: Commit**: `feat(datatable): autosave saved views with a visible status`.
+
+**As built:**
+
+- The hook returns `status`, `retry()` and `setDefault(id, isDefault)` beside `dispatch`.
+- `status` counts a change still waiting out the 800 ms as `saving`, not only a save in flight,
+  so the indicator never says Saved over an edit the store has not seen.
+- Renaming a stored tab saves at once, like naming a draft. A duplicate is saved at once as the
+  copy, which is now in front.
+- The local default store is debounced like a remote one, so both behave the same in tests and
+  stories.
+- `views` is updated optimistically when a view is sent; a store that answers with a new id has
+  the tab and the view adopt it.
+- `setDefault` can flag a view whose tab is not open, from the listed copy.
+- `useCallback`/`useMemo` stay in the hook despite the React Compiler: their identities are
+  effect dependencies (the unmount flush and the `list()` effect).
+- The first test passed on its first run: the device record was already written at once in
+  Task 12. Its "no save yet" assertion guards the debounce.
 
 ---
 
