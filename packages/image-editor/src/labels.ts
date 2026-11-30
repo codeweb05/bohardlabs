@@ -76,6 +76,15 @@ export interface ImageEditorLabels {
   errorOutputTooLarge: string;
 }
 
+/**
+ * The English defaults for every label. Spread it to build a full translation, or pass only the
+ * keys you change as `labels`.
+ *
+ * @example
+ * ```tsx
+ * <ImageEditor labels={{title: 'Recadrer la photo', apply: 'Appliquer', rotated: (d) => `Pivoté de ${d}°`}} … />
+ * ```
+ */
 export const DEFAULT_IMAGE_EDITOR_LABELS: ImageEditorLabels = {
   title: 'Edit image',
   apply: 'Apply',
