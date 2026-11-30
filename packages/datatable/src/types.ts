@@ -744,15 +744,23 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
   /**
    * First load, when there is nothing to show yet. Renders the skeleton in place of the
    * body and keeps the toolbar mounted so the layout does not jump when rows arrive.
+   *
+   * @defaultValue `false`
    */
   readonly isLoading?: boolean;
   /**
    * A refetch is in flight while rows are already on screen (page change, filter change,
    * background revalidation). Shows a subtle indicator instead of replacing the table, so
    * the user does not lose their place. With React Query, this is `isFetching`.
+   *
+   * @defaultValue `false`
    */
   readonly isFetching?: boolean;
-  /** The request failed. Renders the error state in place of the body. */
+  /**
+   * The request failed. Renders the error state in place of the body.
+   *
+   * @defaultValue `false`
+   */
   readonly isError?: boolean;
   /** Message for the error state. Keep it about the data, not the exception. */
   readonly error?: string | null;
@@ -770,17 +778,23 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    * Turn this on together with `totalRows` and `onServerStateChange`. Leaving it off while
    * feeding one page at a time is the classic bug: the table paginates the page it was
    * given and shows "1 to 10 of 10" over a set of thousands.
+   *
+   * @defaultValue `false`
    */
   readonly manualPagination?: boolean;
   /**
    * The server sorts. Header clicks still update the sort state and the arrows, but the
    * table does not reorder the rows it was handed; the new state arrives through
    * `onServerStateChange` and the next response is expected to be sorted.
+   *
+   * @defaultValue `false`
    */
   readonly manualSorting?: boolean;
   /**
    * The server filters. The filter UI and the global search still drive state and emit it,
    * but rows are not removed locally; the next response is expected to be filtered.
+   *
+   * @defaultValue `false`
    */
   readonly manualFiltering?: boolean;
   /**
@@ -865,11 +879,15 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
   /**
    * Shift-click adds a second and third sort instead of replacing the first. Most APIs take
    * one sort field, so leave this off unless the endpoint accepts a list.
+   *
+   * @defaultValue `false`
    */
   readonly enableMultiSort?: boolean;
   /**
    * Sort for the first render, overridden by a persisted sort for this `tableId`.
    * A list almost always wants one (newest first), or the first page is in insertion order.
+   *
+   * @defaultValue `[]`
    */
   readonly initialSorting?: SortingState;
 
@@ -877,9 +895,15 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
   /**
    * Per-column filters. A column also needs `enableFiltering` and a `filterConfig` to get a
    * control; this prop only turns the feature on for the table.
+   *
+   * @defaultValue `true`
    */
   readonly enableFiltering?: boolean;
-  /** The single search box in the toolbar. Debounced before it reaches `onServerStateChange`. */
+  /**
+   * The single search box in the toolbar. Debounced before it reaches `onServerStateChange`.
+   *
+   * @defaultValue `true`
+   */
   readonly enableGlobalFilter?: boolean;
   /**
    * A row of chips under the toolbar, one per active column filter plus one for the search,
@@ -899,17 +923,35 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
   /**
    * Column filters for the first render, overridden by persisted filters. Use it to seed a
    * deep link ("show me the failed ones") without making the filter permanent.
+   *
+   * @defaultValue `[]`
    */
   readonly initialFilters?: ColumnFiltersState;
-  /** Search term for the first render, overridden by a persisted one. */
+  /**
+   * Search term for the first render, overridden by a persisted one.
+   *
+   * @defaultValue `''`
+   */
   readonly initialGlobalFilter?: string;
 
   // Column management
-  /** Drag a header to reorder. Persisted per `tableId`. */
+  /**
+   * Drag a header to reorder. Persisted per `tableId`.
+   *
+   * @defaultValue `true`
+   */
   readonly enableColumnOrdering?: boolean;
-  /** Drag a header edge to resize. Persisted per `tableId`. */
+  /**
+   * Drag a header edge to resize. Persisted per `tableId`.
+   *
+   * @defaultValue `false`
+   */
   readonly enableColumnResizing?: boolean;
-  /** Pin columns left or right; pinned cells stay put while the rest scrolls horizontally. */
+  /**
+   * Pin columns left or right; pinned cells stay put while the rest scrolls horizontally.
+   *
+   * @defaultValue `true`
+   */
   readonly enableColumnPinning?: boolean;
   /**
    * The Columns menu in the toolbar: show and hide, plus reordering and freezing when those
@@ -919,16 +961,26 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    * Give a column `meta: {group: 'Billing'}` to list it under a "Billing" heading. Groups
    * appear in the order their first column does, after the ungrouped columns, and a drag or
    * an arrow key moves a column only inside its own group.
+   *
+   * @defaultValue `true`
    */
   readonly enableColumnVisibility?: boolean;
-  /** Column order for the first render, overridden by a persisted order. */
+  /**
+   * Column order for the first render, overridden by a persisted order.
+   *
+   * @defaultValue `[]`
+   */
   readonly initialColumnOrder?: ColumnOrderState;
   /**
    * Pinned columns for the first render, e.g. `{start: ['reference']}`. A side left out pins
    * nothing there.
    */
   readonly initialColumnPinning?: Partial<ColumnPinningState> | LegacyColumnPinningState;
-  /** Hidden columns for the first render: `{internalId: false}`. */
+  /**
+   * Hidden columns for the first render: `{internalId: false}`.
+   *
+   * @defaultValue `{}`
+   */
   readonly initialColumnVisibility?: ColumnVisibilityState;
   /** Notification only. The table already persists the order; nothing needs feeding back. */
   readonly onColumnOrderChange?: (order: ColumnOrderState) => void;
@@ -941,6 +993,8 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    * bulk action is not selectable rather than selectable and then rejected.
    *
    * @example `enableRowSelection={(row) => row.original.status !== 'cancelled'}`
+   *
+   * @defaultValue `false`
    */
   readonly enableRowSelection?: boolean | ((row: Row<DataTableFeatures, TData>) => boolean);
   /** Allow more than one row selected. Default `true`; `false` gives radio-like behaviour. */
@@ -953,7 +1007,11 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    * server instead of a list of ids.
    */
   readonly enableSelectAll?: boolean;
-  /** Rows selected on the first render, keyed by row id: `{'ord_1': true}`. */
+  /**
+   * Rows selected on the first render, keyed by row id: `{'ord_1': true}`.
+   *
+   * @defaultValue `{}`
+   */
   readonly initialRowSelection?: RowSelectionState;
   /**
    * Selection changed. Gives the raw `{[rowId]: true}` map; for the row objects themselves
@@ -981,6 +1039,8 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    * user scrolls, and, when `manualPagination` is on, the whole page is selected and
    * `totalRows` is larger, offers "Select all N matching"; actions then get
    * `allMatching: true`. Desktop only: on mobile the actions stay in the toolbar menu.
+   *
+   * @defaultValue `'inline'`
    */
   readonly bulkActionsPosition?: 'inline' | 'sticky';
   /**
@@ -1010,7 +1070,11 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
   readonly editMode?: 'row' | 'cell';
 
   // Expanding rows
-  /** Expandable rows. Needs `renderExpandedRow` to have anything to show. */
+  /**
+   * Expandable rows. Needs `renderExpandedRow` to have anything to show.
+   *
+   * @defaultValue `false`
+   */
   readonly enableExpanding?: boolean;
   /**
    * Content for an expanded row, rendered in a full-width cell under it. Receives the
@@ -1038,9 +1102,15 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    *
    * Client-side only. It groups the rows the table holds, so with `manualPagination` it
    * groups one page, which is rarely what a user reads it as.
+   *
+   * @defaultValue `false`
    */
   readonly enableGrouping?: boolean;
-  /** Column ids to group by on the first render, outermost first. */
+  /**
+   * Column ids to group by on the first render, outermost first.
+   *
+   * @defaultValue `[]`
+   */
   readonly initialGrouping?: readonly string[];
 
   // Export
@@ -1051,6 +1121,8 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    * current page, so under `manualPagination` the menu says "Current page only". Pass
    * `exportRows` to offer every row the filters match as well, or `onExport` to have the
    * server produce the file.
+   *
+   * @defaultValue `false`
    */
   readonly enableExport?: boolean;
   /**
@@ -1061,7 +1133,11 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    * @defaultValue `['csv']`
    */
   readonly exportFormats?: readonly ExportFormat[];
-  /** File name without extension. Defaults to the table's id, or `table`. */
+  /**
+   * File name without extension.
+   *
+   * @defaultValue `'export'`
+   */
   readonly exportFileName?: string;
   /**
    * Stop a spreadsheet from running an exported CSV cell as a formula. A cell that opens
@@ -1133,7 +1209,11 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    * @see {@link DENSITY_CONFIG} for the exact heights.
    */
   readonly density?: TableDensity;
-  /** Let the user switch density from the toolbar. */
+  /**
+   * Let the user switch density from the toolbar.
+   *
+   * @defaultValue `false`
+   */
   readonly enableDensityToggle?: boolean;
   /**
    * A Display menu in the toolbar: wrap cells, fullscreen, and fit columns to content.
@@ -1144,9 +1224,15 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    * to its widest rendered cell, header included, within its `minSize` and `maxSize`. It
    * needs `enableColumnResizing`, since without it the table does not apply column widths,
    * and it is not offered on the mobile card view.
+   *
+   * @defaultValue `false`
    */
   readonly enableDisplayMenu?: boolean;
-  /** Header stays visible while the body scrolls. Needs `maxHeight` to have a scroll container. */
+  /**
+   * Header stays visible while the body scrolls. Needs `maxHeight` to have a scroll container.
+   *
+   * @defaultValue `false`
+   */
   readonly stickyHeader?: boolean;
   /** Cap on the scroll container: `480`, `'60vh'`. What `stickyHeader` and virtualization scroll inside. */
   readonly maxHeight?: number | string;
@@ -1194,7 +1280,11 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    * @defaultValue `'ellipsis'`
    */
   readonly cellOverflow?: CellOverflowMode;
-  /** Letter casing applied to column headers (default: 'capitalize'). Use 'none' to render header strings verbatim. */
+  /**
+   * Letter casing applied to column headers (default: 'capitalize'). Use 'none' to render header strings verbatim.
+   *
+   * @defaultValue {@link DEFAULT_HEADER_CASE} (`'capitalize'`)
+   */
   readonly headerCase?: HeaderCase;
   /**
    * Overrides for the table's own strings. Only the keys given are replaced; the rest
@@ -1254,6 +1344,8 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    * Below `mobileBreakpoint`, render one card per row instead of a horizontally scrolling
    * table. Columns choose whether they appear with `showInMobileCard` and in what order with
    * `mobileOrder`; the first one is the card title.
+   *
+   * @defaultValue `true`
    */
   readonly enableMobileCardView?: boolean;
   /**

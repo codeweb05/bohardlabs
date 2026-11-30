@@ -13,6 +13,26 @@ That ownership is the point. Nothing about that state is passed back in as a con
 prop, which is what stops the two failures every hand-wired table eventually has: fetching
 twice on mount, and showing page 5 of the previous filter's results.
 
+## For coding agents
+
+The package ships plain Markdown next to the build, in `node_modules/@vt-labs/datatable/docs/`:
+
+- `api.md`: every export, with its props or options and their defaults.
+- `recipes.md`: common tasks, taken from the Storybook stories and guides.
+- `gotchas.md`: peers, providers, SSR, the theme and labels contract, and deprecations.
+
+The JSDoc in the `.d.ts` files is authoritative; where a doc and a type disagree, trust the
+type. The mistakes that come up most:
+
+- Destructuring a method off a react-table 9 object. `const {getValue} = row` loses it at
+  runtime, with no type error. Call `row.getValue(...)` on the object.
+- Feeding one page of server data without `manualPagination` and `totalRows`, so the table
+  pages the page it was given.
+- Passing sorting or pagination back in as props. The table owns that state and reports it
+  through `onServerStateChange`; there is nothing to control.
+- Relying on a declared prop that does nothing yet, such as `enableVirtualization` or
+  `enableInlineEdit`. `gotchas.md` lists them.
+
 ## Install
 
 ```bash

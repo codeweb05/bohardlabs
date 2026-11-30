@@ -1,0 +1,279 @@
+# Recipes
+
+Task-shaped examples, each taken from a Storybook story or one of the guides in
+`src/docs/*.mdx`. The examples use an `Order` row:
+
+```ts
+import type {DataTableColumnDef} from '@vt-labs/datatable';
+
+interface Order {
+  readonly id: string;
+  readonly reference: string;
+  readonly customer: string;
+  readonly status: 'pending' | 'paid' | 'cancelled';
+  readonly total: number;
+  readonly [key: string]: unknown; // RowData needs the index signature
+}
+
+const columns: DataTableColumnDef<Order>[] = [
+  {id: 'reference', accessorKey: 'reference', header: 'Reference', size: 120},
+  {id: 'customer', accessorKey: 'customer', header: 'Customer'},
+  {
+    id: 'status',
+    accessorKey: 'status',
+    header: 'Status',
+    enableFiltering: true,
+    filterConfig: {
+      type: 'select',
+      options: [
+        {label: 'Pending', value: 'pending'},
+        {label: 'Paid', value: 'paid'},
+        {label: 'Cancelled', value: 'cancelled'},
+      ],
+    },
+  },
+  {id: 'total', accessorKey: 'total', header: 'Total', align: 'right'},
+];
+```
+
+Declare `columns` at module level or in `useMemo`. A new array on every render rebuilds the
+table.
+
+## 1. A client-side table
+
+The whole dataset is already in the browser. Sorting, filtering, search and paging happen
+locally, with no extra props. Story: `Default`.
+
+```tsx
+import {DataTable} from '@vt-labs/datatable';
+
+<DataTable columns={columns} data={orders} ariaLabel="Orders" />;
+```
+
+## 2. Server-driven, with your own data hooks
+
+The table owns the state and reports it. The page turns it into query params. Seed the state
+with `useTableServerState` so the first request already uses the persisted page size. Guide:
+`ServerSideData.mdx`. Story: `ServerSide`.
+
+```tsx
+import {keepPreviousData, useQuery} from '@tanstack/react-query';
+import {DataTable, useTableServerState} from '@vt-labs/datatable';
+
+function OrdersPage() {
+  const {serverState, onServerStateChange} = useTableServerState('orders', {pageSize: 25});
+
+  const params = {
+    page: serverState.pagination.pageIndex + 1, // most APIs are 1-indexed
+    limit: serverState.pagination.pageSize,
+    search: serverState.globalFilter || undefined,
+    sortBy: serverState.sorting[0]?.id,
+    sortOrder: serverState.sorting[0]?.desc ? 'desc' : 'asc',
+  };
+
+  const {data, isLoading, isFetching, isError, refetch} = useQuery({
+    queryKey: ['orders', params],
+    queryFn: () => fetchOrders(params),
+    placeholderData: keepPreviousData,
+  });
+
+  return (
+    <DataTable
+      tableId="orders"
+      columns={columns}
+      pageSize={25} // same default as the hook
+      data={data?.data ?? []}
+      totalRows={data?.meta?.total ?? 0}
+      manualPagination
+      manualSorting
+      manualFiltering
+      isLoading={isLoading}
+      isFetching={isFetching}
+      isError={isError}
+      onRetry={refetch}
+      onServerStateChange={onServerStateChange}
+      ariaLabel="Orders"
+    />
+  );
+}
+```
+
+React Query is not required here. Any fetching layer works; the table only needs `data`,
+`totalRows` and the loading flags.
+
+## 3. Server-driven, with `useServerSidePagination`
+
+For a page with no data layer of its own. The hook owns the state, debounces the search, builds
+the params and runs the query. Needs a `QueryClientProvider`. Guide: `ServerSideData.mdx`.
+
+```tsx
+import {DataTable} from '@vt-labs/datatable';
+import {useServerSidePagination} from '@vt-labs/datatable/server';
+
+const table = useServerSidePagination<Order>({
+  queryKey: ['orders'], // the params are appended for you
+  queryFn: (params) => api.get('/orders', {params}).then((r) => r.data),
+  columns, // so each filter goes out with its control's operator
+  initialPageSize: 25,
+  transformers: {
+    transformParams: (p) => ({page: p.page, limit: p.pageSize, search: p.globalFilter}),
+  },
+});
+
+<DataTable
+  columns={columns}
+  data={table.data}
+  totalRows={table.totalRows}
+  manualPagination
+  manualSorting
+  manualFiltering
+  isLoading={table.isLoading}
+  isFetching={table.isFetching}
+  isError={table.isError}
+  onRetry={table.refetch}
+  onServerStateChange={table.onServerStateChange}
+  ariaLabel="Orders"
+/>;
+```
+
+`queryFn` must resolve to `{data, meta: {total, …}}`. If your API returns another shape, add
+`transformers.transformResponse` rather than changing the API.
+
+## 4. Row actions and bulk actions with partial failure
+
+Row actions go in a per-row menu. Bulk actions act on the selection, and a `confirmMessage`
+asks first. Return a `BulkActionResult` when some rows can fail on their own: the failed ones
+stay selected for a retry. Stories: `RowActions`, `SelectionPartialFailure`.
+
+```tsx
+import VisibilityIcon from '@mui/icons-material/Visibility'; // deep path, never the barrel
+import type {BulkAction, RowAction} from '@vt-labs/datatable';
+
+const rowActions: RowAction<Order>[] = [
+  {id: 'view', label: 'View', icon: <VisibilityIcon />, onClick: (o) => navigate(`/orders/${o.id}`)},
+  {
+    id: 'cancel',
+    label: 'Cancel order',
+    color: 'error',
+    divider: true,
+    hidden: (o) => o.status === 'cancelled',
+    onClick: (o) => void cancelOrder(o.id),
+  },
+];
+
+const bulkActions: BulkAction<Order>[] = [
+  {
+    id: 'paid',
+    label: 'Mark as paid',
+    confirmMessage: (count) => `Mark ${count} orders as paid?`,
+    onClick: async (rows) => {
+      const {ok, errors} = await markPaid(rows.map((r) => r.id));
+      return {succeeded: ok, failed: errors.map((e) => e.id)};
+    },
+  },
+];
+
+<DataTable
+  columns={columns}
+  data={orders}
+  enableRowSelection={(row) => row.original.status !== 'cancelled'}
+  rowActions={rowActions}
+  bulkActions={bulkActions}
+  onBulkActionResult={(action, result) => toast(`${result.failed.length} failed`)}
+  ariaLabel="Orders"
+/>;
+```
+
+In server mode "select all" selects the page. With `bulkActionsPosition="sticky"` the bar
+offers "Select all N matching", and the action gets `context.allMatching: true`: act on
+`context.state`'s filters, not on the ids. Story: `StickyBulkBar`.
+
+## 5. Export the current page, or every matching row
+
+The built-in export writes the rows the table holds, so in server mode that is one page. Pass
+`exportRows` to also offer every row the filters match. Stories: `Exporting`,
+`ExportAllMatching`.
+
+```tsx
+<DataTable
+  columns={columns}
+  data={page.data}
+  totalRows={page.meta.total}
+  manualPagination
+  enableExport
+  exportFormats={['csv', 'xlsx']} // xlsx needs the write-excel-file peer
+  exportFileName="orders"
+  exportRows={(state) => fetchAllOrders(state.sorting, state.columnFilters, state.globalFilter)}
+  exportRowLimit={10000}
+  ariaLabel="Orders"
+/>
+```
+
+`exportRows` gets the same `ServerTableState` that `onServerStateChange` reports. Ignore
+`pagination` and ask for everything the filters match. To have the server build the file
+instead, pass `onExport`. Story: `ExportHandler`.
+
+## 6. Footer totals
+
+Set `meta.aggregate` on a column. Client-side, the total covers every row the filters keep,
+not just the page. Story: `Totals`.
+
+```tsx
+const withTotals: DataTableColumnDef<Order>[] = columns.map((column) => {
+  if (column.id === 'reference') return {...column, meta: {aggregate: 'count'}};
+  if (column.id === 'total') return {...column, meta: {aggregate: 'sum', formatAggregate: formatMoney}};
+  return column;
+});
+
+<DataTable columns={withTotals} data={orders} ariaLabel="Orders" />;
+```
+
+In server mode the table never computes a total from one page. Pass the API's totals instead:
+`aggregates={{total: response.meta.sumTotal}}`.
+
+## 7. Translate the table's strings
+
+The table ships English. Pass the keys you need in `labels`; the rest fall back to
+`DEFAULT_LABELS`. Some labels are functions. Keep the object stable. Story:
+`TranslatedLabels`.
+
+```tsx
+import type {DataTableLabels} from '@vt-labs/datatable';
+
+const FR_LABELS: Partial<DataTableLabels> = {
+  globalSearch: 'Rechercher dans toutes les colonnes...',
+  rowsPerPage: 'Lignes par page',
+  pageOf: (current, total) => `Page ${current} sur ${total}`,
+  activeFilters: (count) => `${count} filtre(s) actif(s)`,
+};
+
+<DataTable columns={columns} data={orders} labels={FR_LABELS} ariaLabel="Commandes" />;
+```
+
+Column headers are yours, so translate them where you build `columns`, and rebuild the array
+when the locale changes. For acronyms or product names in a header, pass `headerCase="none"`.
+
+## 8. Fit the host app: toolbar controls, its own confirm dialog, date format
+
+`toolbarContent` places your controls after the search box. `slots.confirmDialog` swaps in
+the app's own dialog. `dateFormats` sets what the date filter shows and what it sends. Guide:
+`Theming.mdx`. Story: `ToolbarContent`.
+
+```tsx
+import type {DataTableSlots} from '@vt-labs/datatable';
+
+const slots: DataTableSlots = {confirmDialog: AppConfirmDialog}; // module constant
+
+<DataTable
+  columns={columns}
+  data={orders}
+  toolbarContent={<StatusFilterMenu value={status} onChange={setStatus} />}
+  slots={slots}
+  dateFormats={{display: 'MM/DD/YYYY', value: 'YYYY-MM-DD'}}
+  ariaLabel="Orders"
+/>;
+```
+
+`AppConfirmDialog` takes `DataTableConfirmProps`. It must call `onConfirm` and `onClose`,
+await `onConfirm`, and stay closed while `open` is false. A filter set from
+`toolbarContent` is yours to count and reset; the table's "Reset filters" covers only its own.

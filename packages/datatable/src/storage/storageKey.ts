@@ -8,6 +8,20 @@
  */
 export const DEFAULT_STORAGE_PREFIX = 'dataTableState_';
 
+/**
+ * The `localStorage` key a table with this `tableId` persists under.
+ *
+ * @example
+ * ```ts
+ * getTableStateStorageKey('orders'); // 'dataTableState_orders'
+ *
+ * // Copy an app's old entry across once, before the table first mounts.
+ * const old = localStorage.getItem(getTableStateStorageKey('orders', 'ordersTable_'));
+ * if (old && !localStorage.getItem(getTableStateStorageKey('orders'))) {
+ *   localStorage.setItem(getTableStateStorageKey('orders'), old);
+ * }
+ * ```
+ */
 export function getTableStateStorageKey(tableId: string, prefix: string = DEFAULT_STORAGE_PREFIX): string {
   return `${prefix}${tableId}`;
 }
