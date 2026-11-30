@@ -14,7 +14,11 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useIdentityVersion} from './hooks/useIdentityVersion';
 import {dropStaleColumns, PERSISTED_STATE_VERSION, toColumnPreferences} from './storage/preferences';
 import type {PersistedTableState, ServerTableState, TableDensity} from './types';
+import {resolveInitialState} from './url/resolveInitialState';
+import type {InitialUrl} from './url/useUrlState';
 import {useTableStatePersistence} from './useTableStatePersistence';
+
+const NO_OWNED_FILTERS: ReadonlySet<string> = new Set();
 
 /**
  * Syncs persisted columnOrder/columnVisibility to parent callbacks on mount. Visibility is
@@ -94,6 +98,12 @@ export interface UseDataTableStateOptions {
 
   // Data
   readonly data: readonly unknown[];
+
+  /**
+   * What the table read from the URL on mount, with `urlState`. The server-facing slices
+   * then start from the URL ahead of the stored entry.
+   */
+  readonly initialUrl?: InitialUrl;
 }
 
 export function useDataTableState(options: UseDataTableStateOptions) {
@@ -116,6 +126,7 @@ export function useDataTableState(options: UseDataTableStateOptions) {
     initialDensity,
     initialGrouping,
     data,
+    initialUrl,
   } = options;
 
   // State persistence
@@ -139,6 +150,22 @@ export function useDataTableState(options: UseDataTableStateOptions) {
   // preferences like any other, then written back once in the current shape.
   const migratesStoredState = persistedState !== null && persistedState.version !== PERSISTED_STATE_VERSION;
 
+  // The server-facing slices: the URL when it holds any of the table's keys, then the stored
+  // entry, then the `initial*` props. Without a URL this is the stored entry over the props.
+  const [seed] = useState(() =>
+    resolveInitialState({
+      url: initialUrl?.search,
+      stored: persistedState,
+      defaults: {
+        pagination: {pageIndex: 0, pageSize: initialPageSize},
+        sorting: initialSorting,
+        columnFilters: initialFilters,
+        globalFilter: initialGlobalFilter,
+      },
+      ownedFilterIds: initialUrl?.ownedFilterIds ?? NO_OWNED_FILTERS,
+    }),
+  );
+
   // Capture the true initial/default values on first mount so handleResetToDefault
   // always resets to defaults, even if the parent re-passes current state as props.
   const defaultFiltersRef = useRef(initialFilters);
@@ -158,11 +185,9 @@ export function useDataTableState(options: UseDataTableStateOptions) {
   // State declarations - use persisted values as defaults when available
   const [density, setDensity] = useState<TableDensity>(persistedState?.density ?? initialDensity);
   const [wrapCells, setWrapCells] = useState(persistedState?.wrapCells ?? false);
-  const [sorting, setSortingInternal] = useState<SortingState>(persistedState?.sorting ?? initialSorting);
-  const [columnFilters, setColumnFiltersInternal] = useState<ColumnFiltersState>(
-    persistedState?.columnFilters ?? initialFilters,
-  );
-  const [globalFilter, setGlobalFilterInternal] = useState<string>(persistedState?.globalFilter ?? initialGlobalFilter);
+  const [sorting, setSortingInternal] = useState<SortingState>(seed.sorting);
+  const [columnFilters, setColumnFiltersInternal] = useState<ColumnFiltersState>(seed.columnFilters);
+  const [globalFilter, setGlobalFilterInternal] = useState<string>(seed.globalFilter);
   const [columnOrder, setColumnOrderInternal] = useState<ColumnOrderState>(
     persistedState?.columnOrder ?? initialColumnOrder,
   );
@@ -180,10 +205,7 @@ export function useDataTableState(options: UseDataTableStateOptions) {
   const [grouping, setGrouping] = useState<string[]>(persistedState?.grouping ?? [...initialGrouping]);
 
   // Pagination state — the DataTable is the sole owner (no controlled pageIndex prop).
-  const [internalPagination, setInternalPaginationRaw] = useState<PaginationState>({
-    pageIndex: persistedState?.pageIndex ?? 0,
-    pageSize: persistedState?.pageSize ?? initialPageSize,
-  });
+  const [internalPagination, setInternalPaginationRaw] = useState<PaginationState>(seed.pagination);
 
   const hasMounted = useRef(false);
 

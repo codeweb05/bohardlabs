@@ -645,6 +645,26 @@ export interface ServerTableState {
   readonly globalFilter: string;
 }
 
+/** The table's only contact with a router. The table never imports one. */
+export interface DataTableUrlState {
+  /**
+   * The current search params. Called on mount, when `subscribe` reports a change, and when
+   * this object's identity changes.
+   */
+  read(): URLSearchParams;
+  /**
+   * Write new params. `params` is the full search string: whatever `read()` returned, with
+   * the table's own keys replaced or removed. `replace: true` means "do not add a history entry".
+   */
+  write(params: URLSearchParams, options: {readonly replace: boolean}): void;
+  /**
+   * Optional. Call `listener` whenever the URL changes from outside the table (back, forward,
+   * a link). Return an unsubscribe function. Without it, the table only notices a change
+   * when it receives a new adapter object.
+   */
+  subscribe?(listener: () => void): () => void;
+}
+
 /**
  * The 1.x shape of `initialColumnPinning`: `left` is read as `start` and `right` as `end`.
  *

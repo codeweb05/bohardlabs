@@ -28,7 +28,8 @@ export interface ParsedTableSearch {
   readonly ignored: readonly {readonly key: string; readonly reason: string}[];
 }
 
-const SEARCH_KEY = 'q';
+/** The global search's key. */
+export const SEARCH_KEY = 'q';
 const SORT_KEY = 'sort';
 const PAGE_KEY = 'page';
 const SIZE_KEY = 'size';
