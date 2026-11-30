@@ -28,7 +28,7 @@
     "jscpd": "jscpd",
     "prepare": "husky",
     "validate:ci": "pnpm lint && pnpm lint:eslint && pnpm format:check && pnpm jscpd && turbo run typecheck build verify && pnpm test",
-    "test:cov": "vitest run --coverage"
+    "test:cov": "vitest run --coverage --project '!@vt-labs/datatable:ssr'"
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",

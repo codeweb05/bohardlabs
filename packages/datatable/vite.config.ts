@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react';
-import {defineConfig} from 'vitest/config';
+import {configDefaults, defineConfig} from 'vitest/config';
 
 export default defineConfig({
   // The table's components are written against the React Compiler: several of them read a
@@ -37,6 +37,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    // Server-render tests run in their own node project, declared in the root config.
+    exclude: [...configDefaults.exclude, 'src/**/*.ssr.test.tsx'],
     css: false,
     // A 50-row render plus a few MUI transition cycles takes well under a second alone
     // and several times that when 52 files compete for the CPU. The 5s default turns

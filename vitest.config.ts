@@ -9,6 +9,7 @@ import {defineConfig} from 'vitest/config';
 // `apps/storybook/apps/storybook/.storybook`.
 const storybookConfigDir = fileURLToPath(new URL('./apps/storybook/.storybook', import.meta.url));
 const storybookRoot = fileURLToPath(new URL('./apps/storybook', import.meta.url));
+const datatableRoot = fileURLToPath(new URL('./packages/datatable', import.meta.url));
 
 // This config exists at the root rather than in `apps/storybook` for one reason: coverage.
 //
@@ -28,6 +29,21 @@ export default defineConfig({
     projects: [
       // Each package brings its own test config (jsdom, setup files, pool sizing).
       'packages/*',
+      {
+        // The datatable's server-render tests, in a real node environment with no `window`.
+        // They are a project of their own, left out of `pnpm test:cov`, because Vite loads
+        // modules for a node test through its SSR transform, and v8 cannot merge those
+        // statement maps with the web transform's: the shared components lose statements
+        // they did run. Everything they execute is covered by the jsdom tests anyway.
+        root: datatableRoot,
+        test: {
+          name: '@vt-labs/datatable:ssr',
+          environment: 'node',
+          include: ['src/**/*.ssr.test.tsx'],
+          // Its own group, since its worker count differs from the jsdom project's.
+          sequence: {groupOrder: 2},
+        },
+      },
       {
         // The plugin resolves the story globs from `main.ts` against this root, so it has
         // to be the app rather than the repo root or nothing matches.
