@@ -74,6 +74,26 @@ No CSS import, no `<DataTableProvider>`, no global registry.
   file marked `'use client'`). `getInitialServerState` wraps its storage read in `try`/`catch`
   and falls back to the defaults it was given.
 
+## URL state
+
+- **A router that validates or reshapes search params must let the table's keys through.**
+  TanStack Router's `validateSearch`, or a schema in any router, that drops unknown keys or
+  turns `page=2` into a number the table never sees will break `urlState`. The keys are `q`,
+  `sort`, `page`, `size` and every filterable column's id.
+- **One owner of the URL.** Do not use `useBrowserUrlState` beside a router; wrap the router
+  instead (see the recipes). Two writers push competing history entries.
+- **A server render shows the defaults.** `useBrowserUrlState` reads nothing on the server or
+  during hydration, so the table applies the URL just after hydration. A router adapter that
+  can read the request's URL on the server avoids the flash.
+- **One table per URL.** Two tables with `urlState` on one page fight over `q`, `sort` and
+  `page`. Give the second one no `urlState`.
+- **Some column ids are reserved.** A filterable column called `q`, `sort`, `page` or `size`
+  clashes with the table's own keys, and is kept out of the URL with a warning in development.
+- **Values over 200 characters stay on the device.** The URL then carries `~` for that filter,
+  which means "set, but not shared". A `custom` filter value that is not JSON gets the same.
+- **Commas in a select value are written as `%2C`.** `,` joins the selected values, so a value
+  that contains one is escaped. A link built by hand has to do the same.
+
 ## react-table 9 objects (2.0)
 
 The pending 2.0 release moves the table onto react-table 9. The main mistakes, all in custom

@@ -277,3 +277,101 @@ const slots: DataTableSlots = {confirmDialog: AppConfirmDialog}; // module const
 `AppConfirmDialog` takes `DataTableConfirmProps`. It must call `onConfirm` and `onClose`,
 await `onConfirm`, and stay closed while `open` is false. A filter set from
 `toolbarContent` is yours to count and reset; the table's "Reset filters" covers only its own.
+
+## 9. Keep the table's state in the URL
+
+Pass `urlState` and the table keeps search, sort, filters, page and page size in the query
+string, so a link reproduces the view and back undoes a filter. Story: `DataTable/URL state`.
+
+With no router, use the built-in adapter:
+
+```tsx
+import {DataTable, useBrowserUrlState} from '@vt-labs/datatable';
+
+function OrdersPage() {
+  const urlState = useBrowserUrlState();
+  return <DataTable columns={columns} data={orders} urlState={urlState} ariaLabel="Orders" />;
+}
+```
+
+With a router, the router owns the URL, so wrap it instead. An adapter reads and writes the
+raw search string. Build it in `useMemo` keyed on the search: a new adapter object is how the
+table hears about back and forward when there is no `subscribe`. The package imports none of
+these routers.
+
+TanStack Router:
+
+```tsx
+import {useLocation, useRouter} from '@tanstack/react-router';
+import type {DataTableUrlState} from '@vt-labs/datatable';
+
+function useRouterUrlState(): DataTableUrlState {
+  const router = useRouter();
+  const {pathname, searchStr} = useLocation();
+  return useMemo(
+    () => ({
+      read: () => new URLSearchParams(searchStr),
+      write: (params, {replace}) => {
+        const query = params.toString();
+        const href = query ? `${pathname}?${query}` : pathname;
+        if (replace) router.history.replace(href);
+        else router.history.push(href);
+      },
+    }),
+    [router, pathname, searchStr],
+  );
+}
+```
+
+React Router:
+
+```tsx
+import {useSearchParams} from 'react-router';
+
+function useRouterUrlState(): DataTableUrlState {
+  const [searchParams, setSearchParams] = useSearchParams();
+  return useMemo(
+    () => ({
+      read: () => new URLSearchParams(searchParams),
+      write: (params, {replace}) => setSearchParams(params, {replace}),
+    }),
+    [searchParams, setSearchParams],
+  );
+}
+```
+
+Next.js App Router (in a `'use client'` file):
+
+```tsx
+import {usePathname, useRouter, useSearchParams} from 'next/navigation';
+
+function useRouterUrlState(): DataTableUrlState {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  return useMemo(
+    () => ({
+      read: () => new URLSearchParams(searchParams.toString()),
+      write: (params, {replace}) => {
+        const query = params.toString();
+        const href = query ? `${pathname}?${query}` : pathname;
+        if (replace) router.replace(href, {scroll: false});
+        else router.push(href, {scroll: false});
+      },
+    }),
+    [router, pathname, searchParams],
+  );
+}
+```
+
+For a server-driven table, seed the first query from the same URL so it matches the table's
+mount emit and only one request fires:
+
+```tsx
+const [serverState, setServerState] = useTableServerState('orders', {
+  search: new URLSearchParams(window.location.search),
+  columns,
+});
+```
+
+`getInitialServerState('orders', {}, {search, columns})` does the same in a router loader.

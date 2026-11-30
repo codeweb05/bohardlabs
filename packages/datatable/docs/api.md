@@ -9,10 +9,10 @@ Written against 2.0, the react-table 9 release. `gotchas.md` has what changed fr
 
 ## Entry points
 
-| Import                      | What it holds                                                                   |
-| --------------------------- | ------------------------------------------------------------------------------- |
-| `@vt-labs/datatable`        | `DataTable`, `ConfirmDialog`, the hooks, the constants and every public type    |
-| `@vt-labs/datatable/server` | `useServerSidePagination` and its types. The only import that needs React Query |
+| Import                      | What it holds                                                                               |
+| --------------------------- | ------------------------------------------------------------------------------------------- |
+| `@vt-labs/datatable`        | `DataTable`, `ConfirmDialog`, the hooks, the URL codec, the constants and every public type |
+| `@vt-labs/datatable/server` | `useServerSidePagination` and its types. The only import that needs React Query             |
 
 ## Components
 
@@ -28,6 +28,7 @@ The table. `columns` and `data` are the only required props. Everything below is
 | `data`      | `readonly TData[]`                     | required   | The rows. In server mode, one page.                                                                   |
 | `totalRows` | `number`                               | no default | Rows on the server across all pages. Required with `manualPagination`.                                |
 | `tableId`   | `string`                               | no default | Persistence key in `localStorage`. Omit it for a stateless table. Two tables with one id share state. |
+| `urlState`  | `DataTableUrlState`                    | no default | Keep search, sort, filters, page and page size in the URL. See [URL state](#url-state).               |
 | `getRowId`  | `(row: TData) => string`               | `row.id`   | Row identity. Selection and expansion are keyed by it.                                                |
 
 #### Loading and errors
@@ -311,22 +312,38 @@ four keys from it at runtime and ignores any of the wrong type:
 Seeds a page's query params from the table's persisted entry, so the first request is already
 at the persisted page size.
 
-| Option          | Type                 | Default             |
-| --------------- | -------------------- | ------------------- |
-| `pageSize`      | `number`             | `DEFAULT_PAGE_SIZE` |
-| `sorting`       | `SortingState`       | `[]`                |
-| `columnFilters` | `ColumnFiltersState` | `[]`                |
-| `globalFilter`  | `string`             | `''`                |
+| Option          | Type                                   | Default             |
+| --------------- | -------------------------------------- | ------------------- |
+| `pageSize`      | `number`                               | `DEFAULT_PAGE_SIZE` |
+| `sorting`       | `SortingState`                         | `[]`                |
+| `columnFilters` | `ColumnFiltersState`                   | `[]`                |
+| `globalFilter`  | `string`                               | `''`                |
+| `search`        | `URLSearchParams`                      | none                |
+| `columns`       | `readonly DataTableColumnDef<TData>[]` | none                |
+
+With `search` and `columns`, the seed reads the URL the way a table with `urlState` does, so
+the first request matches the table's mount emit. `search` without `columns` is ignored, with a
+warning in development.
 
 Returns `{serverState: ServerTableState, onServerStateChange}`. `onServerStateChange` is
 stable. The options are read once, at mount. Give the table the same defaults, since its mount
 emit carries its own.
 
-### `getInitialServerState(tableId, defaults)`
+### `getInitialServerState(tableId, defaults, options?)`
 
-`(tableId: string | undefined, defaults: ServerTableState) => ServerTableState`. The
-synchronous version of the hook's seeding, for a router loader or anywhere outside React.
-Returns `defaults` when `tableId` is undefined, nothing is stored, or the entry does not parse.
+`(tableId: string | undefined, defaults: Partial<ServerTableState>, options?: {search?, columns?}) => ServerTableState`.
+The synchronous version of the hook's seeding, for a router loader or anywhere outside React.
+A slice missing from `defaults` starts empty, at page 1 of `DEFAULT_PAGE_SIZE`. Without a URL,
+it returns the defaults when `tableId` is undefined, nothing is stored, or the entry does not
+parse. With `search` and `columns`, a search holding any of the table's keys decides every
+slice, as it does for the table.
+
+### `useBrowserUrlState()`
+
+`() => DataTableUrlState`. The built-in adapter, over `window.history` and `popstate`, for an
+app where no router owns the URL. Writes keep the path, the hash and `history.state`. Safe in a
+server render: there, and during hydration, it returns an adapter that reads nothing and writes
+nothing; the live one arrives after hydration and the table applies the URL then.
 
 ### `useInlineEdit({onSave, onError?, onSuccess?})`
 
@@ -392,6 +409,50 @@ table), `resetFilters` and `refetch`.
   hasNextPage, hasPreviousPage}}`.
 - `ServerSideTransformers<TData>`: `{transformParams?, transformResponse?}`.
 
+## URL state
+
+`urlState` takes an adapter. The table imports no router.
+
+```ts
+interface DataTableUrlState {
+  read(): URLSearchParams;
+  write(params: URLSearchParams, options: {readonly replace: boolean}): void;
+  subscribe?(listener: () => void): () => void;
+}
+```
+
+- `read()` is called on mount, when `subscribe` reports a change, and when the adapter's
+  identity changes.
+- `write()` gets the whole search string: what `read()` returned, with the table's keys
+  replaced. Other params pass through untouched.
+- `subscribe` is optional. Without it the table hears about back and forward only through a
+  new adapter object, which is how hook-based routers work anyway.
+
+| Slice           | Key           | Example                 | Left out when                  |
+| --------------- | ------------- | ----------------------- | ------------------------------ |
+| Global search   | `q`           | `q=acme`                | empty                          |
+| Sort            | `sort`        | `sort=-created,name`    | equal to the default sort      |
+| Page            | `page`        | `page=2` (1-based)      | page 1                         |
+| Page size       | `size`        | `size=50`               | equal to the default page size |
+| A column filter | the column id | `status=pending,failed` | no filter on that column       |
+
+Filters are written by `filterConfig.type`: `text` as the string, `select` comma-joined (`,`
+and `\` escaped), `boolean` as `true`/`false`, `number` as `10` or `10..50`, `date` as
+`2026-11-30` or `2026-11-01..2026-11-30`, `custom` as JSON. A value over 200 characters, or a
+`custom` value that is not JSON, is written as `~`: set, but kept on this device.
+
+A URL holding any of the table's keys decides every slice on load, so a missing key means its
+default. Otherwise the stored entry and then the defaults decide. Column layout, density and
+wrap never come from the URL. A filter, sort or page change pushes a history entry; a search
+change and the mount normalisation replace; back and forward write nothing.
+
+| Export                                 | What it is                                                                      |
+| -------------------------------------- | ------------------------------------------------------------------------------- |
+| `serializeTableSearch(state, options)` | State to params, the table's own keys only. Pure.                               |
+| `parseTableSearch(params, options)`    | Params to `ParsedTableSearch`. Never throws; unreadable keys land in `ignored`. |
+| `TableSearchOptions<TData>`            | `{columns, defaults?: {sorting?, pageSize?}}`                                   |
+| `ParsedTableSearch`                    | `{state: Partial<ServerTableState>, keptLocal, ignored}`                        |
+
 ## Storage
 
 | Export                                      | What it is                                                                               |
@@ -429,6 +490,7 @@ Most keys are strings. These are functions:
 | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `RowData`                                | `{readonly id: string \| number; readonly [key: string]: unknown}`. Every `TData` extends it.                  |
 | `ServerTableState`                       | `{pagination, sorting, columnFilters, globalFilter}`                                                           |
+| `DataTableUrlState`                      | The `urlState` adapter: `{read, write, subscribe?}`. See [URL state](#url-state).                              |
 | `DataTableFeatures`                      | The react-table 9 feature set. First type argument of `Row`, `Column`, `Cell`, `CellContext`, `HeaderContext`. |
 | `Aggregate`                              | `'sum' \| 'avg' \| 'count' \| 'min' \| 'max' \| 'median' \| 'distinct'` or `(values) => number \| null`        |
 | `TableDensity`                           | `'compact' \| 'comfortable' \| 'spacious'`                                                                     |

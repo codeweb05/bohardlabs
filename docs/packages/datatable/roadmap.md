@@ -35,7 +35,7 @@ Their test suites are worth mining when porting anything: `DataTable.persistence
 | 0b  | Consistent header casing                 | UX        |        | done (2026-08-27, `headerCase`)                                                             |
 | 1   | Preferences-only persistence             | Found.    | SP     | done (2026-11-27)                                                                           |
 | 2   | Saved views                              | Found.    |        | in progress ([plan](../../superpowers/plans/open/2026-11-30-datatable-views-url-detail.md)) |
-| 3   | Shareable state in the URL               | Found.    |        | in progress ([plan](../../superpowers/plans/open/2026-11-30-datatable-views-url-detail.md)) |
+| 3   | Shareable state in the URL               | Found.    |        | done (2026-11-30)                                                                           |
 | 4   | Column pinning from the popover          | UX        |        | done (2026-08-28)                                                                           |
 | 5   | Active filter chips                      | UX        | SP     | done (2026-11-27)                                                                           |
 | 6   | Columns popover: search, groups, reset   | UX        | SP     | done (2026-11-27)                                                                           |

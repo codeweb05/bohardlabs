@@ -267,6 +267,12 @@ Two tables sharing an id share their state, so a detail-page sub-list gets its o
 when it reuses the same columns. `getTableStateStorageKey(tableId)` is exported for apps
 migrating existing keys.
 
+Pass `urlState` as well and search, sort, filters, page and page size also live in the URL,
+so a pasted link reproduces the view and back undoes a filter. A URL holding any of the
+table's keys wins over the stored state on load. `useBrowserUrlState()` is the adapter for an
+app without a router; with one, a few lines wrap it (see `docs/recipes.md`). The package
+imports no router.
+
 ## Strings and translation
 
 The package ships English and has no i18n runtime, because one would force every consumer
@@ -461,6 +467,8 @@ rather than a part of its composition.
 | `DataTable`                                         | the component                                    |
 | `ConfirmDialog`                                     | the confirmation, usable on its own              |
 | `useTableServerState`, `getInitialServerState`      | server-state seeding for a list page             |
+| `urlState`, `useBrowserUrlState`                    | table state in the URL, with no router needed    |
+| `serializeTableSearch`, `parseTableSearch`          | the URL codec, for an adapter of your own        |
 | `DEFAULT_LABELS`, `DataTableLabels`                 | strings and their type                           |
 | `getTableStateStorageKey`, `DEFAULT_STORAGE_PREFIX` | persistence keys, for migrating an app           |
 | `useDataTable`, `useTableUI`, `useTableCore`, …     | context, for custom cells that need table state  |

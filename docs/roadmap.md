@@ -85,13 +85,13 @@ packaging, performance) and carries its own status table, which is the source of
 Its suggested sequence starts with item 1, preferences-only persistence, because items 2,
 3, 6 and 26 sit on it.
 
-| Where it stands | Items                                                                                                                                                                                                                                                   |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| done            | 0a, 0b, 1, 4, 5, 6, 8, 10, 15, 16, 19, 20 and 40 to 43; the backlog names each                                                                                                                                                                          |
-| partial         | 18 inline edit, 29 accessibility conformance, 32 body-cell truncation                                                                                                                                                                                   |
-| wired, unused   | 14 virtualization (a port exists in `admin-v2`)                                                                                                                                                                                                         |
-| in progress     | 3, 2 and 9, in that order: [spec](superpowers/specs/2026-11-30-datatable-views-url-detail.md), [plan](superpowers/plans/open/2026-11-30-datatable-views-url-detail.md) (0/28), [decision 0014](decisions/0014-datatable-row-detail-inside-the-table.md) |
-| proposed        | the other 22                                                                                                                                                                                                                                            |
+| Where it stands | Items                                                                                                                                                                                                                                                 |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| done            | 0a, 0b, 1, 3, 4, 5, 6, 8, 10, 15, 16, 19, 20 and 40 to 43; the backlog names each                                                                                                                                                                     |
+| partial         | 18 inline edit, 29 accessibility conformance, 32 body-cell truncation                                                                                                                                                                                 |
+| wired, unused   | 14 virtualization (a port exists in `admin-v2`)                                                                                                                                                                                                       |
+| in progress     | 2 and 9, in that order: [spec](superpowers/specs/2026-11-30-datatable-views-url-detail.md), [plan](superpowers/plans/open/2026-11-30-datatable-views-url-detail.md) (10/28), [decision 0014](decisions/0014-datatable-row-detail-inside-the-table.md) |
+| proposed        | the other 22                                                                                                                                                                                                                                          |
 
 ## 3. New packages
 

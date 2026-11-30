@@ -144,7 +144,7 @@ packages/datatable/src/
   the hook's return, where `TableSnapshot` is `Partial<ServerTableState>` plus the four layout
   slices. Internal; not exported from `index.ts`. Exposes `lastChangeSource` for the URL writer.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
   - `applies every slice in a snapshot in one commit`: one render, all slices updated.
   - `keeps the snapshot's page index instead of resetting it`: snapshot with filters and `pageIndex: 3` ends on page 3.
@@ -154,13 +154,13 @@ packages/datatable/src/
   - `marks the change with its source so a writer can skip it`.
   - `a later user change is marked as user-driven again`.
 
-- [ ] **Step 2: Run** `vitest run --project @vt-labs/datatable src/useDataTableState.test.ts`. Expected: the new tests fail.
+- [x] **Step 2: Run** `vitest run --project @vt-labs/datatable src/useDataTableState.test.ts`. Expected: the new tests fail.
 
-- [ ] **Step 3: Implement.** Batch the setters inside one state update; bypass the filter-resets-page path; tag the change.
+- [x] **Step 3: Implement.** Batch the setters inside one state update; bypass the filter-resets-page path; tag the change.
 
-- [ ] **Step 4: Run** the same command. Expected: all pass, existing tests unchanged.
+- [x] **Step 4: Run** the same command. Expected: all pass, existing tests unchanged.
 
-- [ ] **Step 5: Commit** both files: `refactor(datatable): let the table state take a whole snapshot after mount`.
+- [x] **Step 5: Commit** both files: `refactor(datatable): let the table state take a whole snapshot after mount`.
 
 ---
 
@@ -177,7 +177,7 @@ packages/datatable/src/
   `parseTableSearch(params, options): ParsedTableSearch`, types `TableSearchOptions`,
   `ParsedTableSearch` (shapes in the spec). Not yet exported from `index.ts` (Task 6).
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
   - `round-trips a text filter`, `... a single select`, `... a multi select`, `... a select whose option values are numbers`, `... a boolean`, `... a number`, `... a number range with open ends`, `... a date`, `... a date range with open ends`, `... a custom JSON value`.
   - `escapes commas and backslashes inside select tokens`.
@@ -190,13 +190,13 @@ packages/datatable/src/
   - `parse returns only the slices present`.
   - `parse reads a missing page as absent, not as page 1` (the hook applies defaults, not the codec).
 
-- [ ] **Step 2: Run** `vitest run --project @vt-labs/datatable src/url`. Expected: fail (modules missing).
+- [x] **Step 2: Run** `vitest run --project @vt-labs/datatable src/url`. Expected: fail (modules missing).
 
-- [ ] **Step 3: Implement** both modules as pure functions; no `window`, no React.
+- [x] **Step 3: Implement** both modules as pure functions; no `window`, no React.
 
-- [ ] **Step 4: Run** the same. Expected: pass.
+- [x] **Step 4: Run** the same. Expected: pass.
 
-- [ ] **Step 5: Commit** the four files: `feat(datatable): add a codec between table state and url search params`.
+- [x] **Step 5: Commit** the four files: `feat(datatable): add a codec between table state and url search params`.
 
 ---
 
@@ -211,7 +211,7 @@ packages/datatable/src/
 
 - Produces: `ParsedTableSearch.keptLocal`, `ParsedTableSearch.ignored` populated.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
   - `writes a value over 200 characters as the kept-locally marker`.
   - `reports a kept-locally key in keptLocal and not in state`.
@@ -223,13 +223,13 @@ packages/datatable/src/
   - `does not write a custom value that cannot be serialized`.
   - `never throws on arbitrary input` (table-driven: 30 junk strings per key).
 
-- [ ] **Step 2: Run** `vitest run --project @vt-labs/datatable src/url`. Expected: the new tests fail.
+- [x] **Step 2: Run** `vitest run --project @vt-labs/datatable src/url`. Expected: the new tests fail.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
-- [ ] **Step 4: Run** the same. Expected: pass.
+- [x] **Step 4: Run** the same. Expected: pass.
 
-- [ ] **Step 5: Commit**: `feat(datatable): cap long url values and skip unreadable ones without throwing`.
+- [x] **Step 5: Commit**: `feat(datatable): cap long url values and skip unreadable ones without throwing`.
 
 ---
 
@@ -247,7 +247,7 @@ packages/datatable/src/
 - Produces: `resolveInitialState({url, view, stored, defaults})`, a pure function (also used by
   Task 7 and Task 14), and `useUrlState(urlState, ...)`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
   - `takes every slice from the URL when it holds any owned key`.
   - `treats a missing key as default when the URL holds another owned key`.
@@ -258,13 +258,13 @@ packages/datatable/src/
   - `normalises the URL on mount with replace` (adapter spy).
   - `warns once per key and reason in development and never in production`.
 
-- [ ] **Step 2: Run** `vitest run --project @vt-labs/datatable src/url`. Expected: fail.
+- [x] **Step 2: Run** `vitest run --project @vt-labs/datatable src/url`. Expected: fail.
 
-- [ ] **Step 3: Implement.** The view layer slot in `resolveInitialState` takes `undefined` until Phase B.
+- [x] **Step 3: Implement.** The view layer slot in `resolveInitialState` takes `undefined` until Phase B.
 
-- [ ] **Step 4: Run** the same. Expected: pass.
+- [x] **Step 4: Run** the same. Expected: pass.
 
-- [ ] **Step 5: Commit**: `feat(datatable): seed table state from the url ahead of stored state`.
+- [x] **Step 5: Commit**: `feat(datatable): seed table state from the url ahead of stored state`.
 
 ---
 
@@ -275,7 +275,7 @@ packages/datatable/src/
 - Modify: `packages/datatable/src/url/useUrlState.ts`
 - Test: `packages/datatable/src/url/useUrlState.test.tsx`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
   - `pushes on a page change`, `... a page size change`, `... a filter change`, `... a sort change`, `... clear all`.
   - `replaces on a search-only change`.
@@ -289,13 +289,13 @@ packages/datatable/src/
   - `does not write back a state that came from the URL`.
   - `emits onServerStateChange once per back step`.
 
-- [ ] **Step 2: Run** `vitest run --project @vt-labs/datatable src/url`. Expected: fail.
+- [x] **Step 2: Run** `vitest run --project @vt-labs/datatable src/url`. Expected: fail.
 
-- [ ] **Step 3: Implement.** Track the last written or applied string; compare on every `subscribe` notification and on adapter identity change.
+- [x] **Step 3: Implement.** Track the last written or applied string; compare on every `subscribe` notification and on adapter identity change.
 
-- [ ] **Step 4: Run** the same. Expected: pass.
+- [x] **Step 4: Run** the same. Expected: pass.
 
-- [ ] **Step 5: Commit**: `feat(datatable): write table state to the url and follow back and forward`.
+- [x] **Step 5: Commit**: `feat(datatable): write table state to the url and follow back and forward`.
 
 ---
 
@@ -306,19 +306,19 @@ packages/datatable/src/
 - Modify: `packages/datatable/src/types.ts` (`DataTableUrlState` with the optional `subscribe`, `urlState` prop with JSDoc in the persistence group), `packages/datatable/src/DataTable.tsx`, `packages/datatable/src/index.ts`
 - Test: `packages/datatable/src/index.test.ts`, `packages/datatable/src/DataTable.urlState.test.tsx` (create)
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
   - `index.test.ts`: `PUBLIC_API` gains `serializeTableSearch`, `parseTableSearch`; type-level checks for `DataTableUrlState`, `TableSearchOptions`, `ParsedTableSearch`.
   - `renders the URL's filter and page on mount` (in-memory adapter).
   - `behaves exactly as before when urlState is not passed` (no adapter calls, same mount emit).
 
-- [ ] **Step 2: Run** `vitest run --project @vt-labs/datatable src/index.test.ts src/DataTable.urlState.test.tsx`. Expected: fail.
+- [x] **Step 2: Run** `vitest run --project @vt-labs/datatable src/index.test.ts src/DataTable.urlState.test.tsx`. Expected: fail.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
-- [ ] **Step 4: Run** the same. Expected: pass.
+- [x] **Step 4: Run** the same. Expected: pass.
 
-- [ ] **Step 5: Commit**: `feat(datatable): add the urlState prop`.
+- [x] **Step 5: Commit**: `feat(datatable): add the urlState prop`.
 
 ---
 
@@ -335,20 +335,20 @@ packages/datatable/src/
 - Produces: an optional third argument `{search?, columns?}` on `getInitialServerState`; the same
   two fields on `useTableServerState`'s options.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
   - `seeds from the URL when search holds an owned key`.
   - `ignores search when columns are missing, with a dev warning` (cannot parse filters without them).
   - `matches the table's mount emit for the same URL and storage` (render both, compare).
   - `is unchanged when the options are omitted`.
 
-- [ ] **Step 2: Run** `vitest run --project @vt-labs/datatable src/getInitialServerState.test.ts src/useTableServerState.test.ts`. Expected: fail.
+- [x] **Step 2: Run** `vitest run --project @vt-labs/datatable src/getInitialServerState.test.ts src/useTableServerState.test.ts`. Expected: fail.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
-- [ ] **Step 4: Run** the same. Expected: pass.
+- [x] **Step 4: Run** the same. Expected: pass.
 
-- [ ] **Step 5: Commit**: `feat(datatable): seed the first server query from the url`.
+- [x] **Step 5: Commit**: `feat(datatable): seed the first server query from the url`.
 
 ---
 
@@ -367,7 +367,7 @@ Read the `library-boundaries` skill first.
 - Consumes: `DataTableUrlState` from Task 6.
 - Produces: `useBrowserUrlState(): DataTableUrlState`, exported from the root.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
   - `reads window.location.search`.
   - `pushes a new entry, keeping path, hash and history.state`.
@@ -380,15 +380,15 @@ Read the `library-boundaries` skill first.
   - `applies the URL after hydration` (`hydrateRoot` over server markup; the table shows the URL's filter after the first effect).
   - `index.test.ts`: `PUBLIC_API` gains `useBrowserUrlState`; the root graph reaches no router package.
 
-- [ ] **Step 2: Run** `vitest run --project @vt-labs/datatable src/url src/index.test.ts`. Expected: fail.
+- [x] **Step 2: Run** `vitest run --project @vt-labs/datatable src/url src/index.test.ts`. Expected: fail.
 
-- [ ] **Step 3: Implement** with `useSyncExternalStore`: the server snapshot is an inert adapter
+- [x] **Step 3: Implement** with `useSyncExternalStore`: the server snapshot is an inert adapter
       (empty `read`, no-op `write` and `subscribe`), the client snapshot the live one, both
       module-level so identity changes only at hydration.
 
-- [ ] **Step 4: Run** the same. Expected: pass.
+- [x] **Step 4: Run** the same. Expected: pass.
 
-- [ ] **Step 5: Commit** the files by name: `feat(datatable): add a zero-dependency browser url state adapter`.
+- [x] **Step 5: Commit** the files by name: `feat(datatable): add a zero-dependency browser url state adapter`.
 
 ---
 
@@ -400,7 +400,7 @@ Read the `library-boundaries` skill first.
 
 Read the `storybook-stories` skill first.
 
-- [ ] **Step 1: Write the stories with `play` functions.**
+- [x] **Step 1: Write the stories with `play` functions.**
 
   - `InMemory`: a fake address bar and Back/Forward buttons over an in-memory adapter. `play`:
     filter Status to pending, go to page 2, search "acme", assert the bar reads
@@ -411,9 +411,9 @@ Read the `storybook-stories` skill first.
     asserts `location.search`, calls `history.back()`, and asserts the rows. Resets the URL in
     a `beforeEach` so story order does not matter.
 
-- [ ] **Step 2: Run** `vitest run --project storybook src/url`. Expected: pass, axe clean.
+- [x] **Step 2: Run** `vitest run --project storybook src/url`. Expected: pass, axe clean.
 
-- [ ] **Step 3: Commit**: `test(datatable): add url state stories`.
+- [x] **Step 3: Commit**: `test(datatable): add url state stories`.
 
 ---
 
@@ -424,11 +424,11 @@ Read the `storybook-stories` skill first.
 - Create: `.changeset/datatable-url-state.md` (`minor`, text in the spec)
 - Modify: `packages/datatable/docs/api.md` (DataTable props: `urlState`; `DataTableUrlState` including `subscribe`; `useBrowserUrlState`; a URL state section with the key table; the seeding helpers' new options), `packages/datatable/docs/recipes.md` (URL state: `useBrowserUrlState` first, then short consumer-side wiring for TanStack Router, React Router and Next.js App Router, each a few lines that read and write the raw search string; the package depends on none of them), `packages/datatable/docs/gotchas.md` (a new URL state section: a router that validates or reshapes search params, such as TanStack Router's `validateSearch` or a schema in any router, must let the table's keys through untouched; one owner of the URL, so no `useBrowserUrlState` beside a router; SSR renders defaults until hydration; one table per URL; reserved ids; the 200-character cap; `%2C`), `packages/datatable/README.md` (one paragraph under Persistence; the new export under Public surface), `docs/packages/datatable/roadmap.md` (row 3: `done (date)`), `docs/roadmap.md` (backlog counts)
 
-- [ ] **Step 1: Write** the docs and the changeset. Follow the `shipping-a-change` skill.
+- [x] **Step 1: Write** the docs and the changeset. Follow the `shipping-a-change` skill.
 
-- [ ] **Step 2: Run** `pnpm format:check` and `pnpm lint` through check-agent. Expected: clean.
+- [x] **Step 2: Run** `pnpm format:check` and `pnpm lint` through check-agent. Expected: clean.
 
-- [ ] **Step 3: Commit** every file by name: `docs(datatable): document url state`.
+- [x] **Step 3: Commit** every file by name: `docs(datatable): document url state`.
 
 ---
 
