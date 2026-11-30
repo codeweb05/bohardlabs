@@ -95,8 +95,10 @@ export function ViewTabs({
 
   return (
     <Box sx={{display: 'flex', alignItems: 'flex-end', gap: 0.5, px: 1, pt: 0.5, bgcolor: 'action.hover'}}>
+      {/* v8 ignore start: compiler cache check. The `tabs.map` closures below write refs, so the compiler never memoizes that block, every render of the strip hands its children a new tab list, and the operands after it are never compared */}
       <Box ref={strip} sx={{position: 'relative', minWidth: 0}}>
         <Tabs
+          /* v8 ignore stop */
           value={activeId}
           onChange={(_event, id: string) => onActivate(id)}
           variant="scrollable"
@@ -164,7 +166,9 @@ export function ViewTabs({
           />
         )}
       </Box>
+      {/* v8 ignore start: as above */}
       <Box sx={{alignSelf: 'center'}}>
+        {/* v8 ignore stop */}
         <ToolbarIconButton label={labels.newView} onClick={onNew}>
           <AddIcon fontSize="small" />
         </ToolbarIconButton>
@@ -176,8 +180,10 @@ export function ViewTabs({
           <MoreVertIcon fontSize="small" />
         </ToolbarIconButton>
       </Box>
+      {/* v8 ignore start: as above */}
       {menu && menuTab && (
         <ViewTabMenu
+          /* v8 ignore stop */
           open={menu.open}
           anchor={menu.anchor}
           tab={menuTab}
@@ -204,7 +210,9 @@ export function ViewTabs({
         />
       )}
       <Box sx={{flex: 1}} />
+      {/* v8 ignore start: as above */}
       <Typography
+        /* v8 ignore stop */
         role="status"
         variant="caption"
         color="text.secondary"

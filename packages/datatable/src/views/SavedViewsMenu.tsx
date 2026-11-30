@@ -120,8 +120,10 @@ function ViewGroup({title, entries, onPick}: Readonly<ViewGroupProps>) {
         </ListSubheader>
       }
     >
+      {/* v8 ignore start: compiler cache check. The parent memoizes this element on its props and a group reads no context, so React never renders it with nothing changed, and the operands after `entries` are never compared */}
       {entries.map((entry) => (
         <li key={entry.id}>
+          {/* v8 ignore stop */}
           <ListItemButton onClick={() => onPick(entry)}>{entry.name}</ListItemButton>
         </li>
       ))}
