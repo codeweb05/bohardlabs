@@ -104,7 +104,8 @@ class TrimPipe implements PipeTransform {
 
 async function boot(module: DynamicModule): Promise<INestApplication> {
   const moduleRef = await Test.createTestingModule({imports: [module]}).compile();
-  const app = moduleRef.createNestApplication({logger: false});
+  const app = moduleRef.createNestApplication();
+  app.useLogger(false);
   const reflector = app.get(Reflector);
   app.useGlobalGuards(new AuthGuard(reflector), new LimitGuard(reflector));
   app.useGlobalInterceptors(new WrapInterceptor());
@@ -500,7 +501,8 @@ describe('NotificationPreviewModule content type', () => {
 describe('NotificationPreviewModule under a global prefix', () => {
   it("serves the page and its API unprefixed with the README's exclusion", async () => {
     const moduleRef = await Test.createTestingModule({imports: [NotificationPreviewModule.forRoot(OPTIONS)]}).compile();
-    const app = moduleRef.createNestApplication({logger: false});
+    const app = moduleRef.createNestApplication();
+    app.useLogger(false);
     // Exactly the entries the README gives.
     app.setGlobalPrefix('v1', {exclude: ['notification-preview', 'notification-preview/{*path}']});
     await app.init();

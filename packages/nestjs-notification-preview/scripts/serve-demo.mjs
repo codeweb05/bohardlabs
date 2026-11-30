@@ -2,7 +2,7 @@
 // Build first (`pnpm build`), then `pnpm serve:demo [port]`. Its notifications and providers
 // are made up; a send goes nowhere. Not published: scripts/ is outside `files`.
 // `@nestjs/common` loads reflect-metadata itself.
-import {Module} from '@nestjs/common';
+import {Logger, Module} from '@nestjs/common';
 import {NestFactory} from '@nestjs/core';
 
 import {InvalidValuesError, NotificationPreviewModule} from '../dist/index.js';
@@ -104,6 +104,8 @@ Module({
   ],
 })(DemoModule);
 
-const app = await NestFactory.create(DemoModule, {logger: ['error', 'warn']});
+// Set before `create`, which logs as it starts; the same as passing `logger` in its options.
+Logger.overrideLogger(['error', 'warn']);
+const app = await NestFactory.create(DemoModule);
 await app.listen(port);
 console.log(`Notification preview demo: http://localhost:${String(port)}${path}`);

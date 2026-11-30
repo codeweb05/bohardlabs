@@ -71,10 +71,10 @@ export const TypingKeepsTheTick: Story = {
     await userEvent.clear(name);
     await userEvent.type(name, 'Grace');
     await waitFor(() => expect(frame(canvasElement)).toContain('Hello Grace'));
-    await waitFor(() => {
-      expect(canvas.getByRole('checkbox', {name: 'Tested'})).toBeChecked();
-      expect(canvas.getByRole('checkbox', {name: 'Tested'})).toBeEnabled();
-      expect(canvas.queryByText('Changed since you tested it.')).not.toBeInTheDocument();
+    await waitFor(async () => {
+      await expect(canvas.getByRole('checkbox', {name: 'Tested'})).toBeChecked();
+      await expect(canvas.getByRole('checkbox', {name: 'Tested'})).toBeEnabled();
+      await expect(canvas.queryByText('Changed since you tested it.')).not.toBeInTheDocument();
     });
     await expect(canvas.getByRole('button', {name: /Welcome/u})).toHaveTextContent('Tested');
   },
