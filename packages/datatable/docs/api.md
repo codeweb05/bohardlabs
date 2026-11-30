@@ -480,6 +480,11 @@ lands in the tab in front. A named view reaches the store 800 ms after the last 
 unnamed tab stays on this device and never reaches the store. Without `tableId`, `views` is
 ignored, with a warning in development.
 
+`views` and `tableId` are read once, on mount. Changing either later does not turn the tabs on
+or off or move them to another id; give the table a React `key` to remount it instead. A
+`viewStore` is read when the table calls it, so one written inline is fine, but it is listed
+only on mount.
+
 ```ts
 interface SavedViewState {
   readonly version: 1;

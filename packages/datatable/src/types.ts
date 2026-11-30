@@ -793,6 +793,9 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    * Show saved views as tabs above the toolbar. Each tab holds its own filters, search, sort,
    * page size and column layout, and saves itself as it changes. Needs `tableId`; without one
    * it is ignored, with a warning in development.
+   *
+   * `views` and `tableId` are read once, on mount. Changing either later does not turn the tabs
+   * on or off or move them to another id; give the table a React `key` to remount it instead.
    */
   readonly views?: boolean;
   /**
