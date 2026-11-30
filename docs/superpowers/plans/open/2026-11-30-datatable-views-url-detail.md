@@ -789,7 +789,7 @@ Read the `component-authoring` skill first.
 - Create: `packages/datatable/src/views/SavedViewsMenu.tsx`
 - Test: `packages/datatable/src/views/SavedViewsMenu.test.tsx`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
   - `groups views into Not open and Open in tabs`.
   - `opens a not-open view in a new tab at the end and activates it`.
@@ -798,13 +798,24 @@ Read the `component-authoring` skill first.
   - `shows the no-match label when the search finds nothing`.
   - `lists drafts under Open in tabs`.
 
-- [ ] **Step 2: Run** `vitest run --project @vt-labs/datatable src/views`. Expected: fail.
+- [x] **Step 2: Run** `vitest run --project @vt-labs/datatable src/views`. Expected: fail.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
 
-- [ ] **Step 4: Run** the same. Expected: pass.
+- [x] **Step 4: Run** the same. Expected: pass.
 
-- [ ] **Step 5: Commit**: `feat(datatable): add the saved views menu`.
+- [x] **Step 5: Commit**: `feat(datatable): add the saved views menu`.
+
+**As built:**
+
+- A popover holding a search field and two lists of buttons, not an MUI `Menu`, because a menu's
+  typeahead takes the keys meant for the search. The popover paper is a `dialog` named "Saved
+  views", and each group is a `list` named by its subheader. An empty group is left out.
+- `SavedViewsMenu` takes `views`, `tabs`, `onActivate(id)` and `onOpen(view)`. Where the new tab
+  lands (at the end, active) is the device reducer's `open` action, already tested in Task 12.
+- The search field takes focus with the `focusOnMount` ref, which moved out of `ExportMenu` into
+  `src/focusOnMount.ts` now that it has two callers. The focus assertion was added after the
+  implementation, so it passed on its first run.
 
 ---
 

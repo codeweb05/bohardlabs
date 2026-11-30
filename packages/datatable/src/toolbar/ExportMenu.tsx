@@ -12,15 +12,13 @@ import {AnchoredMenu} from '../AnchoredMenu';
 import {useDateFormats} from '../config/ConfigContext';
 import type {DataTableFeatures} from '../core/features';
 import {createDataRow, createHeaderRow, writeExcelFile} from '../export/excel';
+import {focusOnMount} from '../focusOnMount';
 import {useLabels} from '../i18n';
 import {ToolbarIconButton} from '../ToolbarIconButton';
 import type {DataTableColumnDef, ExportFormat, RowData, ServerTableState} from '../types';
 
 /** The most rows "All matching" exports unless `exportRowLimit` says otherwise. */
 const DEFAULT_EXPORT_ROW_LIMIT = 10_000;
-
-/** A ref that moves focus to its element once, when it mounts. Stable, so React never re-runs it. */
-const focusOnMount = (node: HTMLElement | null) => node?.focus();
 
 interface ExportMenuProps<TData extends RowData> {
   readonly table: Table<DataTableFeatures, TData>;
