@@ -380,6 +380,13 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
         commit(reduceDeviceRecord(recordRef.current, {type: 'adoptId', id, storedId: stored.id}, context));
         if (dirty.current.delete(id)) dirty.current.add(stored.id);
         markStatus(id, null);
+        // An edit made while this save was in flight still goes out, under the new id.
+        const timer = timers.current.get(id);
+        if (timer !== undefined) {
+          timers.current.delete(id);
+          timers.current.set(stored.id, timer);
+          markStatus(stored.id, 'saving');
+        }
       }
       if (!inFlight.current.includes(id) && !timers.current.has(stored.id)) {
         dirty.current.delete(stored.id);
@@ -396,11 +403,11 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
       timers.current.delete(id);
       const known = viewsRef.current.find((view) => view.id === id);
       const tab = recordRef.current.tabs.find((open) => open.id === id);
-      // An open tab speaks for itself; a draft has no name to send.
-      const openName = tab?.stored ? tab.name : null;
-      const name = tab ? openName : known?.name;
-      const state = tab?.state ?? known?.state;
-      if (!name || !state) return;
+      // An open tab speaks for itself; a draft has no name to send. Every other id is a stored view.
+      const open = tab?.stored && tab.name ? {name: tab.name, state: tab.state} : null;
+      const named = tab ? open : known;
+      if (!named) return;
+      const {name, state} = named;
       const view: SavedView = {id, name, isDefault: isDefault ?? known?.isDefault ?? false, state};
       changeViews((current) =>
         known ? current.map((stored) => (stored.id === id ? view : stored)) : [...current, view],
@@ -429,10 +436,11 @@ export function useSavedViews<TData extends RowData>(input: UseSavedViewsOptions
       if (!recordRef.current.tabs.some((tab) => tab.id === id && tab.stored)) return;
       clearTimeout(timers.current.get(id));
       markStatus(id, 'saving');
-      timers.current.set(
-        id,
-        setTimeout(() => send(id), SAVE_DELAY_MS),
-      );
+      const timer = setTimeout(() => {
+        // Found by its timer, not its id: a draft's first save can change the id while this waits.
+        for (const [due, waiting] of timers.current) if (waiting === timer) send(due);
+      }, SAVE_DELAY_MS);
+      timers.current.set(id, timer);
     },
     [markStatus, send],
   );

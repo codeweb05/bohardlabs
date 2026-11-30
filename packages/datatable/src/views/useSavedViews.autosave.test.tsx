@@ -273,6 +273,56 @@ describe('useSavedViews autosave', () => {
     expect(result.current?.status).toBe('saved');
   });
 
+  it('sends an edit made during a draft’s first save under the id the store gives it', async () => {
+    storeDevice([tab('draft', FAILED, null)], 'draft');
+    const {store, pending} = remoteStore([]);
+    const {result} = await render(store);
+
+    act(() => result.current?.dispatch({type: 'rename', id: 'draft', name: 'Failed jobs'}));
+    act(() => result.current?.dispatch({type: 'update', id: 'draft', state: SEARCHED}));
+    await act(async () => {
+      pending[0]?.resolve({id: 'server-1', name: 'Failed jobs', isDefault: false, state: FAILED});
+    });
+    // The edit is still on its way, so the view is not saved yet.
+    expect(result.current?.status).toBe('saving');
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(800);
+    });
+    expect(saved(store)).toEqual([
+      {id: 'draft', name: 'Failed jobs', isDefault: false, state: FAILED},
+      {id: 'server-1', name: 'Failed jobs', isDefault: false, state: SEARCHED},
+    ]);
+    expect(result.current?.status).toBe('saving');
+
+    await act(async () => {
+      pending[1]?.resolve(pending[1].view);
+    });
+    expect(result.current?.status).toBe('saved');
+  });
+
+  it('sends each view whose save is waiting once its own delay ends', async () => {
+    storeDevice([tab('a', BLANK), tab('b', FAILED)], 'a');
+    const {store} = remoteStore([view('a', BLANK), view('b', FAILED)]);
+    const {result} = await render(store);
+
+    // An edit in front, then a reset of the tab behind it from its menu.
+    act(() => result.current?.dispatch({type: 'update', id: 'a', state: SEARCHED}));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    act(() => result.current?.dispatch({type: 'reset', id: 'b'}));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    expect(saved(store)).toEqual([view('a', SEARCHED)]);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(400);
+    });
+    expect(saved(store).map(({id}) => id)).toEqual(['a', 'b']);
+  });
+
   it('keeps a changed view changed under the id the store gives it', async () => {
     storeDevice([tab('a', BLANK)], 'a');
     const {store, pending} = remoteStore([view('a', BLANK)]);
