@@ -166,6 +166,8 @@ export function DataTableProvider<TData extends RowData>({
     [editingRowId, editingData, isEditing, startEdit, cancelEdit, saveEdit, updateEditField, isSaving, editError],
   );
 
+  // Both `as unknown as` casts below are unchecked: the generic-context bridge, explained
+  // at `useTableCore` in DataTableContext.hooks.ts.
   return (
     <TableCoreContext.Provider value={coreValue as unknown as TableCoreContextValue<RowData>}>
       <TableUIContext.Provider value={uiValue}>

@@ -57,6 +57,11 @@ export function useTableCore<TData extends RowData>(): TableCoreContextValue<TDa
   if (!context) {
     throw new Error('useTableCore must be used within a DataTableProvider');
   }
+  // An unchecked assertion, and the one place the repo allows `as unknown as`. A React
+  // context cannot be generic, so it holds the `RowData` form, and `ReactTable` is invariant
+  // in TData (rows flow in, callbacks take rows out), so neither form is assignable to the
+  // other. The provider and this hook bridge the two; TData is the caller's word for it.
+  // The other three casts in this file and DataTableContext.tsx are the same bridge.
   return context as unknown as TableCoreContextValue<TData>;
 }
 
@@ -75,6 +80,7 @@ export function useTableEditingContext<TData extends RowData>(): TableEditingCon
   if (!context) {
     throw new Error('useTableEditingContext must be used within a DataTableProvider');
   }
+  // Unchecked: the generic-context bridge, see `useTableCore`.
   return context as unknown as TableEditingContextValue<TData>;
 }
 

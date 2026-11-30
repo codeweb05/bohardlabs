@@ -183,7 +183,8 @@ Two agents in `.claude/agents/` are review passes, not authors. Both are read-on
 ## Hard rules
 
 - Never `any`, `@ts-ignore`, `@ts-expect-error`, or `as unknown as` to get past a type
-  mismatch. Fix the type.
+  mismatch. Fix the type. The one sanctioned exception is the generic-context bridge in
+  `packages/datatable/src/DataTableContext*.ts(x)`, commented at each site.
 - Never hardcode a user-facing string inside a component. Take it as a prop with an
   English default, so a consumer can translate it. There is no i18n framework here; that
   is the consumer's job.
