@@ -347,6 +347,11 @@ local store's default view, then the tab last in front on this device, then the 
 always at page 1. A remote `viewStore` cannot be read here, so its default view is not seen and
 the first query on a new device may differ from the one the table settles on.
 
+It reads the built-in local store's default even when the table has a `viewStore`, which that
+table never writes: the default it finds is none, or one left from before the app moved to a
+remote store. With a remote `viewStore`, pass `views: false` here (and to
+`useTableServerState`), or seed from your server's default view yourself.
+
 ### `useBrowserUrlState()`
 
 `() => DataTableUrlState`. The built-in adapter, over `window.history` and `popstate`, for an
