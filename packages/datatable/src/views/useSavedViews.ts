@@ -321,11 +321,23 @@ function reconcile(
   return {record, apply: tab.state};
 }
 
-/** The #1 entry, read once on mount to seed a first tab. Not read at all when views are off. */
-export function useViewPreferences(enabled: boolean, tableId: string | undefined): PersistedTableState | null {
+/**
+ * The #1 entry, read once on mount to seed a first tab, with the initial filters and search where
+ * it has none, as the table starts without views. Not read at all when views are off.
+ */
+export function useViewPreferences(
+  enabled: boolean,
+  tableId: string | undefined,
+  initial: Pick<PersistedTableState, 'columnFilters' | 'globalFilter'>,
+): PersistedTableState | null {
   const {loadPersistedState} = useTableStatePersistence(enabled ? tableId : undefined);
   const [preferences] = useState(loadPersistedState);
-  return preferences;
+  if (!preferences && !initial.columnFilters && !initial.globalFilter) return null;
+  return {
+    ...preferences,
+    columnFilters: preferences?.columnFilters ?? initial.columnFilters,
+    globalFilter: preferences?.globalFilter ?? initial.globalFilter,
+  };
 }
 
 /** How long the table waits after the last change before it sends a view to the store. */
