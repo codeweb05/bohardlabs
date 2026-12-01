@@ -107,6 +107,8 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
     enablePagination = true,
     pageSize: initialPageSize = DEFAULT_PAGE_SIZE,
     pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS,
+    pageIndex,
+    onPageIndexChange,
     onServerStateChange,
 
     // Sorting
@@ -254,6 +256,8 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
     initialUrl,
     initialView: savedViews?.initial,
     initialPageSize,
+    pageIndex,
+    onPageIndexChange,
     onServerStateChange,
     initialSorting,
     initialFilters,

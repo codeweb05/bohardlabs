@@ -81,7 +81,7 @@ one a demo, an interaction test and an axe check.
 
 ### Feature backlog
 
-[`packages/datatable/roadmap.md`](packages/datatable/roadmap.md) ranks 43 candidate
+[`packages/datatable/roadmap.md`](packages/datatable/roadmap.md) ranks 44 candidate
 features across seven tracks (state foundations, UX, data out, editing, analytics, library
 packaging, performance) and carries its own status table, which is the source of truth.
 Its suggested sequence starts with item 1, preferences-only persistence, because items 2,
@@ -89,7 +89,7 @@ Its suggested sequence starts with item 1, preferences-only persistence, because
 
 | Where it stands | Items                                                                                                                                                                                                                                                     |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| done            | 0a, 0b, 1, 2, 3, 4, 5, 6, 8, 9, 10, 15, 16, 19, 20 and 40 to 43; the backlog names each; [plan](superpowers/plans/done/2026-11-30-datatable-views-url-detail.md) for 2, 3 and 9, [decision 0014](decisions/0014-datatable-row-detail-inside-the-table.md) |
+| done            | 0a, 0b, 1, 2, 3, 4, 5, 6, 8, 9, 10, 15, 16, 19, 20 and 40 to 44; the backlog names each; [plan](superpowers/plans/done/2026-11-30-datatable-views-url-detail.md) for 2, 3 and 9, [decision 0014](decisions/0014-datatable-row-detail-inside-the-table.md) |
 | partial         | 18 inline edit, 29 accessibility conformance, 32 body-cell truncation                                                                                                                                                                                     |
 | wired, unused   | 14 virtualization (a port exists in `admin-v2`)                                                                                                                                                                                                           |
 | proposed        | the other 22                                                                                                                                                                                                                                              |

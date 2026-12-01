@@ -903,6 +903,39 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    */
   readonly pageSizeOptions?: readonly number[];
   /**
+   * The current page, zero-based like `ServerTableState.pagination.pageIndex`. Leave it out
+   * and the table keeps its own page. Set, the table starts on it and moves to it whenever it
+   * changes, so a page can hold the page number beside filters of its own and send the table
+   * back to the first page when one of them changes (`pageIndex={0}`). The table's own moves
+   * (the pager, a page size change, its filters and search going back to the first page) are
+   * reported through `onPageIndexChange`, for the host to write back. Ahead of the URL, a
+   * saved view and the stored entry on mount. A value that is not a whole number of zero or
+   * more is ignored.
+   *
+   * @example
+   * ```tsx
+   * const [page, setPage] = useState(0);
+   * const [type, setType] = useState<string | null>(null);
+   *
+   * <TypeFilter value={type} onChange={(next) => { setType(next); setPage(0); }} />
+   * <DataTable
+   *   manualPagination
+   *   totalRows={total}
+   *   data={rows}
+   *   columns={columns}
+   *   pageIndex={page}
+   *   onPageIndexChange={setPage}
+   * />
+   * ```
+   */
+  readonly pageIndex?: number;
+  /**
+   * Called with the new zero-based page whenever the table moves to another page itself. Not
+   * called for a move `pageIndex` made. Pairs with `pageIndex`; it also works alone, to watch
+   * the page without holding it.
+   */
+  readonly onPageIndexChange?: (pageIndex: number) => void;
+  /**
    * The one way to observe server-facing state. Fires once on mount with the resolved
    * initial state (persisted values if any, otherwise the defaults), then on every
    * pagination, sorting, column-filter or global-filter change.

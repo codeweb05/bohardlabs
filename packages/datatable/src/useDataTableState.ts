@@ -20,6 +20,11 @@ import {useTableStatePersistence} from './useTableStatePersistence';
 
 const NO_OWNED_FILTERS: ReadonlySet<string> = new Set();
 
+/** A page index a host may hand in: a whole number, zero or more. Anything else is ignored. */
+function isPageIndex(value: number | undefined): value is number {
+  return value !== undefined && Number.isInteger(value) && value >= 0;
+}
+
 /**
  * Syncs persisted columnOrder/columnVisibility to parent callbacks on mount. Visibility is
  * reported resolved (defaults with the stored choices on top), since that is what renders.
@@ -63,6 +68,10 @@ export interface UseDataTableStateOptions {
 
   // Pagination
   readonly initialPageSize: number;
+  /** The page the host holds, zero-based. Set, the table moves to it whenever it changes. */
+  readonly pageIndex?: number;
+  /** Every page change the table made itself; none that `pageIndex` made. */
+  readonly onPageIndexChange?: (pageIndex: number) => void;
 
   // Consolidated server-state callback ("DataTable owns the state" model):
   // the single way the parent observes pagination/sorting/filter changes.
@@ -117,6 +126,8 @@ export function useDataTableState(options: UseDataTableStateOptions) {
   const {
     tableId,
     initialPageSize,
+    pageIndex,
+    onPageIndexChange,
     onServerStateChange,
     initialSorting,
     initialFilters,
@@ -217,8 +228,21 @@ export function useDataTableState(options: UseDataTableStateOptions) {
   const [expanded, setExpanded] = useState<ExpandedState>({});
   const [grouping, setGrouping] = useState<string[]>(persistedState?.grouping ?? [...initialGrouping]);
 
-  // Pagination state — the DataTable is the sole owner (no controlled pageIndex prop).
-  const [internalPagination, setInternalPaginationRaw] = useState<PaginationState>(seed.pagination);
+  // Pagination state. The table owns it, unless the host holds the page through `pageIndex`:
+  // then the page starts there and moves whenever the prop does.
+  const hostPageIndex = isPageIndex(pageIndex) ? pageIndex : undefined;
+  const [internalPagination, setInternalPaginationRaw] = useState<PaginationState>(() =>
+    hostPageIndex === undefined ? seed.pagination : {...seed.pagination, pageIndex: hostPageIndex},
+  );
+  // Adjusted during render, so the new page and whatever the host changed with it (its own
+  // filters, say) reach `onServerStateChange` in one emit rather than two.
+  const [shownHostPageIndex, setShownHostPageIndex] = useState(hostPageIndex);
+  if (hostPageIndex !== shownHostPageIndex) {
+    setShownHostPageIndex(hostPageIndex);
+    if (hostPageIndex !== undefined && hostPageIndex !== internalPagination.pageIndex) {
+      setInternalPaginationRaw({...internalPagination, pageIndex: hostPageIndex});
+    }
+  }
 
   const hasMounted = useRef(false);
 
@@ -405,6 +429,20 @@ export function useDataTableState(options: UseDataTableStateOptions) {
       globalFilter,
     });
   }, [reportsServerState, internalPagination, sorting, columnFilters, globalFilter]);
+
+  // --- Report the table's own page changes to a host that holds the page ---
+  // A change `pageIndex` made is not reported back: it is already the host's.
+  const onPageIndexChangeRef = useRef(onPageIndexChange);
+  useEffect(() => {
+    onPageIndexChangeRef.current = onPageIndexChange;
+  });
+  const reportedPageIndex = useRef(internalPagination.pageIndex);
+  useEffect(() => {
+    if (internalPagination.pageIndex === reportedPageIndex.current) return;
+    reportedPageIndex.current = internalPagination.pageIndex;
+    if (internalPagination.pageIndex === hostPageIndex) return;
+    onPageIndexChangeRef.current?.(internalPagination.pageIndex);
+  }, [internalPagination.pageIndex, hostPageIndex]);
 
   // --- Persistence effect (P1 fix: separate mount guard) ---
   // Nothing is written on mount, unless the stored entry is in an earlier shape and is

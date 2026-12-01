@@ -565,3 +565,44 @@ function OrdersPage() {
   step buttons off. Without the fetch, the panel opens once a page holding that id arrives.
 - A filter or search change closes the panel and calls `onRowDetailChange(null, null)`, which
   takes the param out of the URL.
+
+## 12. A filter outside the table that resets the page
+
+When the filters live in the host's own bar rather than in the table, the host holds the
+page too. `pageIndex` is zero-based; the table follows it and reports its own pager's moves
+through `onPageIndexChange`, so the host needs no pager of its own.
+Story: `DataTable/DataTable/Host-controlled page`.
+
+```tsx
+function OrdersPage() {
+  const [status, setStatus] = useState<Order['status'] | 'all'>('all');
+  const [page, setPage] = useState(0);
+  const orders = useOrders({status, page, pageSize: 25}); // your own query
+
+  return (
+    <>
+      <StatusFilter
+        value={status}
+        onChange={(next) => {
+          setStatus(next);
+          setPage(0); // the table follows, in the same emit
+        }}
+      />
+      <DataTable
+        columns={columns}
+        data={orders.data?.rows ?? []}
+        totalRows={orders.data?.total ?? 0}
+        manualPagination
+        pageSize={25}
+        pageIndex={page}
+        onPageIndexChange={setPage}
+        ariaLabel="Orders"
+      />
+    </>
+  );
+}
+```
+
+- The table does not call `onPageIndexChange` for a change that came from `pageIndex`, so
+  writing it back causes no loop.
+- A search or filter inside the table still returns it to page one, and that move is reported.

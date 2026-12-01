@@ -29,7 +29,8 @@ type. The mistakes that come up most:
 - Feeding one page of server data without `manualPagination` and `totalRows`, so the table
   pages the page it was given.
 - Passing sorting or pagination back in as props. The table owns that state and reports it
-  through `onServerStateChange`; there is nothing to control.
+  through `onServerStateChange`. The one exception is the current page, for a host filter
+  outside the table: `pageIndex` with `onPageIndexChange` (see below).
 
 ## Install
 
@@ -256,6 +257,9 @@ export function OrdersPage() {
   says "Current page only".
 - **Page reset is already handled.** The table returns to page 1 in the same commit as a
   filter change, so a consumer never has to reset it (and should not).
+- **A filter outside the table holds the page itself.** Pass `pageIndex` (zero-based) and
+  `onPageIndexChange`; the host's filter sets the index to 0, the table follows it in one
+  emit, and the table's own pager moves are reported back. No second pager is needed.
 
 ## Persistence
 

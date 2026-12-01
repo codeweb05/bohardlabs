@@ -76,6 +76,7 @@ Their test suites are worth mining when porting anything: `DataTable.persistence
 | 41  | Card tap and keyboard behaviour          | UX        | app    | done (2026-11-27)                   |
 | 42  | Card view selection and sort controls    | UX        | app    | done (2026-11-27)                   |
 | 43  | Consumer controls in the toolbar         | UX        | app    | done (2026-11-26)                   |
+| 44  | Host-held current page                   | UX        | app    | done (2026-12-01)                   |
 
 ## Hardening pass (2026-08-28)
 
@@ -306,6 +307,13 @@ A place in the toolbar for a screen's own buttons, such as a status menu that dr
 
 **What is missing:** one `toolbarContent?: ReactNode` prop on `DataTableProps`, rendered after the search box. A plan for exactly this is drafted on the `docs/datatable-consumer-plans` branch (`2026-09-30-datatable-toolbar-slot.md`), with the design argued there: a `ReactNode` rather than a `slots` entry, one position rather than two, and no new export. Pick it up from that plan rather than writing a second one.
 
+## 44. Host-held current page
+
+A filter bar the host draws outside the table has to send the list back to page one, and today the host can only do that by switching the table's pager off and drawing its own.
+
+**Why it matters:** a consuming admin app's device events list kept its page number in its own state, set it to 1 on every filter change, and rendered a second pager under a `STATIC_TABLE` because the table offered no way in.
+
+**What exists (2026-12-01):** `pageIndex?: number` (zero-based) and `onPageIndexChange?: (pageIndex: number) => void` on `DataTableProps`, the same semi-controlled shape as `rowDetailId`. The table follows `pageIndex` whenever it changes, in one `onServerStateChange` emit, and reports its own pager's moves and its own filter resets. It does not report a move the prop made. On mount the prop wins over the URL, a saved view and the stored entry. Page size and the rest of the state stay the table's.
 ---
 
 # Track C: Data out

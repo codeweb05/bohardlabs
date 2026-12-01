@@ -1984,6 +1984,74 @@ export const ServerSide: Story = {
   },
 };
 
+const HOST_ORDERS = makeOrders(80);
+
+/**
+ * The page the host holds: a status filter outside the table, and a page number beside it.
+ * The table reports each move of its pager through `onPageIndexChange`, the host writes it
+ * back as `pageIndex`, and a change to the host's own filter sends the table to page one by
+ * setting `pageIndex` to 0. The host needs no pager of its own.
+ */
+function HostHeldPage(props: Readonly<DataTableProps<Order>>) {
+  const [status, setStatus] = useState<Order['status'] | 'all'>('all');
+  const [page, setPage] = useState(2);
+  const rows = status === 'all' ? HOST_ORDERS : HOST_ORDERS.filter((order) => order.status === status);
+
+  return (
+    <Box>
+      <Box sx={{display: 'flex', alignItems: 'center', gap: 2, mb: 2}}>
+        <ToggleButtonGroup
+          size="small"
+          exclusive
+          value={status}
+          onChange={(_event, next: Order['status'] | 'all' | null) => {
+            if (!next) return;
+            setStatus(next);
+            setPage(0);
+          }}
+          aria-label="Status"
+        >
+          <ToggleButton value="all">All</ToggleButton>
+          <ToggleButton value="delivered">Delivered</ToggleButton>
+        </ToggleButtonGroup>
+        <Typography component="output" aria-label="Host page" variant="body2">
+          {`The host holds page ${page + 1}`}
+        </Typography>
+      </Box>
+      <DataTable {...props} data={rows} pageSize={10} pageIndex={page} onPageIndexChange={setPage} />
+    </Box>
+  );
+}
+
+/**
+ * **The host holds the page.** Pass `pageIndex` (zero-based) and `onPageIndexChange`, and the
+ * table follows the page the host gives it and reports the moves its own pager makes. A host
+ * filter that lives outside the table sets the page back to 0 itself.
+ */
+export const HostControlledPage: Story = {
+  name: 'Host-controlled page',
+  parameters: showcase('pageIndex', 'onPageIndexChange', 'pageSize'),
+  render: (args) => <HostHeldPage {...args} />,
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const hostPage = () => canvas.getByLabelText('Host page');
+
+    // It opens on the host's page three.
+    await expect(await canvas.findByText('SW-1020')).toBeInTheDocument();
+    await expect(hostPage()).toHaveTextContent('page 3');
+
+    // The table's pager moves, and the host hears of it.
+    await userEvent.click(canvas.getByRole('button', {name: 'Next page'}));
+    await waitFor(() => expect(hostPage()).toHaveTextContent('page 4'));
+    await expect(canvas.getByText('SW-1030')).toBeInTheDocument();
+
+    // The host's own filter sends the table back to page one.
+    await userEvent.click(canvas.getByRole('button', {name: 'Delivered'}));
+    await waitFor(() => expect(hostPage()).toHaveTextContent('page 1'));
+    await expect(canvas.getByText('Page 1 of 2')).toBeInTheDocument();
+  },
+};
+
 /**
  * **What a phone gets.** Below `mobileBreakpoint` the table stops being a table: each row
  * becomes a card, so the columns stack instead of scrolling sideways off the screen.

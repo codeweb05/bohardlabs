@@ -55,12 +55,14 @@ The table. `columns` and `data` are the only required props. Everything below is
 
 #### Pagination
 
-| Prop               | Type                | Default                     | What it does                                                       |
-| ------------------ | ------------------- | --------------------------- | ------------------------------------------------------------------ |
-| `enablePagination` | `boolean`           | `true`                      | Render the pager and page the rows.                                |
-| `pageSize`         | `number`            | `DEFAULT_PAGE_SIZE` (50)    | Page size for the first render. A persisted size wins.             |
-| `pageSizeOptions`  | `readonly number[]` | `DEFAULT_PAGE_SIZE_OPTIONS` | Choices in the rows-per-page menu: 10, 25, 50, 100.                |
-| `showPagination`   | `boolean`           | `true`                      | Render the pager. `enablePagination={false}` is what stops paging. |
+| Prop                | Type                          | Default                              | What it does                                                                                                   |
+| ------------------- | ----------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `enablePagination`  | `boolean`                     | `true`                               | Render the pager and page the rows.                                                                            |
+| `pageSize`          | `number`                      | `DEFAULT_PAGE_SIZE` (50)             | Page size for the first render. A persisted size wins.                                                         |
+| `pageSizeOptions`   | `readonly number[]`           | `DEFAULT_PAGE_SIZE_OPTIONS`          | Choices in the rows-per-page menu: 10, 25, 50, 100.                                                            |
+| `pageIndex`         | `number`                      | no default (the table keeps its own) | The current page, zero-based. The table follows it whenever it changes. See [Host-held page](#host-held-page). |
+| `onPageIndexChange` | `(pageIndex: number) => void` | no default                           | Reports the pager's own moves, and a filter's reset to 0. Not called for a change `pageIndex` made.            |
+| `showPagination`    | `boolean`                     | `true`                               | Render the pager. `enablePagination={false}` is what stops paging.                                             |
 
 #### Sorting
 
@@ -596,6 +598,19 @@ reports its moves.
   waits and opens as soon as a row with that id, or the record, arrives.
 - A filter, search, sort or view change closes the panel and reports `null`; the app clears
   its param in that callback.
+
+## Host-held page
+
+Pass `pageIndex` when the page has to live outside the table: a filter of the host's own
+that must send the list back to page one, or a page number kept in the host's state. The
+table follows `pageIndex` whenever it changes, and reports each move of its own pager, and
+its own reset to page one on a search or filter change, through `onPageIndexChange`. It does
+not report a change `pageIndex` made, so writing the index back causes no loop.
+
+- `pageIndex` is zero-based. A value that is not a whole number of 0 or more is ignored.
+- On mount it wins over the URL, a saved view and the stored entry.
+- A change to `pageIndex` reaches `onServerStateChange` as one emit, with the new page.
+- Without `pageIndex` the table keeps its own page, and `onPageIndexChange` still reports it.
 
 ## Storage
 

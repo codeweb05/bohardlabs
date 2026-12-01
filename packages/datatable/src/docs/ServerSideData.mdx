@@ -27,9 +27,14 @@ interface ServerTableState {
 `onServerStateChange` fires once on mount with the resolved initial state (persisted values
 if any, otherwise your defaults), then on every change. You turn that into query params.
 
-**Nothing goes back in.** There is no `page` prop, no `onPageChange`, no controlled sorting.
-That asymmetry is deliberate: mirroring the state back is what produces the two failures
-every hand-wired table eventually has.
+**Nothing goes back in.** There is no controlled sorting or filtering, and you do not mirror
+the reported state back. That asymmetry is deliberate: mirroring the state back is what
+produces the two failures every hand-wired table eventually has.
+
+The one exception is the page, for a filter the table does not own. When a host control
+outside the table must send the list back to page one, pass `pageIndex` and
+`onPageIndexChange`: the table follows the index you give it, reports its own pager's moves,
+and the change reaches `onServerStateChange` as one emit. Story: **DataTable → Host-controlled page**.
 
 ## Wiring it up
 
