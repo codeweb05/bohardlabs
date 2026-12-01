@@ -1,5 +1,13 @@
 # @vt-labs/form
 
+## 0.3.0
+
+### Minor Changes
+
+- e7ae9f5: Add `AutocompleteTextField`: a text field that suggests. The user picks one of `options` (a `string[]`) or types anything else, and the form holds the text either way, `''` when empty. For a value that must be one of the options, `SearchableSelectField` remains the field.
+- 227e750: Add `ControlledField`, to use one of the package's fields outside a form, bound to a `value` and an `onChange` the host holds, as a filter bar does. The field keeps its value shape, label, aria wiring and size. `onChange` reports each value the user enters and is never called for a change `value` made; `error` shows under the field while the host passes it, through `formatError`.
+- a9b68b4: Add `DateTimeField` to `@vt-labs/form/pickers`: a date and a time to the minute, picked in the browser's time zone and held in the form as an ISO 8601 instant (`toISOString()`) or `null`. Takes `minDateTime`, `maxDateTime`, `disablePast`, `disableFuture`, `ampm` and `minutesStep`.
+
 ## 0.2.1
 
 ### Patch Changes
