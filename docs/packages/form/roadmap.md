@@ -19,6 +19,7 @@ asked for them while building on the published package (2026-10-26).
 | 3   | File or photo field                 | app    | done (2026-11-27) |
 | 4   | A size option for denser forms      | app    | done (2026-11-26) |
 | 5   | A date-and-time field               | app    | done (2026-12-01) |
+| 6   | Free text with suggestions          | app    | done (2026-12-01) |
 
 ---
 
@@ -101,3 +102,16 @@ UTC instant by hand, outside the form's error and size handling.
 
 **What is missing:** nothing. A field for a zone other than the browser's would take a
 `timezone` prop and the adapter's zone plugin; no consumer has asked.
+
+## 6. Free text with suggestions
+
+**Why it matters:** a consuming app asks for a hardware revision that is either one already
+listed or a new one, since the first upload for a revision is what makes it.
+`SearchableSelectField` takes only an option's value, so the app built its own MUI
+`Autocomplete` on `useFieldBinding` and `FieldShell`.
+
+**What exists:** `AutocompleteTextField` in the root entry. `options` is a `string[]` of
+suggestions; the form holds whatever text the user leaves, `''` when empty.
+
+**What is missing:** nothing. Suggestions loaded from a server as the user types would join
+`AsyncAutocompleteField`'s loader to this field; no consumer has asked.

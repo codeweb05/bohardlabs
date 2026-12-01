@@ -86,6 +86,7 @@ Every field also takes `CommonFieldProps`.
 | Field                    | Form value                                       |
 | ------------------------ | ------------------------------------------------ |
 | `TextField`, `TextArea`  | `string`                                         |
+| `AutocompleteTextField`  | `string`                                         |
 | `PasswordField`          | `string`                                         |
 | `NumberField`            | `number \| null`                                 |
 | `IntegerListField`       | `number[]`                                       |
@@ -197,6 +198,17 @@ The field never uploads. A refused file never reaches the value.
 | ------------- | ---------------------- | --------- |
 | `options`     | `readonly Option<V>[]` | Required. |
 | `placeholder` | `string`               |           |
+
+### `AutocompleteTextField`
+
+A text field that suggests. The user picks one of `options` or types anything else, and the
+form holds the text either way, `''` when empty. Each keystroke sets the value; the user need
+not press Enter. For a value that must be one of the options, use `SearchableSelectField`.
+
+| Prop          | Type                | Notes                                              |
+| ------------- | ------------------- | -------------------------------------------------- |
+| `options`     | `readonly string[]` | Required. Suggestions, filtered as the user types. |
+| `placeholder` | `string`            |                                                    |
 
 ### `MultiSelectField<V>`
 

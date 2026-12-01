@@ -8,6 +8,8 @@ export {lazyField} from './lazyField.js';
 export {AsyncAutocompleteField} from './fields/AsyncAutocompleteField.js';
 export type {AsyncAutocompleteFieldProps} from './fields/AsyncAutocompleteField.js';
 export type {LoadOptions} from './fields/useAsyncOptions.js';
+export {AutocompleteTextField} from './fields/AutocompleteTextField.js';
+export type {AutocompleteTextFieldProps} from './fields/AutocompleteTextField.js';
 export {CheckboxField} from './fields/CheckboxField.js';
 export type {CheckboxFieldProps} from './fields/CheckboxField.js';
 export {DurationField} from './fields/DurationField.js';

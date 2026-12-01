@@ -16,6 +16,7 @@ import * as pickers from './pickers.js';
 
 const ROOT_API = [
   'AsyncAutocompleteField',
+  'AutocompleteTextField',
   'CancelButton',
   'CheckboxField',
   'DEFAULT_FORM_LABELS',

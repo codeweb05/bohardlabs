@@ -93,6 +93,22 @@ const ROLES: Option<string>[] = [
 `options` work in `RadioGroupField` (`row` lays them out horizontally). The value is the
 option's `value`, or `null`, never `''`.
 
+## Suggest values but take any text
+
+Story: "Form/Searchable and multi select", "Free text with suggestions". For a value the user
+may pick from what exists or name for the first time, such as a hardware revision or a tag:
+
+```tsx
+// defaultValues: {revision: ''}
+<form.AppField name="revision">
+  {(field) => <field.AutocompleteTextField label="Revision" options={knownRevisions} required />}
+</form.AppField>
+```
+
+The form holds the text, as a `TextField` does, so a schema checks it the same way. When every
+value must be one of the options, use `SearchableSelectField`, which holds the option's
+`value` or `null`.
+
 ## Search a large list as the user types
 
 Story: "Form/Async autocomplete".

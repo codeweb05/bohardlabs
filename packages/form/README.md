@@ -113,6 +113,7 @@ A field reads and writes one shape. An empty single choice is `null`, never `''`
 | Field                                    | Form value                                         |
 | ---------------------------------------- | -------------------------------------------------- |
 | `TextField`, `TextArea`, `PasswordField` | `string`                                           |
+| `AutocompleteTextField`                  | `string`: any text; the options only suggest       |
 | `NumberField`                            | `number \| null`                                   |
 | `IntegerListField`                       | `number[]`                                         |
 | `FileField`                              | `File \| null`, or `File[]` with `multiple`        |
