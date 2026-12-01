@@ -1,5 +1,6 @@
 import {AdapterDateFns} from '@mui/x-date-pickers/AdapterDateFns';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
+import type {MuiPickersAdapter} from '@mui/x-date-pickers/models';
 
 import {
   dateFromString,
@@ -98,10 +99,13 @@ describe('isInstantString', () => {
   });
 });
 
-describe.each([
+// Typed as the generic adapter, the way a field receives it, so its date type is one type.
+const INSTANT_ADAPTERS: [string, MuiPickersAdapter][] = [
   ['date-fns', new AdapterDateFns()],
   ['dayjs', new AdapterDayjs()],
-])('instant conversion under %s', (_name, adapter) => {
+];
+
+describe.each(INSTANT_ADAPTERS)('instant conversion under %s', (_name, adapter) => {
   it('shows an instant at the local time it stands for', () => {
     const local = new Date(2026, 2, 9, 14, 30);
     const date = instantFromString(adapter, local.toISOString());
