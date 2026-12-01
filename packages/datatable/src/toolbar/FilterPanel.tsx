@@ -225,6 +225,10 @@ export function FilterPanel<TData extends RowData>({
         anchor={isMobile ? 'bottom' : 'right'}
         open={open}
         onClose={() => setOpen(false)}
+        // A modal panel sits at the modal layer, as a dialog does. At the drawer layer, where MUI puts a
+        // temporary drawer, an app's fixed bar (`zIndex.drawer + 1`, MUI's own clipped-drawer recipe)
+        // covers the panel's heading and its close button, and the backdrop leaves the bar undimmed.
+        sx={{zIndex: theme.zIndex.modal}}
         slotProps={{
           paper: {
             'aria-labelledby': titleId,
