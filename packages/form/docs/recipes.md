@@ -109,6 +109,30 @@ The form holds the text, as a `TextField` does, so a schema checks it the same w
 value must be one of the options, use `SearchableSelectField`, which holds the option's
 `value` or `null`.
 
+## Filters outside a form
+
+Story: "Form/Controlled field". A list page keeps its filters in state or in the URL and
+sends them as query parameters; there is no form to submit:
+
+```tsx
+const [status, setStatus] = useState<string | null>(null);
+const [from, setFrom] = useState<string | null>(null);
+const {data, error} = useOrders({status, from});
+
+<Stack direction="row" spacing={1}>
+  <ControlledField value={status} onChange={setStatus}>
+    <SelectField label="Status" options={STATUSES} emptyLabel="All" size="small" />
+  </ControlledField>
+  <ControlledField value={from} onChange={setFrom} error={error?.fields?.from ?? null}>
+    <DateField label="From" size="small" />
+  </ControlledField>
+</Stack>;
+```
+
+`error` shows while the page passes it, even as the user edits, so the API's refusal stays
+until the next response says otherwise. A value the page sets (a Clear filters button) moves
+the field without calling `onChange`.
+
 ## Search a large list as the user types
 
 Story: "Form/Async autocomplete".

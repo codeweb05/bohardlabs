@@ -66,6 +66,12 @@ usual causes:
 
 `AsyncAutocompleteField` does not check: its option type is yours.
 
+## A field outside a form
+
+A field rendered with no form and no `ControlledField` around it throws: it reads its value
+from the form's field context. For a filter bar or any value held in the page's own state,
+wrap the field in `ControlledField`.
+
 ## Validation and submit
 
 - `required` marks the field and sets `aria-required`. It does not validate. Put the rule in

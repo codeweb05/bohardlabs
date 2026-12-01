@@ -12,6 +12,8 @@ export {AutocompleteTextField} from './fields/AutocompleteTextField.js';
 export type {AutocompleteTextFieldProps} from './fields/AutocompleteTextField.js';
 export {CheckboxField} from './fields/CheckboxField.js';
 export type {CheckboxFieldProps} from './fields/CheckboxField.js';
+export {ControlledField} from './fields/ControlledField.js';
+export type {ControlledFieldProps} from './fields/ControlledField.js';
 export {DurationField} from './fields/DurationField.js';
 export type {DurationFieldProps} from './fields/DurationField.js';
 export {FieldShell} from './core/FieldShell.js';

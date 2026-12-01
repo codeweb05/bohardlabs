@@ -248,6 +248,28 @@ Every field takes `size: 'small' | 'medium'`. For a side panel or a dialog, set 
 A field's own `size` wins over the provider's. With neither, MUI's default applies, so a
 theme that sets `defaultProps.size` still works.
 
+## A field outside a form
+
+A filter bar holds its values in the page's state or its URL, not in a form. Wrap one of the
+package's fields in `ControlledField` and give it the value, an `onChange` and, when the API
+refuses the filter, an `error`:
+
+```tsx
+import {ControlledField, SelectField} from '@vt-labs/form';
+import {DateField} from '@vt-labs/form/pickers';
+
+<ControlledField value={status} onChange={setStatus}>
+  <SelectField label="Status" options={STATUSES} emptyLabel="All" size="small" />
+</ControlledField>
+<ControlledField value={day} onChange={setDay} error={refusal?.day}>
+  <DateField label="Day" size="small" />
+</ControlledField>;
+```
+
+The field holds the same shape it does in a form (`DateField` gives `'YYYY-MM-DD' | null`).
+`onChange` reports what the user enters, never a value the page set, so resetting a filter
+from outside does not loop back.
+
 ## Heavy fields
 
 `createAppForm` needs a component for every field up front. `lazyField` hands it a small stub,

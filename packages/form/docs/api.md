@@ -237,6 +237,26 @@ A stored value not in `options` is kept and shown as a chip labelled with the ra
 `(query: string, options: {signal: AbortSignal}) => Promise<readonly T[]>`. For caching, call
 `queryClient.fetchQuery` inside it.
 
+### `ControlledField<T>`
+
+One of the package's fields outside a form, bound to a value the host holds: a list page's
+filter bar, a toolbar's day picker. The child keeps its value shape, label, aria wiring and
+size. Each `ControlledField` keeps a one-field form of its own, so it needs no `createAppForm`
+and no form around it.
+
+| Prop       | Type                 | Notes                                                                                             |
+| ---------- | -------------------- | ------------------------------------------------------------------------------------------------- |
+| `value`    | `T`                  | Required. The field follows it whenever it changes.                                               |
+| `onChange` | `(value: T) => void` | Required. Each value the user enters; never called for a change `value` made.                     |
+| `error`    | `string \| null`     | Shown under the field while set, through `formatError`, whatever the user types (an API refusal). |
+| `children` | `ReactNode`          | Required. One field, such as `<DateField label="Day" />`.                                         |
+
+```tsx
+<ControlledField value={day} onChange={setDay} error={refusal?.day}>
+  <DateField label="Day" size="small" />
+</ControlledField>
+```
+
 ## Form components (`@vt-labs/form`)
 
 Register these as `formComponents` and render them inside `<form.AppForm>`.

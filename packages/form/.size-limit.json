@@ -18,7 +18,7 @@
     "name": "root: everything",
     "path": "dist/index.js",
     "import": "*",
-    "limit": "9 kB",
+    "limit": "9.4 kB",
     "ignore": [
       "react",
       "react-dom",

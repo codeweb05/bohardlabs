@@ -20,6 +20,7 @@ asked for them while building on the published package (2026-10-26).
 | 4   | A size option for denser forms      | app    | done (2026-11-26) |
 | 5   | A date-and-time field               | app    | done (2026-12-01) |
 | 6   | Free text with suggestions          | app    | done (2026-12-01) |
+| 7   | A field outside a form              | app    | done (2026-12-01) |
 
 ---
 
@@ -115,3 +116,17 @@ suggestions; the form holds whatever text the user leaves, `''` when empty.
 
 **What is missing:** nothing. Suggestions loaded from a server as the user types would join
 `AsyncAutocompleteField`'s loader to this field; no consumer has asked.
+
+## 7. A field outside a form
+
+**Why it matters:** a consuming app's list pages filter by a day, a status and a model, held in
+the page's URL and sent as query parameters. The package's fields read a form's field
+context, so the app rendered plain MUI inputs there, with their own label, size and error
+layout.
+
+**What exists:** `ControlledField` in the root entry. It wraps one of the package's fields in
+a one-field form of its own, follows the host's `value`, reports the user's edits through
+`onChange` (never a change `value` made), and shows the host's `error` while it is set.
+
+**What is missing:** nothing. Several controlled fields validated together are a form; no
+consumer has asked for more.

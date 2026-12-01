@@ -19,6 +19,7 @@ const ROOT_API = [
   'AutocompleteTextField',
   'CancelButton',
   'CheckboxField',
+  'ControlledField',
   'DEFAULT_FORM_LABELS',
   'DurationField',
   'FieldShell',
