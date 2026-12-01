@@ -147,6 +147,24 @@ describe('getInitialServerState', () => {
       expect(getInitialServerState(TABLE_ID, defaults).globalFilter).toBe('');
     });
 
+    it.each<unknown>([null, 7, 'name', [], {desc: true}])(
+      'skips a stored entry of %j that names no column and keeps the next',
+      (entry) => {
+        seed({sorting: [entry, {id: 'name', desc: true}], columnFilters: [entry, {id: 'status', value: 'PAID'}]});
+        const columns: DataTableColumnDef<{id: string}>[] = [
+          {id: 'name', header: 'Name'},
+          {id: 'status', header: 'Status'},
+        ];
+
+        // Views on, so the stale-column pass reads every entry's id as well.
+        for (const options of [undefined, {views: true, columns}]) {
+          const state = getInitialServerState(TABLE_ID, defaults, options);
+          expect(state.sorting).toEqual([{id: 'name', desc: true}]);
+          expect(state.columnFilters).toEqual([{id: 'status', value: 'PAID'}]);
+        }
+      },
+    );
+
     it('falls back to the provided defaults, not to empty values', () => {
       seed({sorting: null, columnFilters: null, globalFilter: null});
 

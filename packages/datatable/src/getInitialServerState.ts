@@ -21,8 +21,16 @@ function safePageSize(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : undefined;
 }
 
-function safeArray<T>(value: T[] | undefined): T[] | undefined {
-  return Array.isArray(value) ? value : undefined;
+/**
+ * A stored list of sorts or filters, keeping only the entries that name a column. Storage can hold
+ * anything a user or an older build put there, and an entry without an id cannot be matched to one.
+ */
+function safeEntries<T extends {readonly id: string}>(value: unknown): T[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  return value.filter(
+    (entry): entry is T =>
+      typeof entry === 'object' && entry !== null && typeof (entry as {id?: unknown}).id === 'string',
+  );
 }
 
 /** The stored entry, with every slice that is missing or malformed left out. */
@@ -36,8 +44,8 @@ function readStored(tableId: string | undefined): StateLayer | null {
     return {
       pageIndex: safePageIndex(persisted.pageIndex),
       pageSize: safePageSize(persisted.pageSize),
-      sorting: safeArray(persisted.sorting),
-      columnFilters: safeArray(persisted.columnFilters),
+      sorting: safeEntries(persisted.sorting),
+      columnFilters: safeEntries(persisted.columnFilters),
       globalFilter: typeof persisted.globalFilter === 'string' ? persisted.globalFilter : undefined,
     };
   } catch {
