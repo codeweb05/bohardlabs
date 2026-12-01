@@ -50,7 +50,7 @@ const renderRowDetail = (order: Order) => <OrderDetail order={order} />;
 const rowOf = (canvasElement: HTMLElement, reference: string) =>
   within(canvasElement).getByRole('row', {name: new RegExp(`^${reference} `), hidden: true});
 
-const panel = () => screen.findByRole('dialog', {name: 'Row detail'});
+const panel = () => screen.findByRole('dialog');
 
 async function closeWithEscape() {
   await userEvent.keyboard('{Escape}');

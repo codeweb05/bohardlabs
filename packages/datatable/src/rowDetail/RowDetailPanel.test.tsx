@@ -67,7 +67,7 @@ function renderPanel(props: Partial<HarnessProps> = {}) {
   return {detail, rerender};
 }
 
-const panel = () => screen.getByRole('dialog', {name: 'Row detail'});
+const panel = () => screen.getByRole('dialog');
 
 describe('RowDetailPanel', () => {
   it('renders a temporary drawer on the right at 480 px', () => {
@@ -107,6 +107,17 @@ describe('RowDetailPanel', () => {
   it('uses the primary column value as the title by default', () => {
     renderPanel();
     expect(within(panel()).getByRole('heading', {name: 'Ada Lovelace'})).toBeInTheDocument();
+  });
+
+  it('is named by its heading, so it announces the row it opened on', () => {
+    renderPanel();
+    expect(screen.getByRole('dialog', {name: 'Ada Lovelace'})).toBeInTheDocument();
+  });
+
+  it('sits at the modal layer, above an app bar one layer over the drawers', () => {
+    renderPanel();
+    // The default theme's `zIndex.modal`; a temporary drawer alone would sit at `zIndex.drawer`, 1200.
+    expect(screen.getByRole('presentation')).toHaveStyle({zIndex: '1300'});
   });
 
   it('falls back to the panel name when the primary column holds no text', () => {

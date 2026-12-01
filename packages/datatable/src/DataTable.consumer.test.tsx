@@ -221,7 +221,7 @@ function ServerRoles(props: Partial<DataTableProps<TestRole>>) {
   );
 }
 
-const panel = () => screen.getByRole('dialog', {name: 'Row detail'});
+const panel = () => screen.getByRole('dialog');
 const rowOf = (name: string) => screen.getByRole('row', {name: new RegExp(`^${name} `), hidden: true});
 
 describe('row detail on a server-paged table', () => {

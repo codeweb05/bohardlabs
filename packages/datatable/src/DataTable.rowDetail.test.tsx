@@ -60,7 +60,7 @@ const tableOf = (props: Partial<DataTableProps<TestRole>> = {}) => (
 /** A refetch that dropped Role 3. */
 const withoutRole3 = rows.filter((role) => role.name !== 'Role 3');
 
-const panel = () => screen.getByRole('dialog', {name: 'Row detail'});
+const panel = () => screen.getByRole('dialog');
 
 /** What the table shows, which takes focus when the row the panel closed on is gone. */
 const content = () => screen.getByTestId('data-table-content');
