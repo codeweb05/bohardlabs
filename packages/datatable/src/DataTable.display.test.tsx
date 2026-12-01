@@ -163,7 +163,9 @@ describe('DataTable, Display menu', () => {
     const paper = () => parentOf(screen.getByTestId('data-table-content'));
 
     await choose(DEFAULT_LABELS.fullscreen);
-    expect(paper()).toHaveStyle({position: 'fixed'});
+    // One under the default theme's `zIndex.modal` (1300): over a permanent drawer (1200) and an
+    // app bar at `zIndex.drawer + 1` (1201), under the table's own menus and dialogs.
+    expect(paper()).toHaveStyle({position: 'fixed', zIndex: '1299'});
 
     await choose(DEFAULT_LABELS.exitFullscreen);
     expect(paper()).not.toHaveStyle({position: 'fixed'});

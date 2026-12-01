@@ -468,11 +468,14 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
                 borderRadius: 2,
                 bgcolor: 'background.paper',
                 ...containerSx,
-                // Over the page, under the table's own menus, drawers and dialogs
+                // Over the host's whole chrome and under the table's own menus, drawers and dialogs: one
+                // below the modal layer. A permanent nav drawer sits at `zIndex.drawer` (1200) and an
+                // app bar on MUI's clipped-drawer recipe at `zIndex.drawer + 1`; at `zIndex.appBar + 1`
+                // the table sat under both, which covered its left columns and its toolbar.
                 ...(fullscreen.isFullscreen && {
                   position: 'fixed',
                   inset: 0,
-                  zIndex: theme.zIndex.appBar + 1,
+                  zIndex: theme.zIndex.modal - 1,
                   overflow: 'auto',
                   border: 'none',
                   borderRadius: 0,
