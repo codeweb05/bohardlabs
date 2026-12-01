@@ -1,7 +1,17 @@
 import {AdapterDateFns} from '@mui/x-date-pickers/AdapterDateFns';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 
-import {dateFromString, dateToString, isDateString, isTimeString, timeFromString, timeToString} from './dateStrings.js';
+import {
+  dateFromString,
+  dateToString,
+  instantFromString,
+  instantToString,
+  isDateString,
+  isInstantString,
+  isTimeString,
+  timeFromString,
+  timeToString,
+} from './dateStrings.js';
 
 describe('isDateString and isTimeString', () => {
   it.each([
@@ -70,5 +80,52 @@ describe.each([
   it('reads a time that is not on the clock as null', () => {
     expect(timeFromString(adapter, '24:00')).toBeNull();
     expect(timeFromString(adapter, null)).toBeNull();
+  });
+});
+
+describe('isInstantString', () => {
+  it.each([
+    ['2026-03-09T14:30:00.000Z', true],
+    ['2026-03-09T14:30Z', true],
+    ['2026-03-09T14:30:15+05:30', true],
+    ['2026-02-30T10:00:00.000Z', false],
+    ['2026-03-09T25:00:00.000Z', false],
+    ['2026-03-09T14:30:00', false],
+    ['2026-03-09', false],
+    [null, false],
+  ])('isInstantString(%s) is %s', (value, expected) => {
+    expect(isInstantString(value)).toBe(expected);
+  });
+});
+
+describe.each([
+  ['date-fns', new AdapterDateFns()],
+  ['dayjs', new AdapterDayjs()],
+])('instant conversion under %s', (_name, adapter) => {
+  it('shows an instant at the local time it stands for', () => {
+    const local = new Date(2026, 2, 9, 14, 30);
+    const date = instantFromString(adapter, local.toISOString());
+    expect(date).not.toBeNull();
+    if (date === null) return;
+    expect([adapter.getYear(date), adapter.getMonth(date), adapter.getDate(date)]).toEqual([2026, 2, 9]);
+    expect([adapter.getHours(date), adapter.getMinutes(date)]).toEqual([14, 30]);
+  });
+
+  it('round-trips an instant to the minute, as UTC', () => {
+    const instant = new Date(2026, 10, 30, 23, 45).toISOString();
+    expect(instantToString(adapter, instantFromString(adapter, instant))).toBe(instant);
+  });
+
+  it('drops the seconds', () => {
+    const withSeconds = new Date(2026, 2, 9, 14, 30, 59, 120).toISOString();
+    expect(instantToString(adapter, instantFromString(adapter, withSeconds))).toBe(
+      new Date(2026, 2, 9, 14, 30).toISOString(),
+    );
+  });
+
+  it('reads anything else as null', () => {
+    expect(instantFromString(adapter, null)).toBeNull();
+    expect(instantFromString(adapter, '2026-03-09')).toBeNull();
+    expect(instantToString(adapter, null)).toBeNull();
   });
 });

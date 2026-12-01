@@ -42,7 +42,7 @@ const ROOT_API = [
   'useFieldContext',
   'useFormContext',
 ];
-const PICKERS_API = ['DateField', 'DateRangeField', 'TimePickerField'];
+const PICKERS_API = ['DateField', 'DateRangeField', 'DateTimeField', 'TimePickerField'];
 const PHONE_API = ['PhoneField'];
 const MAPS_API = ['AddressField', 'EMPTY_ADDRESS', 'LocationSearchField', 'createGooglePlacesProvider'];
 

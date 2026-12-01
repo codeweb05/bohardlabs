@@ -38,7 +38,7 @@ pnpm add mui-tel-input                  # for @vt-labs/form/phone
 | Entry                   | Holds                                                                | Extra peers              |
 | ----------------------- | -------------------------------------------------------------------- | ------------------------ |
 | `@vt-labs/form`         | every light field, the form components, `createAppForm`, `lazyField` | none                     |
-| `@vt-labs/form/pickers` | `DateField`, `TimePickerField`, `DateRangeField`                     | `@mui/x-date-pickers` ^9 |
+| `@vt-labs/form/pickers` | `DateField`, `DateTimeField`, `TimePickerField`, `DateRangeField`    | `@mui/x-date-pickers` ^9 |
 | `@vt-labs/form/phone`   | `PhoneField`                                                         | `mui-tel-input` ^11      |
 | `@vt-labs/form/maps`    | `LocationSearchField`, `AddressField`, `createGooglePlacesProvider`  | none                     |
 
@@ -110,24 +110,25 @@ An error shows once the field is touched. Only the first one shows.
 
 A field reads and writes one shape. An empty single choice is `null`, never `''`.
 
-| Field                                    | Form value                                       |
-| ---------------------------------------- | ------------------------------------------------ |
-| `TextField`, `TextArea`, `PasswordField` | `string`                                         |
-| `NumberField`                            | `number \| null`                                 |
-| `IntegerListField`                       | `number[]`                                       |
-| `FileField`                              | `File \| null`, or `File[]` with `multiple`      |
-| `CheckboxField`, `SwitchField`           | `boolean`                                        |
-| `SelectField`, `SearchableSelectField`   | `V \| null` (an option's `value`)                |
-| `RadioGroupField`                        | `V \| null`                                      |
-| `MultiSelectField`                       | `V[]`                                            |
-| `AsyncAutocompleteField`                 | the option `T \| null`, or `T[]` with `multiple` |
-| `DurationField`                          | minutes, `number \| null`                        |
-| `DateField` (`/pickers`)                 | `'YYYY-MM-DD' \| null`                           |
-| `TimePickerField` (`/pickers`)           | `'HH:mm' \| null`                                |
-| `DateRangeField` (`/pickers`)            | `{start: string \| null; end: string \| null}`   |
-| `PhoneField` (`/phone`)                  | E.164 `string \| null` (`'+4930123456'`)         |
-| `LocationSearchField` (`/maps`)          | `Place \| null` (`{id, label, lat, lng}`)        |
-| `AddressField` (`/maps`)                 | `Address`; start from `EMPTY_ADDRESS`            |
+| Field                                    | Form value                                         |
+| ---------------------------------------- | -------------------------------------------------- |
+| `TextField`, `TextArea`, `PasswordField` | `string`                                           |
+| `NumberField`                            | `number \| null`                                   |
+| `IntegerListField`                       | `number[]`                                         |
+| `FileField`                              | `File \| null`, or `File[]` with `multiple`        |
+| `CheckboxField`, `SwitchField`           | `boolean`                                          |
+| `SelectField`, `SearchableSelectField`   | `V \| null` (an option's `value`)                  |
+| `RadioGroupField`                        | `V \| null`                                        |
+| `MultiSelectField`                       | `V[]`                                              |
+| `AsyncAutocompleteField`                 | the option `T \| null`, or `T[]` with `multiple`   |
+| `DurationField`                          | minutes, `number \| null`                          |
+| `DateField` (`/pickers`)                 | `'YYYY-MM-DD' \| null`                             |
+| `DateTimeField` (`/pickers`)             | ISO instant `string \| null` (`'…T14:30:00.000Z'`) |
+| `TimePickerField` (`/pickers`)           | `'HH:mm' \| null`                                  |
+| `DateRangeField` (`/pickers`)            | `{start: string \| null; end: string \| null}`     |
+| `PhoneField` (`/phone`)                  | E.164 `string \| null` (`'+4930123456'`)           |
+| `LocationSearchField` (`/maps`)          | `Place \| null` (`{id, label, lat, lng}`)          |
+| `AddressField` (`/maps`)                 | `Address`; start from `EMPTY_ADDRESS`              |
 
 In development, a field that finds another shape in the form warns once in the console and
 names the field. `AsyncAutocompleteField` is the exception: its option type is yours.

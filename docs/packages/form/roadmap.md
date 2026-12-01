@@ -18,6 +18,7 @@ asked for them while building on the published package (2026-10-26).
 | 2   | Number field: unit, min, max, step  | app    | done (2026-11-26) |
 | 3   | File or photo field                 | app    | done (2026-11-27) |
 | 4   | A size option for denser forms      | app    | done (2026-11-26) |
+| 5   | A date-and-time field               | app    | done (2026-12-01) |
 
 ---
 
@@ -87,3 +88,16 @@ defaults, so today the only way to get small fields is a theme override that cha
 **What is missing:** `size?: 'small' | 'medium'` on `CommonFieldProps`, passed to the MUI
 input, and a form-wide default through `FormConfigProvider` so a dense form does not repeat
 it on every field. Check the label, helper text and `InfoTooltip` spacing at `small`.
+
+## 5. A date-and-time field
+
+**Why it matters:** a consuming app filters an audit log by a From and a To moment. With only
+`DateField` and `TimePickerField`, it builds its own `datetime-local` input and converts to a
+UTC instant by hand, outside the form's error and size handling.
+
+**What exists:** `DateTimeField` in `@vt-labs/form/pickers`. The form holds an ISO 8601 instant
+(`toISOString()`) or `null`; the user picks in the browser's time zone. `minDateTime`,
+`maxDateTime`, `disablePast`, `disableFuture`, `ampm` and `minutesStep` pass to MUI.
+
+**What is missing:** nothing. A field for a zone other than the browser's would take a
+`timezone` prop and the adapter's zone plugin; no consumer has asked.

@@ -69,3 +69,44 @@ export function timeToString(adapter: MuiPickersAdapter, date: PickerValidDate |
   if (date === null || !adapter.isValid(date)) return null;
   return `${pad(adapter.getHours(date))}:${pad(adapter.getMinutes(date))}`;
 }
+
+// An ISO 8601 instant: a date, a time to the minute or finer, and a zone (`Z` or an offset).
+const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+function instantDate(value: unknown): Date | null {
+  if (typeof value !== 'string' || !INSTANT.test(value)) return null;
+  // `Date` rolls 30 February over to 2 March; the calendar check refuses it first.
+  if (!dateParts(value.slice(0, 10))) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+export function isInstantString(value: unknown): value is string {
+  return instantDate(value) !== null;
+}
+
+/**
+ * Builds the adapter's date for an instant, in the browser's time zone. The parts come from
+ * a JS `Date` and are set one by one, the way `dateFromString` does, so the result is the
+ * same under every adapter whatever it does with a string.
+ */
+export function instantFromString(adapter: MuiPickersAdapter, value: string | null): PickerValidDate | null {
+  const date = instantDate(value);
+  if (!date) return null;
+  const start = adapter.startOfYear(adapter.setYear(adapter.date(), date.getFullYear()));
+  const day = adapter.setDate(adapter.setMonth(start, date.getMonth()), date.getDate());
+  return adapter.setMinutes(adapter.setHours(day, date.getHours()), date.getMinutes());
+}
+
+/**
+ * The instant a picker's local date and time stand for, as `toISOString()` writes it: UTC,
+ * with seconds and milliseconds at zero.
+ */
+export function instantToString(adapter: MuiPickersAdapter, date: PickerValidDate | null): string | null {
+  if (date === null || !adapter.isValid(date)) return null;
+  // `setFullYear` rather than the constructor, which reads years 0 to 99 as 1900 to 1999.
+  const local = new Date(2000, 0, 1, 0, 0, 0, 0);
+  local.setFullYear(adapter.getYear(date), adapter.getMonth(date), adapter.getDate(date));
+  local.setHours(adapter.getHours(date), adapter.getMinutes(date), 0, 0);
+  return local.toISOString();
+}

@@ -132,23 +132,25 @@ once, above every form, with the adapter your app uses:
 ```tsx
 import {AdapterDateFns} from '@mui/x-date-pickers/AdapterDateFns';
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
-import {DateField, DateRangeField, TimePickerField} from '@vt-labs/form/pickers';
+import {DateField, DateRangeField, DateTimeField, TimePickerField} from '@vt-labs/form/pickers';
 
 const {useAppForm} = createAppForm({
-  fieldComponents: {DateField, DateRangeField, TimePickerField},
+  fieldComponents: {DateField, DateRangeField, DateTimeField, TimePickerField},
   formComponents: {SubmitButton},
 });
 
-// defaultValues: {start: '2026-03-09', opensAt: '09:00', stay: {start: '2026-05-01', end: '2026-05-04'}}
+// defaultValues: {start: '2026-03-09', opensAt: '09:00', from: null, stay: {start: '2026-05-01', end: '2026-05-04'}}
 <LocalizationProvider dateAdapter={AdapterDateFns}>
   <form.AppField name="start">{(field) => <field.DateField label="Start date" />}</form.AppField>
   <form.AppField name="opensAt">{(field) => <field.TimePickerField label="Opens at" ampm={false} />}</form.AppField>
+  <form.AppField name="from">{(field) => <field.DateTimeField label="From" disableFuture />}</form.AppField>
   <form.AppField name="stay">{(field) => <field.DateRangeField label="Stay" />}</form.AppField>
 </LocalizationProvider>;
 ```
 
-The values stay strings whatever the adapter: `'YYYY-MM-DD'`, `'HH:mm'` and
-`{start, end}`. To keep the pickers out of the first load, register them with `lazyField`
+The values stay strings whatever the adapter: `'YYYY-MM-DD'`, `'HH:mm'`, `{start, end}`, and
+for `DateTimeField` a UTC instant (`'2026-03-09T14:30:00.000Z'`) for the moment the user
+picked in their own time zone, ready for a `timestamptz` query parameter. To keep the pickers out of the first load, register them with `lazyField`
 (README, "Heavy fields").
 
 ## A list of whole numbers, such as reminder offsets

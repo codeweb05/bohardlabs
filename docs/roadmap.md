@@ -113,7 +113,7 @@ no longer depends on admin-ui.
 |   6   | [nestjs-notification-preview](../packages/nestjs-notification-preview/README.md) | `@vt-labs/nestjs-notification-preview` | new       |   -   | 0.1.0 versioned (2026-11-27), renamed from `@vt-labs/notification-preview`, [decision 0011](decisions/0011-nestjs-notification-preview-name-and-bundled-react.md) | nothing                                                                                                                                 |
 
 Each package that has shipped keeps its feature backlog beside the datatable's:
-[`packages/form/roadmap.md`](packages/form/roadmap.md) (4 proposed) and
+[`packages/form/roadmap.md`](packages/form/roadmap.md) (5 items, all done) and
 [`packages/image-editor/roadmap.md`](packages/image-editor/roadmap.md) (2 proposed), both
 from a consuming admin app's requests on 2026-10-26. Each backlog's status table is the
 source of truth for its items.

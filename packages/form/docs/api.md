@@ -7,12 +7,12 @@ default is listed only where the source sets one. Where none is listed, the prop
 
 ## Entries
 
-| Import from             | Holds                                                    | Extra peer               |
-| ----------------------- | -------------------------------------------------------- | ------------------------ |
-| `@vt-labs/form`         | every light field, the form components, the core helpers | none                     |
-| `@vt-labs/form/pickers` | `DateField`, `DateRangeField`, `TimePickerField`         | `@mui/x-date-pickers` ^9 |
-| `@vt-labs/form/phone`   | `PhoneField`                                             | `mui-tel-input` ^11      |
-| `@vt-labs/form/maps`    | `LocationSearchField`, `AddressField`, the places types  | none                     |
+| Import from             | Holds                                                             | Extra peer               |
+| ----------------------- | ----------------------------------------------------------------- | ------------------------ |
+| `@vt-labs/form`         | every light field, the form components, the core helpers          | none                     |
+| `@vt-labs/form/pickers` | `DateField`, `DateTimeField`, `DateRangeField`, `TimePickerField` | `@mui/x-date-pickers` ^9 |
+| `@vt-labs/form/phone`   | `PhoneField`                                                      | `mui-tel-input` ^11      |
+| `@vt-labs/form/maps`    | `LocationSearchField`, `AddressField`, the places types           | none                     |
 
 ## Shared props
 
@@ -313,6 +313,22 @@ Value: `'YYYY-MM-DD' | null`.
 | `minDate`, `maxDate` | `string`  | `YYYY-MM-DD`. |
 | `disablePast`        | `boolean` |               |
 | `disableFuture`      | `boolean` |               |
+
+### `DateTimeField`
+
+Value: an ISO 8601 instant, as `Date.prototype.toISOString()` writes it
+(`'2026-03-09T14:30:00.000Z'`), or `null`. The user picks a date and a time to the minute in the
+browser's time zone; the form holds the UTC instant that stands for. A stored instant with an
+offset (`'2026-03-09T15:30:00+01:00'`) is read too. A calendar day or a time with no zone is
+not an instant: the field shows empty and warns.
+
+| Prop                         | Type      | Notes                                            |
+| ---------------------------- | --------- | ------------------------------------------------ |
+| `minDateTime`, `maxDateTime` | `string`  | ISO 8601 instants.                               |
+| `disablePast`                | `boolean` |                                                  |
+| `disableFuture`              | `boolean` |                                                  |
+| `ampm`                       | `boolean` | Passed to MUI. Unset follows the adapter locale. |
+| `minutesStep`                | `number`  | Passed to MUI.                                   |
 
 ### `DateRangeField`, `DateRange`
 

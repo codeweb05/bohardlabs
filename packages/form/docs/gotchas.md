@@ -30,7 +30,7 @@ the only copies in the bundle.
 
 ## Import from the right entry
 
-`DateField`, `DateRangeField` and `TimePickerField` come from `@vt-labs/form/pickers`,
+`DateField`, `DateTimeField`, `DateRangeField` and `TimePickerField` come from `@vt-labs/form/pickers`,
 `PhoneField` from `@vt-labs/form/phone`, and `LocationSearchField`, `AddressField`,
 `createGooglePlacesProvider` and `EMPTY_ADDRESS` from `@vt-labs/form/maps`. The root entry
 does not re-export them.
@@ -58,7 +58,8 @@ usual causes:
 - `''` for an empty choice. `SelectField`, `RadioGroupField`, `SearchableSelectField`,
   `NumberField`, `DurationField` and the pickers use `null`.
 - A `Date` in a picker field. `DateField` holds `'YYYY-MM-DD'`, `TimePickerField` `'HH:mm'`,
-  `DateRangeField` `{start, end}` of those strings, whatever the adapter.
+  `DateRangeField` `{start, end}` of those strings, whatever the adapter. `DateTimeField` holds
+  an ISO instant string (`date.toISOString()`), never the `Date` itself.
 - `{}` or `null` for an address. `AddressField` needs all six parts; start from
   `EMPTY_ADDRESS`.
 - A formatted phone number. `PhoneField` holds E.164 (`'+4930123456'`) or `null`.

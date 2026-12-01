@@ -6,6 +6,7 @@ import {expect, userEvent, within} from 'storybook/test';
 
 import {DateField} from '../pickers/DateField.js';
 import {DateRangeField} from '../pickers/DateRangeField.js';
+import {DateTimeField} from '../pickers/DateTimeField.js';
 import {TimePickerField} from '../pickers/TimePickerField.js';
 import {FieldHarness} from '../test/FieldHarness.js';
 
@@ -66,5 +67,27 @@ export const TimeAndRange: Story = {
     await expect(hiddenInput(canvas.getByRole('group', {name: 'Opens at'}))).toHaveValue('09:00');
     const stay = within(canvas.getByRole('group', {name: 'Stay'}));
     await expect(hiddenInput(stay.getByRole('group', {name: 'End'}))).toHaveValue('05/04/2026');
+  },
+};
+
+/** Built from local parts, so the story reads the same in every time zone. */
+const NINE_MARCH_TWO_THIRTY = new Date(2026, 2, 9, 14, 30).toISOString();
+
+/**
+ * A moment rather than a day: the user picks in the browser's time zone, and the form holds
+ * the UTC instant that stands for (`'2026-03-09T14:30:00.000Z'` in London in winter).
+ */
+export const DateTime: Story = {
+  name: 'Date and time',
+  render: () => (
+    <FieldHarness defaultValue={NINE_MARCH_TWO_THIRTY}>
+      <DateTimeField label="From" ampm={false} />
+    </FieldHarness>
+  ),
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await expect(hiddenInput(canvas.getByRole('group', {name: 'From'}))).toHaveValue('03/09/2026 14:30');
+    await userEvent.click(canvas.getByRole('button', {name: 'Submit'}));
+    await expect(canvas.getByLabelText('Submitted value')).toHaveTextContent(JSON.stringify(NINE_MARCH_TWO_THIRTY));
   },
 };

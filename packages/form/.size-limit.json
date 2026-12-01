@@ -33,7 +33,7 @@
     "name": "pickers",
     "path": "dist/pickers.js",
     "import": "*",
-    "limit": "3.4 kB",
+    "limit": "3.8 kB",
     "ignore": [
       "react",
       "react-dom",
