@@ -136,6 +136,7 @@ the field without calling `onChange`.
 A half-typed date reports `null`, the same as a clear, with `isDraft: true` as `onChange`'s
 second argument. A page that should keep its last day while the user types, and fall back to
 a default only on a clear, checks it: `onChange={(next, {isDraft}) => { if (!isDraft) setFrom(next ?? today); }}`.
+After the clear the picker shows the default day again, since the page's value is what it shows.
 
 ## Search a large list as the user types
 

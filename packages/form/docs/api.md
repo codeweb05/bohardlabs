@@ -246,7 +246,7 @@ and no form around it.
 
 | Prop       | Type                                                | Notes                                                                                              |
 | ---------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `value`    | `T`                                                 | Required. The field follows it whenever it changes.                                                |
+| `value`    | `T`                                                 | Required. The field follows it, and shows it again after a change the host did not take.           |
 | `onChange` | `(value: T, change: ControlledFieldChange) => void` | Required. Each value the user enters; never called for a change `value` made. See `isDraft` below. |
 | `error`    | `string \| null`                                    | Shown under the field while set, through `formatError`, whatever the user types (an API refusal).  |
 | `children` | `ReactNode`                                         | Required. One field, such as `<DateField label="Day" />`.                                          |
@@ -273,6 +273,11 @@ usual. A page that falls back to a default day on a clear waits out the draft:
   <DateField label="Day" size="small" />
 </ControlledField>
 ```
+
+The host is the source of truth, as for a controlled React input. After each change reported
+with `isDraft: false`, the field shows `value` again if the host left it unchanged, so the
+day above comes back on screen after a clear. A draft stays on screen, and the field keeps
+focus. A host that should show the user's entry stores it, as `setDay` does.
 
 ## Form components (`@vt-labs/form`)
 

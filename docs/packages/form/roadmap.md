@@ -12,16 +12,17 @@ asked for them while building on the published package (2026-10-26).
 
 ## Status
 
-| #   | Feature                             | Source | Status            |
-| --- | ----------------------------------- | ------ | ----------------- |
-| 1   | A field for a list of whole numbers | app    | done (2026-11-26) |
-| 2   | Number field: unit, min, max, step  | app    | done (2026-11-26) |
-| 3   | File or photo field                 | app    | done (2026-11-27) |
-| 4   | A size option for denser forms      | app    | done (2026-11-26) |
-| 5   | A date-and-time field               | app    | done (2026-12-01) |
-| 6   | Free text with suggestions          | app    | done (2026-12-01) |
-| 7   | A field outside a form              | app    | done (2026-12-01) |
-| 8   | A cleared picker or a draft         | app    | done (2026-12-08) |
+| #   | Feature                              | Source | Status            |
+| --- | ------------------------------------ | ------ | ----------------- |
+| 1   | A field for a list of whole numbers  | app    | done (2026-11-26) |
+| 2   | Number field: unit, min, max, step   | app    | done (2026-11-26) |
+| 3   | File or photo field                  | app    | done (2026-11-27) |
+| 4   | A size option for denser forms       | app    | done (2026-11-26) |
+| 5   | A date-and-time field                | app    | done (2026-12-01) |
+| 6   | Free text with suggestions           | app    | done (2026-12-01) |
+| 7   | A field outside a form               | app    | done (2026-12-01) |
+| 8   | A cleared picker or a draft          | app    | done (2026-12-08) |
+| 9   | The host's value wins after a change | app    | done (2026-12-08) |
 
 ---
 
@@ -144,5 +145,18 @@ stands for an entry the picker cannot hold yet (half-typed, or outside its min o
 `false` for a clear and for every other field. The null is still reported, as before, so a
 host that drops a filter on any null keeps working; holding the call back instead would
 have changed what such a host sees, a major.
+
+**What is missing:** nothing.
+
+## 9. The host's value wins after a change, outside a form
+
+**Why it matters:** a consuming admin app's filter shows a default day, and maps a clear back
+to that day. Its `value` therefore never moved, and `ControlledField` synced from `value`
+only when it moved, so the picker stayed blank while the page still filtered by the default.
+
+**What exists:** after each change reported with `isDraft: false`, `ControlledField` shows
+`value` again if the host left it where it was, as a controlled React input does. A draft is
+left on screen, so a half-typed date is never pulled back, and the field's input stays
+mounted, so it keeps focus. A host that takes each value sees no difference.
 
 **What is missing:** nothing.

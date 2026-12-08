@@ -18,18 +18,23 @@ const STATUSES = [
   {value: 'closed', label: 'Closed'},
 ];
 
-/** A filter bar: the host holds the value, shows it, and can reset it from outside. */
+/**
+ * A filter bar: the host holds the value, shows it, and can reset it from outside. `take`
+ * turns a reported value into the one the host keeps, such as a default day for a clear.
+ */
 function Host<T>({
   initial,
   reset,
   error,
   onReport,
+  take = (next) => next,
   children,
 }: Readonly<{
   initial: T;
   reset: T;
   error?: string | null;
   onReport?: (value: T, change: ControlledFieldChange) => void;
+  take?: (value: T, change: ControlledFieldChange, held: T) => T;
   children: ReactNode;
 }>) {
   const [value, setValue] = useState(initial);
@@ -39,7 +44,7 @@ function Host<T>({
         value={value}
         onChange={(next, change) => {
           onReport?.(next, change);
-          setValue(next);
+          setValue((held) => take(next, change, held));
         }}
         error={error}
       >
@@ -231,5 +236,103 @@ describe.each(PICKERS)('ControlledField around a %s', (_name, picker, initial, n
 
     expect(onReport).toHaveBeenLastCalledWith(nextYear, {isDraft: false});
     expect(hostValue()).toBe(JSON.stringify(nextYear));
+  });
+});
+
+describe('ControlledField around a host that keeps its value', () => {
+  // A search box that falls back to "all" when emptied.
+  const allWhenEmpty = (next: string) => (next === '' ? 'all' : next);
+
+  it('shows the host value again when a cleared TextField is mapped back to it', async () => {
+    const user = userEvent.setup();
+    const onReport = vi.fn();
+    render(
+      <Host initial="all" reset="" onReport={onReport} take={allWhenEmpty}>
+        <TextField label="Search" />
+      </Host>,
+    );
+    const input = screen.getByRole('textbox', {name: 'Search'});
+
+    await user.clear(input);
+
+    expect(onReport).toHaveBeenLastCalledWith('', {isDraft: false});
+    expect(hostValue()).toBe('"all"');
+    expect(input).toHaveValue('all');
+    expect(input).toHaveFocus();
+  });
+
+  it('still shows an edit the same host takes', async () => {
+    const user = userEvent.setup();
+    render(
+      <Host initial="all" reset="" take={allWhenEmpty}>
+        <TextField label="Search" />
+      </Host>,
+    );
+    const input = screen.getByRole('textbox', {name: 'Search'});
+
+    await user.type(input, 'x');
+
+    expect(hostValue()).toBe('"allx"');
+    expect(input).toHaveValue('allx');
+    expect(input).toHaveFocus();
+  });
+
+  // The admin filter: a default day, a clear mapped back to it, drafts waited out.
+  const DEFAULT_DAY = '2026-03-09';
+  const defaultDayOnClear = (next: string | null, {isDraft}: ControlledFieldChange, held: string | null) =>
+    isDraft ? held : (next ?? DEFAULT_DAY);
+
+  function mountDay(onReport?: (value: string | null, change: ControlledFieldChange) => void) {
+    render(
+      <LocalizationProvider dateAdapter={AdapterDateFns}>
+        <Host<string | null> initial={DEFAULT_DAY} reset={null} onReport={onReport} take={defaultDayOnClear}>
+          <DateField label="Day" />
+        </Host>
+      </LocalizationProvider>,
+    );
+    const group = screen.getByRole('group', {name: 'Day'});
+    const hidden = within(group).getByRole('textbox', {hidden: true});
+    const [month, , year] = within(group).getAllByRole('spinbutton');
+    if (!month || !year) throw new Error('The picker has no sections');
+    return {hidden, month, year};
+  }
+
+  it('shows the default day again when a DateField is cleared and the host keeps it', async () => {
+    const user = userEvent.setup();
+    const onReport = vi.fn();
+    const {hidden, year} = mountDay(onReport);
+
+    await user.click(year);
+    await user.keyboard('{Control>}a{/Control}{Backspace}');
+
+    expect(onReport).toHaveBeenLastCalledWith(null, {isDraft: false});
+    expect(hostValue()).toBe(JSON.stringify(DEFAULT_DAY));
+    expect(hidden).toHaveValue('03/09/2026');
+    expect(year).toHaveFocus();
+  });
+
+  it('keeps a half-typed DateField on screen while the host waits it out', async () => {
+    const user = userEvent.setup();
+    const onReport = vi.fn();
+    const {hidden, year} = mountDay(onReport);
+
+    await user.click(year);
+    await user.keyboard('20');
+
+    expect(onReport).toHaveBeenLastCalledWith(null, {isDraft: true});
+    expect(hostValue()).toBe(JSON.stringify(DEFAULT_DAY));
+    expect(hidden).not.toHaveValue('03/09/2026');
+    expect(hidden).not.toHaveValue('');
+  });
+
+  it('shows a day the same host takes', async () => {
+    const user = userEvent.setup();
+    const {hidden, month} = mountDay();
+
+    await user.click(month);
+    await user.keyboard('04');
+
+    expect(hostValue()).toBe('"2026-04-09"');
+    expect(hidden).toHaveValue('04/09/2026');
   });
 });

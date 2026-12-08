@@ -1,6 +1,6 @@
 import {useForm, useStore} from '@tanstack/react-form';
 import type {AnyFieldApi} from '@tanstack/react-form';
-import {useCallback, useEffect, useRef} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
 
 import {draftContext, fieldContext} from '../context.js';
@@ -18,7 +18,10 @@ export interface ControlledFieldChange {
 }
 
 export interface ControlledFieldProps<T> {
-  /** The value the host holds. The field follows it whenever it changes. */
+  /**
+   * The value the host holds. The field follows it whenever it changes, and shows it again
+   * after a reported change the host did not take, as a controlled input does.
+   */
   readonly value: T;
   /**
    * Called with each value the user enters, never for a change `value` made. A date or time
@@ -50,6 +53,11 @@ const QUIET = {dontUpdateMeta: true, dontRunListeners: true, dontValidate: true}
  * `isDraft`, rather than holding the call back: a host that drops a filter on any null keeps
  * working, and a host that waits for a readable date checks one flag.
  *
+ * The host is the source of truth. After each change reported with `isDraft: false`, the
+ * field shows `value` again if the host left it where it was: a filter that maps a clear back
+ * to its default day shows that day, not an empty picker. A draft stays on screen, so a
+ * half-typed date is never pulled back while the user types.
+ *
  * @example
  * <ControlledField value={day} onChange={setDay} error={refusal?.day}>
  *   <DateField label="Day" />
@@ -65,17 +73,22 @@ export function ControlledField<T>({value, onChange, error, children}: Readonly<
   const noteDraft = useCallback((isDraft: boolean) => {
     draft.current = isDraft;
   }, []);
+  // Counts the changes reported as not a draft, so the sync below runs again after each one
+  // even when the host keeps `value` the same.
+  const [reported, setReported] = useState(0);
 
   // Typed `unknown` inside: TanStack's deep-key types cannot follow a generic `T`, and the
   // child field checks the shape it finds anyway.
   const form = useForm({defaultValues: {value: value as unknown}});
   const current = useStore(form.store, (state) => state.values.value);
 
-  // The host to the form. Quiet, so it neither reports the move back nor clears the
-  // child's own meta (IntegerListField keeps an entry error there).
+  // The host to the form, when `value` moves and after each reported change: a host that
+  // kept its value gets it shown again. Quiet, so it neither reports the move back nor clears
+  // the child's own meta (IntegerListField keeps an entry error there). The field's input
+  // stays mounted, so focus stays where it was.
   useEffect(() => {
     if (!Object.is(form.getFieldValue('value'), value)) form.setFieldValue('value', value, QUIET);
-  }, [form, value]);
+  }, [form, value, reported]);
 
   // The host's message, set again after each edit, since an edit clears a server error.
   useEffect(() => {
@@ -95,7 +108,9 @@ export function ControlledField<T>({value, onChange, error, children}: Readonly<
         onChange: ({value: next}) => {
           const isDraft = draft.current;
           draft.current = false;
-          if (!Object.is(next, latest.current.value)) latest.current.onChange(next as T, {isDraft});
+          if (Object.is(next, latest.current.value)) return;
+          latest.current.onChange(next as T, {isDraft});
+          if (!isDraft) setReported((count) => count + 1);
         },
       }}
     >
