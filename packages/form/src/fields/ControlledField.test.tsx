@@ -7,6 +7,7 @@ import type {ReactNode} from 'react';
 
 import {FormConfigProvider} from '../config/FormConfigContext.js';
 import {DateField} from '../pickers/DateField.js';
+import {DateRangeField} from '../pickers/DateRangeField.js';
 import {DateTimeField} from '../pickers/DateTimeField.js';
 import {ControlledField} from './ControlledField.js';
 import type {ControlledFieldChange} from './ControlledField.js';
@@ -186,10 +187,13 @@ const PICKERS: [string, ReactNode, string, string][] = [
 ];
 
 describe.each(PICKERS)('ControlledField around a %s', (_name, picker, initial, nextYear) => {
-  function mountPicker(onReport: (value: string | null, change: ControlledFieldChange) => void) {
+  function mountPicker(
+    onReport: (value: string | null, change: ControlledFieldChange) => void,
+    take?: (value: string | null, change: ControlledFieldChange, held: string | null) => string | null,
+  ) {
     render(
       <LocalizationProvider dateAdapter={AdapterDateFns}>
-        <Host<string | null> initial={initial} reset={null} onReport={onReport}>
+        <Host<string | null> initial={initial} reset={null} onReport={onReport} take={take}>
           {picker}
         </Host>
       </LocalizationProvider>,
@@ -224,6 +228,40 @@ describe.each(PICKERS)('ControlledField around a %s', (_name, picker, initial, n
     expect(onReport).toHaveBeenCalled();
     expect(onReport).toHaveBeenLastCalledWith(null, {isDraft: true});
     expect(onReport).not.toHaveBeenCalledWith(null, {isDraft: false});
+  });
+
+  it('reports a deleted day as a draft, not a clear', async () => {
+    const user = userEvent.setup();
+    const onReport = vi.fn();
+    mountPicker(onReport);
+    const day = within(screen.getByRole('group', {name: 'Day'})).getAllByRole('spinbutton')[1];
+    if (!day) throw new Error('The picker has no day section');
+
+    await user.click(day);
+    await user.keyboard('{Backspace}');
+
+    expect(onReport).toHaveBeenLastCalledWith(null, {isDraft: true});
+    expect(onReport).not.toHaveBeenCalledWith(null, {isDraft: false});
+  });
+
+  it('reports a clear once every part is deleted', async () => {
+    const user = userEvent.setup();
+    const onReport = vi.fn();
+    // A host that waits out drafts still holds the date when the last part goes, so it hears the clear.
+    mountPicker(onReport, (next, {isDraft}, held) => (isDraft ? held : next));
+    const group = screen.getByRole('group', {name: 'Day'});
+    const count = within(group).getAllByRole('spinbutton').length;
+
+    for (let index = 0; index < count; index += 1) {
+      const part = within(group).getAllByRole('spinbutton')[index];
+      if (!part) throw new Error(`The picker has no section ${index}`);
+      await user.click(part);
+      await user.keyboard('{Backspace}');
+    }
+
+    expect(onReport).toHaveBeenCalledWith(null, {isDraft: true});
+    expect(onReport).toHaveBeenLastCalledWith(null, {isDraft: false});
+    expect(within(group).getByRole('textbox', {hidden: true})).toHaveValue('');
   });
 
   it('reports a complete date as its value', async () => {
@@ -333,5 +371,31 @@ describe('ControlledField around a host that keeps its value', () => {
 
     expect(hostValue()).toBe('"2026-04-09"');
     expect(hidden).toHaveValue('04/09/2026');
+  });
+});
+
+describe('ControlledField around a DateRangeField', () => {
+  it('reports a day deleted from one end as a draft', async () => {
+    const user = userEvent.setup();
+    const onReport = vi.fn();
+    render(
+      <LocalizationProvider dateAdapter={AdapterDateFns}>
+        <Host<{start: string | null; end: string | null}>
+          initial={{start: '2026-05-01', end: '2026-05-04'}}
+          reset={{start: null, end: null}}
+          onReport={onReport}
+        >
+          <DateRangeField label="Stay" />
+        </Host>
+      </LocalizationProvider>,
+    );
+    const start = within(screen.getByRole('group', {name: 'Stay'})).getByRole('group', {name: 'Start'});
+    const day = within(start).getAllByRole('spinbutton')[1];
+    if (!day) throw new Error('The start picker has no day section');
+
+    await user.click(day);
+    await user.keyboard('{Backspace}');
+
+    expect(onReport).toHaveBeenLastCalledWith({start: null, end: '2026-05-04'}, {isDraft: true});
   });
 });

@@ -97,7 +97,7 @@ export function DateInput({
 }: Readonly<DateInputProps>) {
   const fieldSize = useFieldSize(size);
   const adapter = usePickerAdapter();
-  const {draft, change, settle} = usePickerDraft(value, dateFromString, dateToString, onChange);
+  const {draft, change, settle, fieldRef, keyDown} = usePickerDraft(value, dateFromString, dateToString, onChange);
 
   return (
     <DatePicker
@@ -111,7 +111,7 @@ export function DateInput({
       maxDate={dateFromString(adapter, maxDate ?? null) ?? undefined}
       disablePast={disablePast}
       disableFuture={disableFuture}
-      slotProps={pickerSlotProps(binding, labelledBy, fieldSize)}
+      slotProps={pickerSlotProps(binding, labelledBy, fieldSize, {fieldRef, keyDown})}
     />
   );
 }

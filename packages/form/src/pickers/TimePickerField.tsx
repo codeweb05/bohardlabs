@@ -34,7 +34,12 @@ export function TimePickerField({
 }: Readonly<TimePickerFieldProps>) {
   const binding = useFieldBinding<string | null>({required, expect: NULLABLE_TIME_STRING});
   const fieldSize = useFieldSize(size);
-  const {draft, change, settle} = usePickerDraft(binding.value ?? null, timeFromString, timeToString, binding.setValue);
+  const {draft, change, settle, fieldRef, keyDown} = usePickerDraft(
+    binding.value ?? null,
+    timeFromString,
+    timeToString,
+    binding.setValue,
+  );
 
   return (
     <LabelledByShell
@@ -54,7 +59,7 @@ export function TimePickerField({
         autoFocus={autoFocus}
         ampm={ampm}
         minutesStep={minutesStep}
-        slotProps={pickerSlotProps(binding, binding.labelId, fieldSize)}
+        slotProps={pickerSlotProps(binding, binding.labelId, fieldSize, {fieldRef, keyDown})}
       />
     </LabelledByShell>
   );

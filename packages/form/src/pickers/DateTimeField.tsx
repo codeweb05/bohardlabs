@@ -52,7 +52,7 @@ export function DateTimeField({
   const binding = useFieldBinding<string | null>({required, expect: NULLABLE_INSTANT_STRING});
   const fieldSize = useFieldSize(size);
   const adapter = usePickerAdapter();
-  const {draft, change, settle} = usePickerDraft(
+  const {draft, change, settle, fieldRef, keyDown} = usePickerDraft(
     binding.value ?? null,
     instantFromString,
     instantToString,
@@ -81,7 +81,7 @@ export function DateTimeField({
         disableFuture={disableFuture}
         ampm={ampm}
         minutesStep={minutesStep}
-        slotProps={pickerSlotProps(binding, binding.labelId, fieldSize)}
+        slotProps={pickerSlotProps(binding, binding.labelId, fieldSize, {fieldRef, keyDown})}
       />
     </LabelledByShell>
   );
