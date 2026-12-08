@@ -133,6 +133,10 @@ const {data, error} = useOrders({status, from});
 until the next response says otherwise. A value the page sets (a Clear filters button) moves
 the field without calling `onChange`.
 
+A half-typed date reports `null`, the same as a clear, with `isDraft: true` as `onChange`'s
+second argument. A page that should keep its last day while the user types, and fall back to
+a default only on a clear, checks it: `onChange={(next, {isDraft}) => { if (!isDraft) setFrom(next ?? today); }}`.
+
 ## Search a large list as the user types
 
 Story: "Form/Async autocomplete".

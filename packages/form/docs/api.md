@@ -244,15 +244,32 @@ filter bar, a toolbar's day picker. The child keeps its value shape, label, aria
 size. Each `ControlledField` keeps a one-field form of its own, so it needs no `createAppForm`
 and no form around it.
 
-| Prop       | Type                 | Notes                                                                                             |
-| ---------- | -------------------- | ------------------------------------------------------------------------------------------------- |
-| `value`    | `T`                  | Required. The field follows it whenever it changes.                                               |
-| `onChange` | `(value: T) => void` | Required. Each value the user enters; never called for a change `value` made.                     |
-| `error`    | `string \| null`     | Shown under the field while set, through `formatError`, whatever the user types (an API refusal). |
-| `children` | `ReactNode`          | Required. One field, such as `<DateField label="Day" />`.                                         |
+| Prop       | Type                                                | Notes                                                                                              |
+| ---------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `value`    | `T`                                                 | Required. The field follows it whenever it changes.                                                |
+| `onChange` | `(value: T, change: ControlledFieldChange) => void` | Required. Each value the user enters; never called for a change `value` made. See `isDraft` below. |
+| `error`    | `string \| null`                                    | Shown under the field while set, through `formatError`, whatever the user types (an API refusal).  |
+| `children` | `ReactNode`                                         | Required. One field, such as `<DateField label="Day" />`.                                          |
 
 ```tsx
 <ControlledField value={day} onChange={setDay} error={refusal?.day}>
+  <DateField label="Day" size="small" />
+</ControlledField>
+```
+
+A date or time picker reports `null` both when the user clears it and while it shows an entry
+it cannot hold yet: a half-typed year, or a date outside its min or max. `change.isDraft`
+(`ControlledFieldChange`, exported as a type) tells them apart: `true` for the unreadable
+entry, `false` for a clear and for every other field. The next readable entry is reported as
+usual. A page that falls back to a default day on a clear waits out the draft:
+
+```tsx
+<ControlledField
+  value={day}
+  onChange={(next, {isDraft}) => {
+    if (!isDraft) setDay(next ?? today);
+  }}
+>
   <DateField label="Day" size="small" />
 </ControlledField>
 ```

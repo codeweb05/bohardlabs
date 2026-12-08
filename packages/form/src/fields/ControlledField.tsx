@@ -1,15 +1,31 @@
 import {useForm, useStore} from '@tanstack/react-form';
 import type {AnyFieldApi} from '@tanstack/react-form';
-import {useEffect, useRef} from 'react';
+import {useCallback, useEffect, useRef} from 'react';
 import type {ReactNode} from 'react';
 
-import {fieldContext} from '../context.js';
+import {draftContext, fieldContext} from '../context.js';
+
+/** What a value `ControlledField` reports stands for, beside the value itself. */
+export interface ControlledFieldChange {
+  /**
+   * `true` when the value holds null only because the field shows an entry it cannot hold
+   * yet: a half-typed date, or one outside the picker's min or max (for `DateRangeField`, the
+   * null is at that end). The user has not cleared the field, and the next readable entry is
+   * reported as usual. `false` for every other change, a clear included, and always `false`
+   * for a field that is not a date or time picker.
+   */
+  readonly isDraft: boolean;
+}
 
 export interface ControlledFieldProps<T> {
   /** The value the host holds. The field follows it whenever it changes. */
   readonly value: T;
-  /** Called with each value the user enters, never for a change `value` made. */
-  readonly onChange: (value: T) => void;
+  /**
+   * Called with each value the user enters, never for a change `value` made. A date or time
+   * picker reports null both when it is cleared and while its entry cannot be read; the second
+   * argument's `isDraft` tells the two apart.
+   */
+  readonly onChange: (value: T, change: ControlledFieldChange) => void;
   /**
    * A message the host wants under the field, such as an API's refusal of a filter. It shows
    * while it is set, whatever the user types; `null` or unset shows none.
@@ -30,6 +46,10 @@ const QUIET = {dontUpdateMeta: true, dontRunListeners: true, dontValidate: true}
  * Each `ControlledField` keeps a one-field TanStack form of its own, so it needs no
  * `createAppForm` and no form around it. For several fields submitted together, use a form.
  *
+ * A picker reports the null of a half-typed date as it always has, and says so through
+ * `isDraft`, rather than holding the call back: a host that drops a filter on any null keeps
+ * working, and a host that waits for a readable date checks one flag.
+ *
  * @example
  * <ControlledField value={day} onChange={setDay} error={refusal?.day}>
  *   <DateField label="Day" />
@@ -40,6 +60,11 @@ export function ControlledField<T>({value, onChange, error, children}: Readonly<
   useEffect(() => {
     latest.current = {value, onChange};
   }, [value, onChange]);
+  // Set by a picker just before it writes, read and cleared by the listener that write runs.
+  const draft = useRef(false);
+  const noteDraft = useCallback((isDraft: boolean) => {
+    draft.current = isDraft;
+  }, []);
 
   // Typed `unknown` inside: TanStack's deep-key types cannot follow a generic `T`, and the
   // child field checks the shape it finds anyway.
@@ -68,11 +93,17 @@ export function ControlledField<T>({value, onChange, error, children}: Readonly<
       name="value"
       listeners={{
         onChange: ({value: next}) => {
-          if (!Object.is(next, latest.current.value)) latest.current.onChange(next as T);
+          const isDraft = draft.current;
+          draft.current = false;
+          if (!Object.is(next, latest.current.value)) latest.current.onChange(next as T, {isDraft});
         },
       }}
     >
-      {(field) => <fieldContext.Provider value={field as AnyFieldApi}>{children}</fieldContext.Provider>}
+      {(field) => (
+        <fieldContext.Provider value={field as AnyFieldApi}>
+          <draftContext.Provider value={noteDraft}>{children}</draftContext.Provider>
+        </fieldContext.Provider>
+      )}
     </form.Field>
   );
 }

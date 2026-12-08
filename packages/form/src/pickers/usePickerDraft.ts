@@ -1,9 +1,9 @@
 import {usePickerAdapter} from '@mui/x-date-pickers/hooks';
 import type {MuiPickersAdapter, PickerValidDate} from '@mui/x-date-pickers/models';
 import {useStore} from '@tanstack/react-form';
-import {useState} from 'react';
+import {useContext, useState} from 'react';
 
-import {useFieldContext} from '../context.js';
+import {draftContext, useFieldContext} from '../context.js';
 
 type FromString = (adapter: MuiPickersAdapter, value: string | null) => PickerValidDate | null;
 type ToString = (adapter: MuiPickersAdapter, date: PickerValidDate | null) => string | null;
@@ -20,6 +20,9 @@ type ToString = (adapter: MuiPickersAdapter, date: PickerValidDate | null) => st
  * changes (a wider minDate or maxDate, or the other end of a range). The picker then fires
  * only `onError(null)`, so `settle` stores the draft from there. It stores only the date the
  * user entered and the picker rejected, never a draft left over from before a rebuild.
+ *
+ * Each write first tells `draftContext` whether its null stands for such a draft or for an
+ * empty picker, so `ControlledField` can pass that on to its host.
  */
 export function usePickerDraft(
   value: string | null,
@@ -29,6 +32,7 @@ export function usePickerDraft(
 ) {
   const adapter = usePickerAdapter();
   const field = useFieldContext<unknown>();
+  const noteDraft = useContext(draftContext);
   const isTouched = useStore(field.store, (state) => state.meta.isTouched);
   const [draft, setDraft] = useState(() => fromString(adapter, value));
   const [shownValue, setShownValue] = useState(value);
@@ -48,6 +52,8 @@ export function usePickerDraft(
     setDraft(date);
     setShownValue(next);
     setRejected(accepted ? null : toString(adapter, date));
+    // A cleared picker hands over null; a half-typed or rejected one, a date with no value.
+    noteDraft(next === null && date !== null);
     onChange(next);
   };
 
@@ -59,6 +65,7 @@ export function usePickerDraft(
     /* v8 ignore stop */
     setRejected(null);
     setShownValue(next);
+    noteDraft(false);
     onChange(next);
   };
 

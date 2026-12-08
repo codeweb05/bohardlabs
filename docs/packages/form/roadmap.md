@@ -21,6 +21,7 @@ asked for them while building on the published package (2026-10-26).
 | 5   | A date-and-time field               | app    | done (2026-12-01) |
 | 6   | Free text with suggestions          | app    | done (2026-12-01) |
 | 7   | A field outside a form              | app    | done (2026-12-01) |
+| 8   | A cleared picker or a draft         | app    | done (2026-12-08) |
 
 ---
 
@@ -130,3 +131,18 @@ a one-field form of its own, follows the host's `value`, reports the user's edit
 
 **What is missing:** nothing. Several controlled fields validated together are a form; no
 consumer has asked for more.
+
+## 8. A cleared picker or a draft, outside a form
+
+**Why it matters:** a consuming app's filter page holds a day and falls back to a default
+when the user clears it. Through `ControlledField` a date picker reported `onChange(null)`
+both for a clear and for a half-typed year, so the page ignored every null to keep a
+half-typed date from resetting it, and its users could not clear the day.
+
+**What exists:** `onChange` takes a second argument, `{isDraft}`. It is `true` when the null
+stands for an entry the picker cannot hold yet (half-typed, or outside its min or max) and
+`false` for a clear and for every other field. The null is still reported, as before, so a
+host that drops a filter on any null keeps working; holding the call back instead would
+have changed what such a host sees, a major.
+
+**What is missing:** nothing.

@@ -7,7 +7,9 @@ import type {ReactNode} from 'react';
 
 import {FormConfigProvider} from '../config/FormConfigContext.js';
 import {DateField} from '../pickers/DateField.js';
+import {DateTimeField} from '../pickers/DateTimeField.js';
 import {ControlledField} from './ControlledField.js';
+import type {ControlledFieldChange} from './ControlledField.js';
 import {SelectField} from './SelectField.js';
 import {TextField} from './TextField.js';
 
@@ -27,7 +29,7 @@ function Host<T>({
   initial: T;
   reset: T;
   error?: string | null;
-  onReport?: (value: T) => void;
+  onReport?: (value: T, change: ControlledFieldChange) => void;
   children: ReactNode;
 }>) {
   const [value, setValue] = useState(initial);
@@ -35,8 +37,8 @@ function Host<T>({
     <>
       <ControlledField
         value={value}
-        onChange={(next) => {
-          onReport?.(next);
+        onChange={(next, change) => {
+          onReport?.(next, change);
           setValue(next);
         }}
         error={error}
@@ -67,7 +69,7 @@ describe('ControlledField', () => {
 
     await user.type(input, 'c');
 
-    expect(onReport).toHaveBeenLastCalledWith('abc');
+    expect(onReport).toHaveBeenLastCalledWith('abc', {isDraft: false});
     expect(hostValue()).toBe('"abc"');
   });
 
@@ -162,5 +164,72 @@ describe('ControlledField', () => {
     );
     await user.type(screen.getByRole('textbox', {name: 'First'}), 'one');
     expect(screen.getByRole('textbox', {name: 'Second'})).toHaveValue('');
+  });
+});
+
+// The tests run in whatever zone the machine is in, so every instant is built from local parts.
+const at = (...parts: [number, number, number, number, number]) => new Date(...parts).toISOString();
+
+const PICKERS: [string, ReactNode, string, string][] = [
+  ['DateField', <DateField key="day" label="Day" />, '2026-03-09', '2027-03-09'],
+  [
+    'DateTimeField',
+    <DateTimeField key="day" label="Day" ampm={false} />,
+    at(2026, 2, 9, 14, 30),
+    at(2027, 2, 9, 14, 30),
+  ],
+];
+
+describe.each(PICKERS)('ControlledField around a %s', (_name, picker, initial, nextYear) => {
+  function mountPicker(onReport: (value: string | null, change: ControlledFieldChange) => void) {
+    render(
+      <LocalizationProvider dateAdapter={AdapterDateFns}>
+        <Host<string | null> initial={initial} reset={null} onReport={onReport}>
+          {picker}
+        </Host>
+      </LocalizationProvider>,
+    );
+    const group = screen.getByRole('group', {name: 'Day'});
+    // Month, day, year, then the time's sections.
+    const year = within(group).getAllByRole('spinbutton')[2];
+    if (!year) throw new Error('The picker has no year section');
+    return year;
+  }
+
+  it('reports a clear as null that is not a draft', async () => {
+    const user = userEvent.setup();
+    const onReport = vi.fn();
+    const year = mountPicker(onReport);
+
+    await user.click(year);
+    await user.keyboard('{Control>}a{/Control}{Backspace}');
+
+    expect(onReport).toHaveBeenLastCalledWith(null, {isDraft: false});
+    expect(hostValue()).toBe('null');
+  });
+
+  it('reports a half-typed year as a draft, not a clear', async () => {
+    const user = userEvent.setup();
+    const onReport = vi.fn();
+    const year = mountPicker(onReport);
+
+    await user.click(year);
+    await user.keyboard('20');
+
+    expect(onReport).toHaveBeenCalled();
+    expect(onReport).toHaveBeenLastCalledWith(null, {isDraft: true});
+    expect(onReport).not.toHaveBeenCalledWith(null, {isDraft: false});
+  });
+
+  it('reports a complete date as its value', async () => {
+    const user = userEvent.setup();
+    const onReport = vi.fn();
+    const year = mountPicker(onReport);
+
+    await user.click(year);
+    await user.keyboard('2027');
+
+    expect(onReport).toHaveBeenLastCalledWith(nextYear, {isDraft: false});
+    expect(hostValue()).toBe(JSON.stringify(nextYear));
   });
 });
