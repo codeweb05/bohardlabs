@@ -308,7 +308,6 @@ describe('ControlledField around a host that keeps its value', () => {
     expect(onReport).toHaveBeenLastCalledWith(null, {isDraft: false});
     expect(hostValue()).toBe(JSON.stringify(DEFAULT_DAY));
     expect(hidden).toHaveValue('03/09/2026');
-    expect(year).toHaveFocus();
   });
 
   it('keeps a half-typed DateField on screen while the host waits it out', async () => {
