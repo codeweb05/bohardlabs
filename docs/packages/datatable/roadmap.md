@@ -77,6 +77,9 @@ Their test suites are worth mining when porting anything: `DataTable.persistence
 | 42  | Card view selection and sort controls    | UX        | app    | done (2026-11-27)                   |
 | 43  | Consumer controls in the toolbar         | UX        | app    | done (2026-11-26)                   |
 | 44  | Host-held current page                   | UX        | app    | done (2026-12-01)                   |
+| 45  | Filter drawer header order               | UX        | app    | proposed                            |
+| 46  | Fill height in whole rows                | UX        | app    | proposed                            |
+| 47  | A reason on a disabled row action        | UX        | app    | proposed                            |
 
 ## Hardening pass (2026-08-28)
 
@@ -314,6 +317,42 @@ A filter bar the host draws outside the table has to send the list back to page 
 **Why it matters:** a consuming admin app's device events list kept its page number in its own state, set it to 1 on every filter change, and rendered a second pager under a `STATIC_TABLE` because the table offered no way in.
 
 **What exists (2026-12-01):** `pageIndex?: number` (zero-based) and `onPageIndexChange?: (pageIndex: number) => void` on `DataTableProps`, the same semi-controlled shape as `rowDetailId`. The table follows `pageIndex` whenever it changes, in one `onServerStateChange` emit, and reports its own pager's moves and its own filter resets. It does not report a move the prop made. On mount the prop wins over the URL, a saved view and the stored entry. Page size and the rest of the state stay the table's.
+
+## 45. Filter drawer header order
+
+The filter drawer draws its close button at the left, before the title. A host whose other side panels all close from the right edge has no way to match them.
+
+**Why it matters:** a consuming admin app restyles the header from outside the package, in `apps/admin-web/src/components/tables/filter-drawer-styles.tsx`. It injects a `GlobalStyles` rule whose selector reads the package's markup (`div:has(> div > button[aria-label="Close"] + h6.MuiTypography-subtitle1)`) and reorders it with `display: contents` and `order`, so the header reads title, "Clear all", close. The selector names the English default of `labels.close`, so a translated label silently undoes it, and any change to the header's markup does the same.
+
+**What exists:** `FilterPanel.tsx` lays the header out as one box holding the close `IconButton` and the title, then the clear button. `labels.close` and `labels.filters` already carry the words.
+
+**What is missing:** an option for where the close button sits, such as `filterPanelCloseSide?: 'start' | 'end'` (or a `slotProps` entry for the header), defaulting to today's `'start'` so the change is a minor. With `'end'` the header reads title, clear, close, with the title taking the free space.
+
+**Acceptance:** with the option at `'end'`, the drawer's header shows the title first, then the clear button when filters are active, then the close button at the right edge, under a translated `labels.close` as well as the default. With the option unset, the header is unchanged. The host deletes its global style and the drawer looks the same.
+
+## 46. Fill height in whole rows
+
+A table that fills the rest of the window, with its last visible row ending on a row border rather than cut mid-line.
+
+**Why it matters:** a fixed `maxHeight` such as `70vh` ignores the page header, the toolbar and the pager, so the page scrolls as well as the table, and the bottom row in view is usually cut through its text, which reads as a broken row rather than a list that scrolls. A consuming admin app works around both with its own hook, `apps/admin-web/src/components/tables/use-fill-height.ts`. It measures the space from the table's section to the bottom of the window, then walks the package's DOM (`.MuiTableContainer-root`, `:scope > table`, `thead`, `tbody > tr`, `tfoot`) to trim that height to the header, as many whole rows as fit, and any totals row. A `ResizeObserver` and a `MutationObserver` re-measure on a resize, a density or wrap toggle, or rows swapped by a page, sort or search. Every one of those selectors is the package's internal markup.
+
+**What exists:** `maxHeight?: number | string` caps the scroll container, and `stickyHeader` keeps the header in view. Nothing measures, and nothing aligns the cap to rows.
+
+**What is missing:** one option that does both, such as `fillHeight?: boolean | { minBodyHeight?: number; wholeRows?: boolean }`. The table measures its own top, its toolbar, pager and footer, and the padding below it to the page's bottom, sets the scroll container's height to fill the window, and with `wholeRows` trims it to the last whole row while the body is scrolled to the top. Below `minBodyHeight` the page scrolls instead of the body shrinking to a sliver. The card layout below `mobileBreakpoint` ignores it, since cards have no scroll container.
+
+**Acceptance:** on a page with content above the table, with `fillHeight` set, the page itself does not scroll and the table body does; the bottom edge of the body falls on a row border at the top of the scroll; a window resize, a density or wrap toggle, a column hidden, and a new page of rows each re-fit it; a window too short for `minBodyHeight` lets the page scroll. The host deletes its hook and passes the option.
+
+## 47. A reason on a disabled row action
+
+A row action greyed out for a row should be able to say why.
+
+**Why it matters:** `RowAction.disabled` greys the item, and its JSDoc says that tells the user "why it is unavailable", but nothing carries the why. A disabled MUI `MenuItem` takes no pointer events, so a host cannot hang a tooltip on it. A consuming admin app puts the reason into the label instead (`apps/admin-web/src/pages/roles/components/table/role-actions.tsx`): because `label` is a fixed string, it builds one disabled action per distinct reason, each hidden on the rows it does not fit, so a reason that carries a count (how many records still use this one) becomes one menu entry per count on the page.
+
+**What exists:** `label: string`, `disabled?: boolean | ((row) => boolean)` and `hidden` on `RowAction`, rendered by `RowActionsMenu.tsx` and by the card's menu.
+
+**What is missing:** `disabledReason?: string | ((row: TData) => string | undefined)` on `RowAction`. When the item is disabled and a reason is given, the menu shows it as a secondary line under the label (or in a tooltip on a wrapper that does take pointer events), and links it to the item with `aria-describedby` so a keyboard and a screen reader reach it too. A minor: nothing changes for an action without it.
+
+**Acceptance:** one action with `disabled: (row) => …` and `disabledReason: (row) => …` shows, on each row it disables, the label greyed with that row's reason readable beside it, in the desktop menu and the card menu alike; the reason is the item's accessible description; an enabled row shows no reason. The host replaces its per-reason actions with that one.
 ---
 
 # Track C: Data out

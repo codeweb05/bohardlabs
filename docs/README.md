@@ -46,7 +46,7 @@ what is next, or what is blocked.
 
 - [`packages/datatable/port.md`](packages/datatable/port.md): how the table got here from
   skipwash-admin and what it left behind.
-- [`packages/datatable/roadmap.md`](packages/datatable/roadmap.md): the feature backlog, 43
+- [`packages/datatable/roadmap.md`](packages/datatable/roadmap.md): the feature backlog, 47
   candidates ranked across seven tracks, with what already exists for each.
 - [`packages/form/roadmap.md`](packages/form/roadmap.md): the form package's feature
   backlog, 4 candidates.
