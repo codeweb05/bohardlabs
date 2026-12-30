@@ -11,6 +11,9 @@
 ### Patch Changes
 
 - f8ce524: The full error state, shown in place of the rows when `isError` is set, is now announced by screen readers. Its title and message sit in a `role="alert"` region; the Retry button stays outside it, so it is not read as part of the message. Before, the panel had no live role and a failed read was silent.
+- 2fa095e: A number filter holding one number no longer crashes a table that filters its own rows. `initialFilters: [{id: 'amount', value: 5}]`, or `?amount=5` with `urlState`, threw `TypeError: val is not iterable`; it now keeps the rows equal to that number, as documented. Text typed into a number column that has no `filterConfig` is matched the same way: `15` used to be read as a range from 1 to 5.
+- d5d7422: The filter panel no longer offers a control for a column with no `accessorKey` or `accessorFn` when the table filters its own rows. There was no value to match, so any filter on it emptied the table. The control stays when the column brings its own `filterFn`, and when `manualFiltering` leaves the filtering to a server.
+- 71edff2: `enableGlobalFilter={false}` now turns the search off, not only its box, in a table that filters its own rows. A stored search or an `initialGlobalFilter` used to keep hiding rows with no search box to show it. The toolbar no longer counts such a search as an active filter either. With `manualFiltering` nothing changes: the search is still part of the state sent to the server.
 
 ## 3.2.0
 
