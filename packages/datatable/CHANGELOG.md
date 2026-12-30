@@ -1,5 +1,17 @@
 # @vt-labs/datatable
 
+## 3.3.0
+
+### Minor Changes
+
+- 07238ce: `RowAction.disabledReason` says why an action is disabled for a row: a string, or `(row) => string | undefined`. On a row where the action is disabled, the reason shows as a second line under the label, in the desktop row menu and the card menu, and is the item's accessible description. A menu that holds a reasoned item lets the arrow keys reach disabled items so the reason is read; pressing Enter on one still does nothing. Actions without a reason are unchanged.
+- 00d5e3a: `fillHeight` sizes the table's scroll container so the table ends at the bottom of the window and its body is the only thing that scrolls, whatever sits above it. The last row in view is whole, not cut mid-line, unless trimming to it would leave less than `minBodyHeight`. It is measured before the rows first paint and again when the window, the table or anything around it changes size, and when rows change. In fullscreen the table fills the screen. Pass `true`, or a `FillHeightOptions` object: `minBodyHeight` (default `240`, the least the body gets before the page scrolls instead), `wholeRows` (default `true`) and `bottomOffset` (default `0`, pixels kept free for something below the table such as a page footer). It wins over `maxHeight` and has no effect on the mobile card view. Pair it with `stickyHeader`.
+- aa8e17b: `filterPanelCloseSide?: 'start' | 'end'` picks which end of the filter panel's header holds its close button. The default, `'start'`, keeps the header as it was. `'end'` puts the title first, then "Clear all" while filters are active, then the close button at the right edge, to match side panels that close from the right. The close button keeps `labels.close` as its name, so a translated label works the same.
+
+### Patch Changes
+
+- f8ce524: The full error state, shown in place of the rows when `isError` is set, is now announced by screen readers. Its title and message sit in a `role="alert"` region; the Retry button stays outside it, so it is not read as part of the message. Before, the panel had no live role and a failed read was silent.
+
 ## 3.2.0
 
 ### Minor Changes

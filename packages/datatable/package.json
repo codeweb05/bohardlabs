@@ -1,6 +1,6 @@
 {
   "name": "@vt-labs/datatable",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "description": "Server-driven React data table built on TanStack Table and MUI",
   "license": "MIT",
   "type": "module",

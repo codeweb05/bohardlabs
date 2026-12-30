@@ -30,7 +30,7 @@ Status words, used the same way in every table below:
 
 | Workstream                                       | Status                                       | Next step                                       |
 | ------------------------------------------------ | -------------------------------------------- | ----------------------------------------------- |
-| [1. Publishing](#1-publishing)                   | four packages on npm; datatable at 3.2.0     | nothing queued                                  |
+| [1. Publishing](#1-publishing)                   | four packages on npm; datatable at 3.3.0     | nothing queued                                  |
 | [2. `@vt-labs/datatable`](#2-vt-labsdatatable)   | ported, hardened, on MUI 9; 23 features done | `noUncheckedIndexedAccess`, then feature item 1 |
 | [3. New packages](#3-new-packages)               | 5 plans written, image-editor and form done  | start plan 2, admin-ui-kit                      |
 | [4. Deferred candidates](#4-deferred-candidates) | 4 deferred                                   | nothing until a trigger fires                   |
