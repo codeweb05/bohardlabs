@@ -64,6 +64,30 @@ describe('ErrorState — full', () => {
   });
 });
 
+describe('ErrorState — announced', () => {
+  // A failed read that swaps the table for this panel was silent to a screen reader:
+  // nothing in the full variant carried a live role.
+  it('puts the title and the message in an alert', () => {
+    render(<ErrorState error="Request timed out" />);
+
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent(GENERIC);
+    expect(alert).toHaveTextContent('Request timed out');
+  });
+
+  it('announces the generic message when there is no server message', () => {
+    render(<ErrorState />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(GENERIC);
+  });
+
+  it('keeps retry out of the alert, so it is not read as part of the message', () => {
+    render(<ErrorState error="Request timed out" onRetry={vi.fn()} />);
+
+    expect(screen.getByRole('alert')).not.toContainElement(screen.getByRole('button', {name: RETRY}));
+  });
+});
+
 describe('ErrorState — compact', () => {
   it('renders as an alert', () => {
     // The compact variant is meant for inline use above a table that still has rows,

@@ -35,13 +35,13 @@ The table. `columns` and `data` are the only required props. Everything below is
 
 #### Loading and errors
 
-| Prop         | Type             | Default    | What it does                                                          |
-| ------------ | ---------------- | ---------- | --------------------------------------------------------------------- |
-| `isLoading`  | `boolean`        | `false`    | First load. Skeleton in place of the body, toolbar stays mounted.     |
-| `isFetching` | `boolean`        | `false`    | A refetch while rows are on screen. A subtle indicator, rows stay.    |
-| `isError`    | `boolean`        | `false`    | Error state in place of the body.                                     |
-| `error`      | `string \| null` | no default | Message for the error state.                                          |
-| `onRetry`    | `() => void`     | no default | Adds a retry button to the error state. Pass React Query's `refetch`. |
+| Prop         | Type             | Default    | What it does                                                                                        |
+| ------------ | ---------------- | ---------- | --------------------------------------------------------------------------------------------------- |
+| `isLoading`  | `boolean`        | `false`    | First load. Skeleton in place of the body, toolbar stays mounted.                                   |
+| `isFetching` | `boolean`        | `false`    | A refetch while rows are on screen. A subtle indicator, rows stay.                                  |
+| `isError`    | `boolean`        | `false`    | Error state in place of the body. Its title and message are an alert, announced by a screen reader. |
+| `error`      | `string \| null` | no default | Message for the error state.                                                                        |
+| `onRetry`    | `() => void`     | no default | Adds a retry button to the error state. Pass React Query's `refetch`.                               |
 
 #### Server mode
 

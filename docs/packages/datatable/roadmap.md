@@ -61,7 +61,7 @@ Their test suites are worth mining when porting anything: `DataTable.persistence
 | 26  | Analytics view serialization             | Analytics | SP     | proposed                            |
 | 27  | Headless core split                      | Library   |        | proposed                            |
 | 28  | Theme and i18n injection                 | Library   |        | proposed                            |
-| 29  | Accessibility conformance                | Library   |        | partial (resize handle, 2026-08-28) |
+| 29  | Accessibility conformance                | Library   |        | partial (2026-12-30)                |
 | 30  | Docs site and examples                   | Library   |        | proposed                            |
 | 31  | Resize without per-frame re-render       | Perf      |        | proposed                            |
 | 32  | Body-cell truncation without reflow      | Perf      |        | partial (hover measure, 2026-09-02) |
@@ -522,9 +522,13 @@ Every user-facing string currently goes through our `t()`, and every colour thro
 
 **Partial, 2026-08-28.** The resize handle was a bare `<div>`: no role, no name, no tab stop, so column widths were mouse-only and the double-click reset was unreachable without a pointer. It is now the ARIA window-splitter pattern: `role="separator"`, `aria-orientation`, a translated label, `aria-valuenow/min/max`, a tab stop, and a focus ring. Arrow keys nudge the width by 8px (32px with Shift) through a new `resizeColumnBy` on `useColumnResize`, and Home resets the column. The global search box also got its helper text linked to the input, which needed `slotProps.htmlInput` rather than a prop on the `TextField` (MUI forwards unknown props to the root `FormControl`, where no screen reader looks).
 
+**Partial, 2026-12-30.** The full error state, which replaces the rows when a read fails, carried no live role, so a screen reader user heard nothing when the list failed to load. Its title and message now sit in a `role="alert"` region inside `StatusPanel`, with the Retry button outside it so it is not read as part of the message; the compact variant was already an MUI `Alert`. Tested in `states/ErrorState.test.tsx` and in the **Error state** story's play.
+
 Still open: `role="grid"` semantics, roving focus (item 7), `aria-sort`, announced loading and empty states, and a keyboard path to reordering and pinning.
 
 **Consumer need (2026-10-26):** a consuming admin app needs each row's menu button to say which row it belongs to; today every one is named "Actions", so a screen reader user hears the same name down the whole page. A plan covering this is drafted on the `docs/datatable-consumer-plans` branch (`2026-09-30-datatable-row-labels.md`): a `getRowLabel` prop that names the actions button, the expand chevron and the selection checkbox on both the table row and the card. Pick it up from that plan.
+
+**Consumer need (2026-11-25):** a consuming admin app's list pages swap the table for the full error state when a read fails, and nothing announced it: the panel had no `role="alert"`, `role="status"` or `aria-live`. Asked for: an assertive live region holding the title and the error sentence, `role="alert"` on the text rather than the Retry button, and a story play check with `getByRole('alert')`. Done 2026-12-30, above.
 
 ## 30. Docs site and examples
 

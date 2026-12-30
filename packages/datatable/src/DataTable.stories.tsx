@@ -155,7 +155,8 @@ export const Loading: Story = {
 
 /**
  * The request failed. `onRetry` is what turns the error state from a dead end into a
- * button; without it the table shows the message alone.
+ * button; without it the table shows the message alone. The title and the message are an
+ * alert, so a screen reader announces the failure when the panel replaces the rows.
  */
 export const ErrorState: Story = {
   parameters: showcase('isError', 'error', 'onRetry'),
@@ -167,6 +168,11 @@ export const ErrorState: Story = {
   },
   play: async ({args, canvasElement}) => {
     const canvas = within(canvasElement);
+    // The failed read is announced: the title and the server's sentence sit in an alert,
+    // and the retry button stays outside it.
+    const alert = canvas.getByRole('alert');
+    await expect(alert).toHaveTextContent('The orders service did not respond');
+    await expect(alert).not.toContainElement(canvas.getByRole('button', {name: /retry/i}));
     await userEvent.click(canvas.getByRole('button', {name: /retry/i}));
     await expect(args.onRetry).toHaveBeenCalled();
   },

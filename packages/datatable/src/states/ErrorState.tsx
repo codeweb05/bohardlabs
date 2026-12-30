@@ -49,6 +49,9 @@ export function ErrorState({error, onRetry, compact = false}: Readonly<ErrorStat
       iconBgcolor={(theme) => alpha(theme.palette.error.main, theme.palette.mode === 'dark' ? 0.1 : 0.08)}
       title={labels.error}
       titleColor="error.main"
+      // Announced as it appears: a failed read is otherwise silent to a screen reader. The
+      // compact variant's MUI Alert already carries the role.
+      announce="alert"
       description={error || undefined}
       action={
         onRetry ? (
