@@ -26,6 +26,7 @@ ask. The day one is answered, it leaves that file and becomes the next numbered 
 | 0012 | [Datatable 2.0 on react-table 9: what the public surface keeps](0012-datatable-react-table-9.md)                                  | decided     | 2026-11-27 |
 | 0013 | [The table darkens its primary labels on its own tints](0013-datatable-label-contrast.md)                                         | decided     | 2026-11-30 |
 | 0014 | [The row detail panel is built inside the datatable](0014-datatable-row-detail-inside-the-table.md)                               | decided     | 2026-11-30 |
+| 0015 | [`@vt-labs/admin-ui` starts with the stat tile and the timeline](0015-admin-ui-starts-with-tiles-and-timeline.md)                 | decided     | 2026-12-30 |
 
 **Status** means: `decided` is settled and the reasoning is in the file; `provisional` is
 settled until a named trigger fires, and the file says what the trigger is; `superseded`
