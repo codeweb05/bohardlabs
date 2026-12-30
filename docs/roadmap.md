@@ -30,8 +30,8 @@ Status words, used the same way in every table below:
 
 | Workstream                                       | Status                                       | Next step                                       |
 | ------------------------------------------------ | -------------------------------------------- | ----------------------------------------------- |
-| [1. Publishing](#1-publishing)                   | four packages on npm; datatable at 3.0.0     | nothing queued                                  |
-| [2. `@vt-labs/datatable`](#2-vt-labsdatatable)   | ported, hardened, on MUI 9; 16 features done | `noUncheckedIndexedAccess`, then feature item 1 |
+| [1. Publishing](#1-publishing)                   | four packages on npm; datatable at 3.2.0     | nothing queued                                  |
+| [2. `@vt-labs/datatable`](#2-vt-labsdatatable)   | ported, hardened, on MUI 9; 23 features done | `noUncheckedIndexedAccess`, then feature item 1 |
 | [3. New packages](#3-new-packages)               | 5 plans written, image-editor and form done  | start plan 2, admin-ui-kit                      |
 | [4. Deferred candidates](#4-deferred-candidates) | 4 deferred                                   | nothing until a trigger fires                   |
 | [5. Repo and tooling](#5-repo-and-tooling)       | hooks, jscpd; 3 upgrades deferred            | the monthly `pnpm outdated -r`                  |
@@ -77,7 +77,7 @@ one a demo, an interaction test and an axe check.
 | Default palette contrast                                                        | done (2026-11-30)                                                               | [decision 0013](decisions/0013-datatable-label-contrast.md)                                                                      |
 | Lint findings left in the ported code (refs read in render, others)             | done, ESLint findings now fail as errors                                        | port.md, "Left alone"                                                                                                            |
 | `@tanstack/react-table` 9, shipped in datatable 3.0.0                           | done (2026-11-30), folded into 3.0.0 with saved views, URL state and row detail | [plan](superpowers/plans/done/2026-11-27-datatable-react-table-9.md), [decision 0012](decisions/0012-datatable-react-table-9.md) |
-| 3.0 consumer pass: `clearTableStorage`, controlled row detail, three seed fixes | done (2026-11-30), branch `fix/datatable-3-hardening`, not yet released         | changesets on the branch                                                                                                         |
+| 3.0 consumer pass: `clearTableStorage`, controlled row detail, three seed fixes | done (2026-11-30), released in 3.1.0                                            | CHANGELOG 3.1.0                                                                                                                  |
 
 ### Feature backlog
 
@@ -89,10 +89,10 @@ Its suggested sequence starts with item 1, preferences-only persistence, because
 
 | Where it stands | Items                                                                                                                                                                                                                                                     |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| done            | 0a, 0b, 1, 2, 3, 4, 5, 6, 8, 9, 10, 15, 16, 19, 20 and 40 to 44; the backlog names each; [plan](superpowers/plans/done/2026-11-30-datatable-views-url-detail.md) for 2, 3 and 9, [decision 0014](decisions/0014-datatable-row-detail-inside-the-table.md) |
+| done            | 0a, 0b, 1, 2, 3, 4, 5, 6, 8, 9, 10, 15, 16, 19, 20 and 40 to 47; the backlog names each; [plan](superpowers/plans/done/2026-11-30-datatable-views-url-detail.md) for 2, 3 and 9, [decision 0014](decisions/0014-datatable-row-detail-inside-the-table.md) |
 | partial         | 18 inline edit, 29 accessibility conformance, 32 body-cell truncation                                                                                                                                                                                     |
 | wired, unused   | 14 virtualization (a port exists in `admin-v2`)                                                                                                                                                                                                           |
-| proposed        | the other 25, including 45 to 47 from a consuming app (2026-12-17)                                                                                                                                                                                        |
+| proposed        | the other 22                                                                                                                                                                                                                                              |
 
 ## 3. New packages
 
