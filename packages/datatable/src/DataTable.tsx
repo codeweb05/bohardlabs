@@ -350,6 +350,9 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
     enableGrouping,
   });
 
+  // What the toolbar and the chips call active has to be what the rows were filtered by.
+  const search = appliedSearch(state.globalFilter, enableGlobalFilter, manualFiltering);
+
   const contentRef = useRef<HTMLDivElement>(null);
   const rowDetail = useTableRowDetail({
     enabled: renderRowDetail !== undefined,
@@ -500,7 +503,7 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
                   enableGlobalFilter={enableGlobalFilter}
                   globalFilterPlaceholder={globalFilterPlaceholder}
                   globalFilterHelperText={globalFilterHelperText}
-                  globalFilter={state.globalFilter}
+                  globalFilter={search}
                   onGlobalFilterChange={state.handleGlobalFilterChange}
                   enableColumnOrdering={enableColumnOrdering}
                   enableColumnPinning={enableColumnPinning}
@@ -545,7 +548,7 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
                 <FilterChips
                   columns={columns}
                   columnFilters={state.columnFilters}
-                  globalFilter={appliedSearch(state.globalFilter, enableGlobalFilter, manualFiltering)}
+                  globalFilter={search}
                   onRemove={(id) =>
                     state.handleFiltersChange((filters) => filters.filter((filter) => filter.id !== id))
                   }

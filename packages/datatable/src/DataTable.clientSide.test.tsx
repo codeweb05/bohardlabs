@@ -128,6 +128,12 @@ describe('DataTable holding the whole dataset', () => {
       expect(screen.queryByText(L.filterSearch('Apple'))).not.toBeInTheDocument();
     });
 
+    it('does not count it as an active filter in the toolbar', () => {
+      render(<DataTable columns={columns} data={fruits(5)} enableGlobalFilter={false} initialGlobalFilter="Apple" />);
+
+      expect(screen.queryByText(L.activeFilters(1))).not.toBeInTheDocument();
+    });
+
     it('applies the search again when the box comes back', () => {
       const view = render(
         <DataTable columns={columns} data={fruits(5)} enableGlobalFilter={false} initialGlobalFilter="Apple" />,
