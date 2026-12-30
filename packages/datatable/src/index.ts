@@ -141,6 +141,7 @@ export type {
   EditCellProps,
   EditFieldType,
   ExportFormat,
+  FillHeightOptions,
   FilterComponentProps,
   FilterOperator,
   FilterOption,

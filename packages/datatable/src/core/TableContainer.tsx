@@ -16,6 +16,8 @@ interface TableContainerProps<TData extends RowData> extends TableExpansionProps
   readonly table: TanstackTable<DataTableFeatures, TData>;
   readonly stickyHeader?: boolean;
   readonly maxHeight?: number | string;
+  /** The scroll box, for `fillHeight` to measure. */
+  readonly scrollRef?: React.Ref<HTMLDivElement>;
   readonly enableColumnResizing?: boolean;
   readonly enableColumnPinning?: boolean;
   readonly columnSizing?: ColumnSizingState;
@@ -34,6 +36,7 @@ export function TableContainerComponent<TData extends RowData>({
   table,
   stickyHeader = false,
   maxHeight,
+  scrollRef,
   enableColumnResizing = false,
   enableColumnPinning = false,
   columnSizing,
@@ -90,6 +93,7 @@ export function TableContainerComponent<TData extends RowData>({
 
   return (
     <MuiTableContainer
+      ref={scrollRef}
       sx={{
         width: '100%',
         maxHeight: maxHeight ?? (stickyHeader ? 'calc(100vh - 330px)' : undefined),

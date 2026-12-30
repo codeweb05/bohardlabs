@@ -9,6 +9,7 @@ import {TableContainer} from './core/TableContainer';
 import {DataTableProvider} from './DataTableContext';
 import {DATE_API_FORMAT} from './filters/dateFormats';
 import {defaultFilterFn} from './filters/filterFns';
+import {resolveFillHeight, useFillHeight} from './hooks/useFillHeight';
 import {useFullscreen} from './hooks/useFullscreen';
 import {useIdentityVersion} from './hooks/useIdentityVersion';
 import {DataTableLabelsProvider} from './i18n';
@@ -180,6 +181,7 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
     enableDisplayMenu = false,
     stickyHeader = false,
     maxHeight,
+    fillHeight,
     emptyMessage,
     showToolbar = true,
     toolbarContent,
@@ -400,6 +402,13 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
   // rendered table, which is absent while loading, empty or in an error state.
   const paperRef = useRef<HTMLDivElement>(null);
   const fullscreen = useFullscreen();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const filledHeight = useFillHeight({
+    options: resolveFillHeight(fillHeight),
+    paperRef,
+    boxRef: scrollRef,
+    isFullscreen: fullscreen.isFullscreen,
+  });
   const handleFitColumns = () => {
     const tableEl = paperRef.current?.querySelector('table');
     if (!tableEl) return;
@@ -609,7 +618,8 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
                       <TableContainer
                         table={table}
                         stickyHeader={stickyHeader}
-                        maxHeight={maxHeight}
+                        maxHeight={filledHeight ?? maxHeight}
+                        scrollRef={scrollRef}
                         enableColumnResizing={enableColumnResizing}
                         enableColumnPinning={enableColumnPinning}
                         columnSizing={state.columnSizing}

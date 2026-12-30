@@ -1352,6 +1352,58 @@ export const ScrollContainment: Story = {
   },
 };
 
+/**
+ * `fillHeight` sizes the scroll container so the table ends at the bottom of the window:
+ * the page header above stays, the body is the only thing that scrolls, and the last row
+ * in view is whole rather than cut mid-line. It is measured again when the window, the
+ * page or the table changes size. `minBodyHeight` is the least the body gets on a short
+ * window, below which the page scrolls instead; `bottomOffset` keeps room for a footer.
+ */
+export const FillHeight: Story = {
+  parameters: showcase('fillHeight', 'stickyHeader'),
+  args: {
+    data: makeOrders(40),
+    fillHeight: true,
+    stickyHeader: true,
+    enablePagination: false,
+    enableMobileCardView: false,
+  },
+  decorators: [
+    (Story) => (
+      <>
+        <Box sx={{height: 120, mb: 2, p: 2, bgcolor: 'action.hover', borderRadius: 1}}>
+          <Typography variant="h5">Orders</Typography>
+        </Box>
+        <Story />
+      </>
+    ),
+  ],
+  play: async ({canvasElement}) => {
+    const view = canvasElement.ownerDocument.defaultView;
+    if (!view) throw new Error('Expected the story to render in a window');
+    const scroller = canvasElement.querySelector('.MuiTableContainer-root');
+    await expect(scroller).toBeInstanceOf(HTMLElement);
+    if (!(scroller instanceof HTMLElement)) return;
+
+    // Forty rows do not fit: the body scrolls inside its box.
+    await waitFor(() => expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight));
+
+    // The box ends on a row border: some row's bottom, plus the box's border, is its height.
+    const table = scroller.querySelector('table');
+    if (!table) throw new Error('Expected the table inside its scroll box');
+    const top = table.getBoundingClientRect().top;
+    const border = scroller.offsetHeight - scroller.clientHeight;
+    const bottoms = Array.from(table.querySelectorAll('tbody > tr'), (row) => row.getBoundingClientRect().bottom - top);
+    await expect(bottoms.some((bottom) => Math.abs(bottom + border - scroller.offsetHeight) <= 1)).toBe(true);
+
+    // On a window tall enough for the least the body is given, the page itself does not scroll.
+    if (scroller.offsetHeight > 240 + 60) {
+      const page = canvasElement.ownerDocument.documentElement;
+      await expect(page.scrollHeight).toBeLessThanOrEqual(view.innerHeight + 1);
+    }
+  },
+};
+
 const LONG_NOTE = 'Left with the concierge, buzzer 4B, do not ring after 9pm';
 const INSTRUCTIONS_HEADER = 'Delivery instructions from the customer';
 

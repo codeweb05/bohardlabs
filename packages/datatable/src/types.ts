@@ -751,6 +751,32 @@ export interface PersistedTableState {
   readonly wrapCells?: boolean;
 }
 
+/** How `fillHeight` sizes the table's scroll box. Every field is optional. */
+export interface FillHeightOptions {
+  /**
+   * The least the body is given, in pixels. On a window too short for the toolbar, the
+   * header, the pager and this many pixels of rows, the page scrolls instead of the table
+   * shrinking to a sliver.
+   *
+   * @defaultValue `240`
+   */
+  readonly minBodyHeight?: number;
+  /**
+   * Trim the box so its bottom edge falls on a row border, so the last row in view is never
+   * cut mid-line. Off, the box takes all the space there is.
+   *
+   * @defaultValue `true`
+   */
+  readonly wholeRows?: boolean;
+  /**
+   * Pixels to keep free under the table for something the table cannot see below it, such
+   * as a page footer. The padding of the elements around the table is already counted.
+   *
+   * @defaultValue `0`
+   */
+  readonly bottomOffset?: number;
+}
+
 /** Main table configuration props */
 export interface DataTableProps<TData extends RowData> extends TableEventHandlers<TData> {
   // Data
@@ -1332,6 +1358,18 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
   readonly stickyHeader?: boolean;
   /** Cap on the scroll container: `480`, `'60vh'`. What `stickyHeader` and virtualization scroll inside. */
   readonly maxHeight?: number | string;
+  /**
+   * Size the scroll container so the table ends at the bottom of the window and its body is
+   * the only thing that scrolls. A fixed share such as `maxHeight: '70vh'` ignores the page
+   * header, the toolbar and the pager, and the page scrolls as well as the table. Measured
+   * before the first paint and again when the window, the page or the table changes size,
+   * and when rows are swapped; trimmed to whole rows unless `wholeRows` is `false`. In
+   * fullscreen it fills the screen. Wins over `maxHeight`; has no effect on the mobile card
+   * view, which has no scroll container. Pair it with `stickyHeader`.
+   *
+   * @defaultValue `false`
+   */
+  readonly fillHeight?: boolean | FillHeightOptions;
   /**
    * Shown when there are no rows. Say what is missing in this context ("No orders in this
    * date range") rather than "No data", which tells the user nothing about what to change.
