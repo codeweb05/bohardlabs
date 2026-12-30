@@ -7,11 +7,11 @@ import Collapse from '@mui/material/Collapse';
 import IconButton from '@mui/material/IconButton';
 import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
-import {useId, useState, type ComponentType, type ReactNode} from 'react';
+import {useEffect, useId, useState, type ComponentType, type ReactNode} from 'react';
 
 import {toneColor, type StatusTone} from '../tone.js';
-import {defaultDayLabel, defaultTime, groupByDay, type TimelineDay} from './days.js';
-import {DEFAULT_TIMELINE_LIST_LABELS, type TimelineListLabels} from './labels.js';
+import {dayKey, defaultDayLabel, defaultTime, groupByDay, type TimelineDay} from './days.js';
+import {mergeTimelineLabels, type TimelineListLabels} from './labels.js';
 
 /** What `renderItem` gets alongside the entry, so it can adapt to the entry's state. */
 export interface TimelineItemContext {
@@ -55,7 +55,11 @@ export interface TimelineListProps<T> {
   readonly items: readonly T[] | null | undefined;
   /** A stable, unique id for an entry. Used for keys, `selectedId` and the expanded state. */
   readonly getId: (item: T) => string;
-  /** The entry's time as an ISO 8601 string. Missing or invalid times go in a last group. */
+  /**
+   * The entry's time as an ISO 8601 string with a time and an offset (`2026-03-10T14:05:00Z`).
+   * A bare date is read as midnight UTC, which is the day before in the Americas. Missing or
+   * invalid times go in a last group.
+   */
   readonly getTimestamp: (item: T) => string | null | undefined;
   /** Draws one entry. The list supplies the time column and the tone dot around it. */
   readonly renderItem: (item: T, context: TimelineItemContext) => ReactNode;
@@ -68,10 +72,13 @@ export interface TimelineListProps<T> {
   readonly renderDetail?: (item: T) => ReactNode;
   /** Limits which entries can expand when `renderDetail` is set. Defaults to all of them. */
   readonly hasDetail?: (item: T) => boolean;
-  /** The BCP 47 locale for day headers and times. Defaults to the browser's. */
-  readonly locale?: string;
-  /** The IANA time zone that decides which day an entry falls on, and the times shown. Defaults to the browser's. */
-  readonly timeZone?: string;
+  /** The BCP 47 locale for day headers and times. Defaults to the browser's. A malformed tag throws, as `Intl` does. */
+  readonly locale?: string | null;
+  /**
+   * The IANA time zone that decides which day an entry falls on, and the times shown.
+   * Defaults to the browser's. An unknown zone throws, as `Intl` does.
+   */
+  readonly timeZone?: string | null;
   /**
    * The text of a day's header. The default says today and yesterday through
    * `Intl.RelativeTimeFormat` and gives other days as a full date. Pass your own to use the
@@ -89,7 +96,7 @@ export interface TimelineListProps<T> {
    * entry's button.
    */
   readonly onSelect?: (item: T) => void;
-  /** Whether older entries exist. Shows the "Show older" button. */
+  /** Whether older entries exist. Shows the "Show older" button, under an empty page too. */
   readonly hasMore?: boolean;
   /** Whether the next page is loading. The button shows a spinner and cannot be pressed again. */
   readonly loadingMore?: boolean;
@@ -132,7 +139,7 @@ function DefaultError({labels, onRetry}: Readonly<TimelineListErrorProps>) {
       severity="error"
       action={
         onRetry && (
-          <Button color="inherit" size="small" onClick={onRetry}>
+          <Button color="inherit" size="small" onClick={() => onRetry()}>
             {labels.retry}
           </Button>
         )
@@ -145,6 +152,12 @@ function DefaultError({labels, onRetry}: Readonly<TimelineListErrorProps>) {
 
 /** The width the time column takes, so every dot lines up down the list. */
 const TIME_COLUMN = '5rem';
+
+/** The tone dot's diameter in pixels. */
+const DOT_SIZE = 10;
+
+/** How often the list checks whether the calendar day has changed under it. */
+const DAY_CHECK_MS = 60_000;
 
 /**
  * A day-grouped, cursor-paged list of timestamped entries: an activity feed, an event log,
@@ -179,8 +192,8 @@ export function TimelineList<T>({
   getTone,
   renderDetail,
   hasDetail,
-  locale,
-  timeZone,
+  locale: localeProp,
+  timeZone: timeZoneProp,
   formatDayLabel,
   formatTime,
   selectedId,
@@ -194,11 +207,23 @@ export function TimelineList<T>({
   labels: labelOverrides,
   slots,
 }: Readonly<TimelineListProps<T>>) {
-  const labels: TimelineListLabels = {...DEFAULT_TIMELINE_LIST_LABELS, ...labelOverrides};
+  const labels = mergeTimelineLabels(labelOverrides);
+  // `Intl` throws on null and '', which is what an unset profile field looks like.
+  const locale = localeProp || undefined;
+  const timeZone = timeZoneProp || undefined;
   const baseId = useId();
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set<string>());
-  // Read once at mount, so a re-render never moves an entry between days.
-  const [now] = useState(() => new Date());
+  const [now, setNow] = useState(() => new Date());
+
+  // A list left open past midnight has to stop calling yesterday "Today". Keeping the old
+  // value while the day is the same means the check re-renders once a day, not once a minute.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const next = new Date();
+      setNow((current) => (dayKey(current, timeZone) === dayKey(next, timeZone) ? current : next));
+    }, DAY_CHECK_MS);
+    return () => clearInterval(timer);
+  }, [timeZone]);
 
   const Empty = slots?.empty ?? DefaultEmpty;
   const Loading = slots?.loading ?? DefaultLoading;
@@ -208,9 +233,23 @@ export function TimelineList<T>({
   const hasError = Boolean(error);
   const errorView = hasError ? <ErrorState labels={labels} error={error} onRetry={onRetry} /> : null;
 
+  const olderButton = hasMore && (
+    <Box sx={{display: 'flex', justifyContent: 'center'}}>
+      <Button onClick={() => onLoadMore?.()} loading={loadingMore}>
+        {labels.showOlder}
+      </Button>
+    </Box>
+  );
+
   if (list.length === 0) {
     if (loading) return <Loading labels={labels} />;
-    return errorView ?? <Empty labels={labels} />;
+    // A server that filters after reading a page can return an empty one with more behind it.
+    return (
+      <>
+        {errorView ?? <Empty labels={labels} />}
+        {olderButton}
+      </>
+    );
   }
 
   const groups = groupByDay(list, getTimestamp, timeZone, now);
@@ -244,12 +283,14 @@ export function TimelineList<T>({
               {dayLabel(group.day)}
             </Typography>
             <Box component="ul" sx={{listStyle: 'none', m: 0, p: 0}}>
-              {group.entries.map(({item, date}) => {
+              {group.entries.map(({item, date}, entryIndex) => {
                 const id = getId(item);
                 const isSelected = selectedId != null && selectedId === id;
                 const canExpand = renderDetail !== undefined && (hasDetail ? hasDetail(item) : true);
                 const isExpanded = canExpand && expanded.has(id);
-                const detailId = `${baseId}-detail-${id}`;
+                // By position, not by the host's id: a space in one would split `aria-controls`.
+                const contentId = `${baseId}-content-${groupIndex}-${entryIndex}`;
+                const detailId = `${baseId}-detail-${groupIndex}-${entryIndex}`;
                 const tone = getTone?.(item) ?? 'neutral';
                 const content = renderItem(item, {date, selected: isSelected, expanded: isExpanded});
 
@@ -257,6 +298,7 @@ export function TimelineList<T>({
                   <Box
                     key={id}
                     component="li"
+                    aria-current={(isSelected && !onSelect) || undefined}
                     sx={{borderBottom: 1, borderColor: 'divider', ...(isSelected && {bgcolor: 'action.selected'})}}
                   >
                     <Box sx={{display: 'flex', alignItems: 'flex-start', gap: 1.5, px: 2, py: 1}}>
@@ -276,8 +318,8 @@ export function TimelineList<T>({
                         data-tone={tone}
                         data-testid="timeline-tone"
                         sx={{
-                          width: 10,
-                          height: 10,
+                          width: DOT_SIZE,
+                          height: DOT_SIZE,
                           mt: 0.625,
                           flexShrink: 0,
                           borderRadius: '50%',
@@ -287,6 +329,8 @@ export function TimelineList<T>({
                       {onSelect ? (
                         <ButtonBase
                           component="div"
+                          id={contentId}
+                          focusRipple
                           aria-current={isSelected || undefined}
                           onClick={() => onSelect(item)}
                           sx={{
@@ -301,7 +345,9 @@ export function TimelineList<T>({
                           {content}
                         </ButtonBase>
                       ) : (
-                        <Box sx={{flex: 1, minWidth: 0}}>{content}</Box>
+                        <Box id={contentId} sx={{flex: 1, minWidth: 0}}>
+                          {content}
+                        </Box>
                       )}
                       {canExpand && (
                         <IconButton
@@ -309,6 +355,7 @@ export function TimelineList<T>({
                           aria-expanded={isExpanded}
                           aria-controls={isExpanded ? detailId : undefined}
                           aria-label={isExpanded ? labels.hideDetails : labels.showDetails}
+                          aria-describedby={contentId}
                           onClick={() => toggle(id)}
                           sx={{mt: -0.5, transform: isExpanded ? 'rotate(180deg)' : 'none'}}
                         >
@@ -318,7 +365,15 @@ export function TimelineList<T>({
                     </Box>
                     {renderDetail && canExpand && (
                       <Collapse in={isExpanded} unmountOnExit>
-                        <Box id={detailId} sx={{pl: `calc(${TIME_COLUMN} + 50px)`, pr: 2, pb: 1.5}}>
+                        <Box
+                          id={detailId}
+                          sx={{
+                            // Lines up with the entry: the row's padding (2), its two gaps (1.5 each) and the dot.
+                            pl: (theme) => `calc(${TIME_COLUMN} + ${theme.spacing(5)} + ${DOT_SIZE}px)`,
+                            pr: 2,
+                            pb: 1.5,
+                          }}
+                        >
                           {renderDetail(item)}
                         </Box>
                       </Collapse>
@@ -331,13 +386,7 @@ export function TimelineList<T>({
         );
       })}
       {errorView}
-      {hasMore && (
-        <Box sx={{display: 'flex', justifyContent: 'center'}}>
-          <Button onClick={onLoadMore} loading={loadingMore}>
-            {labels.showOlder}
-          </Button>
-        </Box>
-      )}
+      {olderButton}
     </Box>
   );
 }

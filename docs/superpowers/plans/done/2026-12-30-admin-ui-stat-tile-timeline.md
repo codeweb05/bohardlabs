@@ -38,6 +38,11 @@ package-wide provider (a provider is the minor that grows it). The port tasks of
 - [x] **Task 7. Release notes.** Package README, changeset (minor, so `0.1.0`), decision 0015,
       roadmap and root README rows.
 
+## Left for later
+
+The package has no `verify` script (graph check, `size-limit`, `publint`, `attw`), which form
+and image-editor have, so the gate does not yet check its tarball.
+
 ## Verification
 
 `check-agent` runs `pnpm validate:ci`; the narrow runs are

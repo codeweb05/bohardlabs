@@ -1,7 +1,7 @@
 import Typography from '@mui/material/Typography';
-import {render, screen, within} from '@testing-library/react';
+import {act, render, screen, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import {describe, expect, it, vi} from 'vitest';
+import {afterEach, describe, expect, it, vi} from 'vitest';
 
 import type {StatusTone} from '../tone.js';
 import {TimelineList, type TimelineListProps} from './TimelineList.js';
@@ -75,6 +75,25 @@ describe('TimelineList grouping', () => {
   });
 });
 
+describe('TimelineList day rollover', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('moves today to yesterday once midnight passes in the time zone', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime('2026-03-10T23:57:30Z');
+    renderList({items: [{id: 'a', title: 'A', at: '2026-03-10T09:00:00Z'}]});
+
+    act(() => vi.advanceTimersByTime(60_000));
+    expect(screen.getByRole('group', {name: 'Today'})).toBeInTheDocument();
+
+    act(() => vi.advanceTimersByTime(120_000));
+    expect(screen.getByRole('group', {name: 'Yesterday'})).toBeInTheDocument();
+    expect(screen.queryByRole('group', {name: 'Today'})).not.toBeInTheDocument();
+  });
+});
+
 describe('TimelineList entries', () => {
   it('draws a time column and a tone dot around each entry', () => {
     renderList({formatTime: (d) => `t-${d.getTime() === new Date(ENTRIES[0]?.at ?? '').getTime() ? 'first' : 'x'}`});
@@ -92,6 +111,11 @@ describe('TimelineList entries', () => {
   it('formats the time in the locale by default', () => {
     renderList({items: [{id: 'a', title: 'A', at: '2026-03-10T14:05:00Z'}], locale: 'en-GB'});
     expect(screen.getByText('14:05')).toBeInTheDocument();
+  });
+
+  it.each([null, ''])('falls back to the browser locale and time zone for %j', (unset) => {
+    renderList({locale: unset, timeZone: unset});
+    expect(screen.getAllByRole('listitem')).toHaveLength(ENTRIES.length);
   });
 
   it('draws every dot neutral without getTone', () => {
@@ -143,6 +167,24 @@ describe('TimelineList detail', () => {
     expect(toggle).not.toHaveAttribute('aria-controls');
   });
 
+  it('points at one detail element when the id has a space, and describes the toggle by its entry', async () => {
+    renderList({
+      items: [{id: 'device 7', title: 'Seven', at: iso(0)}],
+      renderDetail: () => <Typography>detail</Typography>,
+    });
+
+    const toggle = screen.getByRole('button', {name: 'Show details'});
+    expect(toggle).toHaveAccessibleDescription('Seven');
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-controls', screen.getByText('detail').parentElement?.id);
+    expect(toggle).toHaveAttribute('aria-controls', expect.not.stringMatching(/\s/));
+  });
+
+  it('keeps the default name for a label passed as undefined', () => {
+    renderList({renderDetail: () => 'detail', labels: {showDetails: undefined}});
+    expect(screen.getAllByRole('button', {name: 'Show details'})).toHaveLength(ENTRIES.length);
+  });
+
   it('offers no toggle for an entry hasDetail rules out', () => {
     renderList({renderDetail: () => 'detail', hasDetail: (e) => e.id === '3'});
     expect(screen.getAllByRole('button', {name: 'Show details'})).toHaveLength(1);
@@ -167,6 +209,13 @@ describe('TimelineList selection', () => {
     expect(onSelect).toHaveBeenCalledWith(ENTRIES[2]);
   });
 
+  it('marks the selected entry without onSelect too', () => {
+    renderList({selectedId: '2'});
+    const current = screen.getAllByRole('listitem').filter((li) => li.getAttribute('aria-current') === 'true');
+    expect(current).toHaveLength(1);
+    expect(current[0]).toHaveTextContent('Second today');
+  });
+
   it('selects from the keyboard', async () => {
     const onSelect = vi.fn();
     renderList({onSelect});
@@ -184,6 +233,22 @@ describe('TimelineList paging', () => {
 
     await userEvent.click(screen.getByRole('button', {name: 'Earlier'}));
     expect(onLoadMore).toHaveBeenCalledTimes(1);
+    expect(onLoadMore).toHaveBeenCalledWith();
+  });
+
+  it('still offers older entries under an empty page', async () => {
+    const onLoadMore = vi.fn();
+    renderList({items: [], hasMore: true, onLoadMore});
+
+    expect(screen.getByText('Nothing to show yet')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', {name: 'Show older'}));
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('tolerates hasMore without onLoadMore', async () => {
+    renderList({hasMore: true});
+    await userEvent.click(screen.getByRole('button', {name: 'Show older'}));
+    expect(screen.getByText('First today')).toBeInTheDocument();
   });
 
   it('cannot be pressed again while the next page loads', () => {
@@ -222,6 +287,7 @@ describe('TimelineList states', () => {
     expect(screen.getByText('This list could not be loaded.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', {name: 'Try again'}));
     expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(onRetry).toHaveBeenCalledWith();
   });
 
   it('offers no retry without onRetry', () => {

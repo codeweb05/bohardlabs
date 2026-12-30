@@ -76,27 +76,27 @@ import {TimelineList} from '@vt-labs/admin-ui';
 />;
 ```
 
-| Prop                 | Type                                    | Notes                                                                |
-| -------------------- | --------------------------------------- | -------------------------------------------------------------------- |
-| `items`              | `readonly T[] \| null \| undefined`     | Grouped in the order given; entries with no valid timestamp go last. |
-| `getId`              | `(item) => string`                      | Required.                                                            |
-| `getTimestamp`       | `(item) => string \| null \| undefined` | An ISO timestamp. Required.                                          |
-| `renderItem`         | `(item, {date, selected, expanded})`    | Draws the entry. Required.                                           |
-| `getTone`            | `(item) => StatusTone \| undefined`     | The dot's colour. Default neutral.                                   |
-| `renderDetail`       | `(item) => ReactNode`                   | Adds an expand button; the detail opens in place.                    |
-| `hasDetail`          | `(item) => boolean`                     | Limits which entries can expand.                                     |
-| `locale`, `timeZone` | `string`                                | Used for grouping and the default header and time text.              |
-| `formatDayLabel`     | `(day: TimelineDay) => ReactNode`       | The day header for dated days; undated ones use `labels.unknownDay`. |
-| `formatTime`         | `(date: Date) => ReactNode`             | The time column.                                                     |
-| `selectedId`         | `string \| null`                        | The entry marked `aria-current`.                                     |
-| `onSelect`           | `(item) => void`                        | Makes each entry a button.                                           |
-| `hasMore`            | `boolean`                               | Shows the "Show older" button.                                       |
-| `loadingMore`        | `boolean`                               | Puts that button in its loading state.                               |
-| `onLoadMore`         | `() => void`                            | Called by that button.                                               |
-| `loading`            | `boolean`                               | With no entries, shows the loading view.                             |
-| `error`, `onRetry`   | `unknown`, `() => void`                 | Shows the error view, with a retry button when `onRetry` is set.     |
-| `labels`             | `Partial<TimelineListLabels>`           | Merged over `DEFAULT_TIMELINE_LIST_LABELS`.                          |
-| `slots`              | `{empty?, loading?, error?}`            | Components that replace the default views.                           |
+| Prop                 | Type                                        | Notes                                                                                                                   |
+| -------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `items`              | `readonly T[] \| null \| undefined`         | Grouped in the order given; entries with no valid timestamp go last.                                                    |
+| `getId`              | `(item) => string`                          | Required.                                                                                                               |
+| `getTimestamp`       | `(item) => string \| null \| undefined`     | An ISO timestamp with a time and an offset (`Z` or `+02:00`). Required.                                                 |
+| `renderItem`         | `(item, {date, selected, expanded})`        | Draws the entry. Required.                                                                                              |
+| `getTone`            | `(item) => StatusTone \| null \| undefined` | The dot's colour. Default neutral.                                                                                      |
+| `renderDetail`       | `(item) => ReactNode`                       | Adds an expand button; the detail opens in place.                                                                       |
+| `hasDetail`          | `(item) => boolean`                         | Limits which entries can expand.                                                                                        |
+| `locale`, `timeZone` | `string \| null`                            | Used for grouping and the default header and time text. Default the browser's; an unknown value throws, as `Intl` does. |
+| `formatDayLabel`     | `(day: TimelineDay) => ReactNode`           | The day header for dated days; undated ones use `labels.unknownDay`.                                                    |
+| `formatTime`         | `(date: Date) => ReactNode`                 | The time column.                                                                                                        |
+| `selectedId`         | `string \| null`                            | The entry marked `aria-current`.                                                                                        |
+| `onSelect`           | `(item) => void`                            | Makes each entry a button, so `renderItem` must draw no links or buttons of its own.                                    |
+| `hasMore`            | `boolean`                                   | Shows the "Show older" button, under an empty page too.                                                                 |
+| `loadingMore`        | `boolean`                                   | Puts that button in its loading state.                                                                                  |
+| `onLoadMore`         | `() => void`                                | Called by that button.                                                                                                  |
+| `loading`            | `boolean`                                   | With no entries, shows the loading view.                                                                                |
+| `error`, `onRetry`   | `unknown`, `() => void`                     | Shows the error view, with a retry button when `onRetry` is set.                                                        |
+| `labels`             | `Partial<TimelineListLabels>`               | Merged over `DEFAULT_TIMELINE_LIST_LABELS`.                                                                             |
+| `slots`              | `{empty?, loading?, error?}`                | Components that replace the default views.                                                                              |
 
 `TimelineDay` is `{key, date, daysAgo}`; `daysAgo` is 0 for today and 1 for yesterday in the
 time zone given, and all three are `null` for undated entries. Without `formatDayLabel`, today

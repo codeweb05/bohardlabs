@@ -33,3 +33,12 @@ export const DEFAULT_TIMELINE_LIST_LABELS: TimelineListLabels = {
   hideDetails: 'Hide details',
   unknownDay: 'Date unknown',
 };
+
+/**
+ * The defaults with a host's overrides on top. A key present but `undefined` (a translation
+ * that is missing) keeps its default, so the icon-only expand button never loses its name.
+ */
+export function mergeTimelineLabels(overrides: Partial<TimelineListLabels> | undefined): TimelineListLabels {
+  const defined = Object.entries(overrides ?? {}).filter(([, value]) => value !== undefined);
+  return {...DEFAULT_TIMELINE_LIST_LABELS, ...Object.fromEntries(defined)};
+}

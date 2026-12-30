@@ -14,7 +14,7 @@
 
 **Why this one is worth doing before the form kit:** `CancelButton` in `@vt-labs/form` renders `UnsavedChangesDialog`. Plan 3 cannot start until this ships.
 
-**Picked up in part (2026-12-30):** the package exists, published, on MUI 9, with `StatTile`,
+**Picked up in part (2026-12-30):** the package exists, not private, on MUI 9, with `StatTile`,
 `StatTileRow` and `TimelineList` ([plan](../done/2026-12-30-admin-ui-stat-tile-timeline.md),
 [decision 0015](../../../decisions/0015-admin-ui-starts-with-tiles-and-timeline.md)). Task 1's
 scaffolding is done; its labels context is not built, as each component takes its own `labels`.

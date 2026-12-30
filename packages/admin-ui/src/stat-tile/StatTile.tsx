@@ -112,9 +112,10 @@ export function StatTile({
       {onClick ? (
         <ButtonBase
           aria-pressed={selected}
-          onClick={onClick}
+          onClick={() => onClick()}
           focusRipple
-          sx={{display: 'flex', alignItems: 'stretch', '&:hover': {bgcolor: 'action.hover'}}}
+          // Grows with the tile: a row stretches its tiles to one height, and all of it is clickable.
+          sx={{display: 'flex', flexGrow: 1, alignItems: 'stretch', '&:hover': {bgcolor: 'action.hover'}}}
         >
           {body}
         </ButtonBase>
@@ -124,11 +125,11 @@ export function StatTile({
       {action && (
         <Box sx={{px: 1, pb: 1}}>
           {action.href ? (
-            <Button size="small" component="a" href={action.href} onClick={action.onClick}>
+            <Button size="small" component="a" href={action.href} onClick={() => action.onClick?.()}>
               {action.label}
             </Button>
           ) : (
-            <Button size="small" onClick={action.onClick}>
+            <Button size="small" onClick={() => action.onClick?.()}>
               {action.label}
             </Button>
           )}

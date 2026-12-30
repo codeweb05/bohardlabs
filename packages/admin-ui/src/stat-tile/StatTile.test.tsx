@@ -31,6 +31,7 @@ describe('StatTile', () => {
     expect(tile).toHaveAttribute('aria-pressed', 'false');
     await userEvent.click(tile);
     expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledWith();
 
     rerender(<StatTile label="Late" value={2} onClick={onClick} selected />);
     expect(screen.getByRole('button', {name: /Late/})).toHaveAttribute('aria-pressed', 'true');
@@ -57,6 +58,7 @@ describe('StatTile', () => {
 
     await userEvent.click(screen.getByRole('button', {name: 'Review'}));
     expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onAction).toHaveBeenCalledWith();
     expect(onTile).not.toHaveBeenCalled();
     expect(screen.getByRole('button', {name: /Late/})).not.toContainElement(
       screen.getByRole('button', {name: 'Review'}),
@@ -67,6 +69,22 @@ describe('StatTile', () => {
     render(<StatTile label="Late" value={2} action={{label: 'See all', href: '/late'}} />);
     expect(screen.getByRole('link', {name: 'See all'})).toHaveAttribute('href', '/late');
   });
+
+  it('reports a click on a link action', async () => {
+    const onAction = vi.fn();
+    render(<StatTile label="Late" value={2} action={{label: 'See all', href: '#late', onClick: onAction}} />);
+    await userEvent.click(screen.getByRole('link', {name: 'See all'}));
+    expect(onAction).toHaveBeenCalledWith();
+  });
+
+  it.each([{label: 'Go'}, {label: 'Go', href: '#go'}])(
+    'tolerates a click on an action without onClick: %j',
+    async (action) => {
+      render(<StatTile label="Late" value={2} action={action} />);
+      await userEvent.click(screen.getByText('Go'));
+      expect(screen.getByText('Go')).toBeInTheDocument();
+    },
+  );
 
   it('hides the value and secondary line while loading, and says it is busy', () => {
     render(<StatTile label="Open" value={12} secondary="since Monday" loading />);
