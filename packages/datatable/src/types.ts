@@ -762,15 +762,18 @@ export interface FillHeightOptions {
    */
   readonly minBodyHeight?: number;
   /**
-   * Trim the box so its bottom edge falls on a row border, so the last row in view is never
-   * cut mid-line. Off, the box takes all the space there is.
+   * Trim the box so its bottom edge falls on a row border, so the last row in view is not
+   * cut mid-line. Not trimmed where that would leave less than `minBodyHeight`, such as with
+   * a tall expanded row at the top. Off, the box takes all the space there is.
    *
    * @defaultValue `true`
    */
   readonly wholeRows?: boolean;
   /**
    * Pixels to keep free under the table for something the table cannot see below it, such
-   * as a page footer. The padding of the elements around the table is already counted.
+   * as a page footer. The padding and margins of the elements around the table are already
+   * counted, except a margin inside a flex or grid parent, which belongs here. Ignored in
+   * fullscreen.
    *
    * @defaultValue `0`
    */

@@ -402,11 +402,9 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
   // rendered table, which is absent while loading, empty or in an error state.
   const paperRef = useRef<HTMLDivElement>(null);
   const fullscreen = useFullscreen();
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const filledHeight = useFillHeight({
+  const fill = useFillHeight({
     options: resolveFillHeight(fillHeight),
     paperRef,
-    boxRef: scrollRef,
     isFullscreen: fullscreen.isFullscreen,
   });
   const handleFitColumns = () => {
@@ -618,8 +616,8 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
                       <TableContainer
                         table={table}
                         stickyHeader={stickyHeader}
-                        maxHeight={filledHeight ?? maxHeight}
-                        scrollRef={scrollRef}
+                        maxHeight={fill.height ?? maxHeight}
+                        scrollRef={fill.scrollRef}
                         enableColumnResizing={enableColumnResizing}
                         enableColumnPinning={enableColumnPinning}
                         columnSizing={state.columnSizing}

@@ -71,16 +71,22 @@ describe('fitWholeRows', () => {
     expect(fitWholeRows({space: 500, fixed: 2, header: 56, rowBottoms: [], minBodyHeight: 240})).toBe(500);
   });
 
-  it('lets one more row in rather than drop under the least', () => {
-    // Trimmed to whole rows, 250 would become 214, under the least 240: the box takes 266.
-    expect(fitWholeRows({space: 250, fixed: 2, header: 56, rowBottoms: rows(10), minBodyHeight: 240})).toBe(266);
+  it('keeps the space rather than drop under the least', () => {
+    // Trimmed to whole rows, 250 would become 214, under the least 240.
+    expect(fitWholeRows({space: 250, fixed: 2, header: 56, rowBottoms: rows(10), minBodyHeight: 240})).toBe(250);
+  });
+
+  it('never exceeds the space, however tall the next row is', () => {
+    // The first row's detail is open and 700px tall.
+    expect(fitWholeRows({space: 640, fixed: 2, header: 56, rowBottoms: [108, 808], minBodyHeight: 240})).toBe(640);
   });
 });
 
 describe('DataTable fillHeight', () => {
   const columns: DataTableColumnDef<TestRole>[] = [{id: 'name', accessorKey: 'name', header: 'Name'}];
   const data = generateTestRoles(3);
-  const box = () => parentOf(screen.getByRole('table', {name: 'Roles'}));
+  // The computed value rather than `toHaveStyle`, whose failure does not print what it found.
+  const maxHeight = () => getComputedStyle(parentOf(screen.getByRole('table', {name: 'Roles'}))).maxHeight;
 
   // The body's own margin counts as space below the table; zero it so the numbers are the window's.
   beforeEach(() => {
@@ -93,25 +99,33 @@ describe('DataTable fillHeight', () => {
   it('caps the scroll box at the space under the table', () => {
     render(<DataTable columns={columns} data={data} fillHeight ariaLabel="Roles" />);
 
-    // jsdom: a 768px window, nothing measured above or around the table.
-    expect(box()).toHaveStyle({maxHeight: '768px'});
+    // jsdom: a 768px window and no layout, less the table's own 1px bottom border.
+    expect(maxHeight()).toBe('767px');
   });
 
   it('keeps the bottom offset free', () => {
     render(<DataTable columns={columns} data={data} fillHeight={{bottomOffset: 100}} ariaLabel="Roles" />);
 
-    expect(box()).toHaveStyle({maxHeight: '668px'});
+    expect(maxHeight()).toBe('667px');
   });
 
   it('wins over maxHeight', () => {
     render(<DataTable columns={columns} data={data} fillHeight maxHeight={200} ariaLabel="Roles" />);
 
-    expect(box()).toHaveStyle({maxHeight: '768px'});
+    expect(maxHeight()).toBe('767px');
+  });
+
+  it('is measured in the commit that brings the rows, not a frame later', () => {
+    const {rerender} = render(<DataTable columns={columns} data={[]} isLoading fillHeight ariaLabel="Roles" />);
+
+    rerender(<DataTable columns={columns} data={data} fillHeight ariaLabel="Roles" />);
+
+    expect(maxHeight()).toBe('767px');
   });
 
   it('leaves maxHeight alone when off', () => {
     render(<DataTable columns={columns} data={data} fillHeight={false} maxHeight={200} ariaLabel="Roles" />);
 
-    expect(box()).toHaveStyle({maxHeight: '200px'});
+    expect(maxHeight()).toBe('200px');
   });
 });
