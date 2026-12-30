@@ -200,6 +200,35 @@ export const Filtering: Story = {
   },
 };
 
+/**
+ * `filterPanelCloseSide: 'end'` moves the filter panel's close button to the right edge of
+ * its header, after the title and "Clear all", which is where most app drawers close from.
+ * Left unset, it sits before the title.
+ */
+export const FilterPanelCloseAtEnd: Story = {
+  parameters: showcase('filterPanelCloseSide', 'enableFiltering'),
+  args: {
+    enableFiltering: true,
+    filterPanelCloseSide: 'end',
+    initialFilters: [{id: 'status', value: 'pending'}],
+  },
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', {name: /^Filters/}));
+    const panel = await screen.findByRole('dialog');
+    const title = within(panel).getByRole('heading', {name: 'Filters'});
+    const clear = within(panel).getByRole('button', {name: 'Clear all'});
+    const close = within(panel).getByRole('button', {name: 'Close'});
+
+    // Left to right on screen: the title, then clear-all, then close at the edge.
+    await expect(title.getBoundingClientRect().right).toBeLessThanOrEqual(clear.getBoundingClientRect().left);
+    await expect(clear.getBoundingClientRect().right).toBeLessThanOrEqual(close.getBoundingClientRect().left);
+
+    await userEvent.click(close);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  },
+};
+
 type StatusFilter = Order['status'] | 'all';
 
 const STATUS_FILTERS: readonly StatusFilter[] = ['all', 'pending', 'in_progress', 'delivered', 'cancelled'];

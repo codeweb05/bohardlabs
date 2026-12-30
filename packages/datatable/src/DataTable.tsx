@@ -120,6 +120,7 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
     enableFiltering = true,
     enableGlobalFilter = true,
     enableFilterChips = false,
+    filterPanelCloseSide = 'start',
     globalFilterPlaceholder,
     globalFilterHelperText,
     initialFilters = [],
@@ -508,6 +509,7 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
                   enableFiltering={enableFiltering}
                   columnFilters={state.columnFilters}
                   onFiltersReset={handleFiltersReset}
+                  filterPanelCloseSide={filterPanelCloseSide}
                   onResetToDefault={state.handleResetToDefault}
                   onResetColumns={state.handleResetColumns}
                   enableColumnVisibility={enableColumnVisibility}

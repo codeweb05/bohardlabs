@@ -74,16 +74,17 @@ The table. `columns` and `data` are the only required props. Everything below is
 
 #### Filtering and search
 
-| Prop                      | Type                   | Default                                        | What it does                                                                            |
-| ------------------------- | ---------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `enableFiltering`         | `boolean`              | `true`                                         | Column filters for the table. A column also needs `enableFiltering` and `filterConfig`. |
-| `enableGlobalFilter`      | `boolean`              | `true`                                         | The toolbar search box. Debounced.                                                      |
-| `enableFilterChips`       | `boolean`              | `false`                                        | One removable chip per active filter, under the toolbar.                                |
-| `globalFilterPlaceholder` | `string`               | no default                                     | Search box placeholder and accessible name.                                             |
-| `globalFilterHelperText`  | `string`               | no default                                     | Helper text under the search box. Say which fields the server matches.                  |
-| `initialFilters`          | `ColumnFiltersState`   | `[]`                                           | Column filters for the first render. Persisted filters win.                             |
-| `initialGlobalFilter`     | `string`               | `''`                                           | Search term for the first render. A persisted one wins.                                 |
-| `dateFormats`             | `DataTableDateFormats` | `{display: 'DD/MM/YYYY', value: 'YYYY-MM-DD'}` | dayjs formats for the date filter: what the picker shows, and what reaches the server.  |
+| Prop                      | Type                   | Default                                        | What it does                                                                                          |
+| ------------------------- | ---------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `enableFiltering`         | `boolean`              | `true`                                         | Column filters for the table. A column also needs `enableFiltering` and `filterConfig`.               |
+| `enableGlobalFilter`      | `boolean`              | `true`                                         | The toolbar search box. Debounced.                                                                    |
+| `enableFilterChips`       | `boolean`              | `false`                                        | One removable chip per active filter, under the toolbar.                                              |
+| `filterPanelCloseSide`    | `'start' \| 'end'`     | `'start'`                                      | Which end of the filter panel's header holds the close button. `'end'` puts it last, after Clear all. |
+| `globalFilterPlaceholder` | `string`               | no default                                     | Search box placeholder and accessible name.                                                           |
+| `globalFilterHelperText`  | `string`               | no default                                     | Helper text under the search box. Say which fields the server matches.                                |
+| `initialFilters`          | `ColumnFiltersState`   | `[]`                                           | Column filters for the first render. Persisted filters win.                                           |
+| `initialGlobalFilter`     | `string`               | `''`                                           | Search term for the first render. A persisted one wins.                                               |
+| `dateFormats`             | `DataTableDateFormats` | `{display: 'DD/MM/YYYY', value: 'YYYY-MM-DD'}` | dayjs formats for the date filter: what the picker shows, and what reaches the server.                |
 
 #### Column management
 

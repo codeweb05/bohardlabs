@@ -81,6 +81,7 @@ interface DataTableToolbarProps<TData extends RowData> {
   readonly enableFiltering?: boolean;
   readonly columnFilters?: ColumnFiltersState;
   readonly onFiltersReset?: () => void;
+  readonly filterPanelCloseSide?: 'start' | 'end';
 
   // Reset to default
   readonly onResetToDefault?: () => void;
@@ -133,6 +134,7 @@ export function DataTableToolbar<TData extends RowData>({
   enableFiltering = true,
   columnFilters = [],
   onFiltersReset,
+  filterPanelCloseSide,
   onResetToDefault,
   onResetColumns,
   enableExport = false,
@@ -391,7 +393,13 @@ export function DataTableToolbar<TData extends RowData>({
             {(enableDensityToggle || showDisplayMenu || enableColumnVisibility) && (
               <Divider orientation="vertical" flexItem sx={{mx: 0.5}} />
             )}
-            <FilterPanel table={table} columns={columns} onReset={onFiltersReset} columnFilters={columnFilters} />
+            <FilterPanel
+              table={table}
+              columns={columns}
+              onReset={onFiltersReset}
+              columnFilters={columnFilters}
+              closeSide={filterPanelCloseSide}
+            />
           </>
         )}
 

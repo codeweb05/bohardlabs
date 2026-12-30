@@ -77,7 +77,7 @@ Their test suites are worth mining when porting anything: `DataTable.persistence
 | 42  | Card view selection and sort controls    | UX        | app    | done (2026-11-27)                   |
 | 43  | Consumer controls in the toolbar         | UX        | app    | done (2026-11-26)                   |
 | 44  | Host-held current page                   | UX        | app    | done (2026-12-01)                   |
-| 45  | Filter drawer header order               | UX        | app    | proposed                            |
+| 45  | Filter drawer header order               | UX        | app    | done (2026-12-30)                   |
 | 46  | Fill height in whole rows                | UX        | app    | proposed                            |
 | 47  | A reason on a disabled row action        | UX        | app    | proposed                            |
 
@@ -324,9 +324,7 @@ The filter drawer draws its close button at the left, before the title. A host w
 
 **Why it matters:** a consuming admin app restyles the header from outside the package, in `apps/admin-web/src/components/tables/filter-drawer-styles.tsx`. It injects a `GlobalStyles` rule whose selector reads the package's markup (`div:has(> div > button[aria-label="Close"] + h6.MuiTypography-subtitle1)`) and reorders it with `display: contents` and `order`, so the header reads title, "Clear all", close. The selector names the English default of `labels.close`, so a translated label silently undoes it, and any change to the header's markup does the same.
 
-**What exists:** `FilterPanel.tsx` lays the header out as one box holding the close `IconButton` and the title, then the clear button. `labels.close` and `labels.filters` already carry the words.
-
-**What is missing:** an option for where the close button sits, such as `filterPanelCloseSide?: 'start' | 'end'` (or a `slotProps` entry for the header), defaulting to today's `'start'` so the change is a minor. With `'end'` the header reads title, clear, close, with the title taking the free space.
+**What exists (2026-12-30):** `filterPanelCloseSide?: 'start' | 'end'` on `DataTableProps`, default `'start'`, which leaves the header as it was. With `'end'` the header is one row reading title, "Clear all" (while filters are active), close, with the title taking the free space; the close button keeps `labels.close` as its name, so a translated label changes nothing. Unit tests in `FilterPanel.test.tsx` and `DataTable.filterDrawer.test.tsx`, and the **Filter panel close at end** story, which checks the order on screen.
 
 **Acceptance:** with the option at `'end'`, the drawer's header shows the title first, then the clear button when filters are active, then the close button at the right edge, under a translated `labels.close` as well as the default. With the option unset, the header is unchanged. The host deletes its global style and the drawer looks the same.
 

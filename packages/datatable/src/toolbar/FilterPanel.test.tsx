@@ -46,9 +46,10 @@ interface HarnessProps {
   readonly columns: readonly DataTableColumnDef<Item>[];
   readonly onReset?: () => void;
   readonly initialFilters?: ColumnFiltersState;
+  readonly closeSide?: 'start' | 'end';
 }
 
-function Harness({columns, onReset, initialFilters = []}: Readonly<HarnessProps>) {
+function Harness({columns, onReset, initialFilters = [], closeSide}: Readonly<HarnessProps>) {
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>(initialFilters);
   const table = useTable({
     features: dataTableFeatures,
@@ -67,7 +68,13 @@ function Harness({columns, onReset, initialFilters = []}: Readonly<HarnessProps>
 
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
-      <FilterPanel table={table} columns={columns} columnFilters={columnFilters} {...resetProps} />
+      <FilterPanel
+        table={table}
+        columns={columns}
+        columnFilters={columnFilters}
+        closeSide={closeSide}
+        {...resetProps}
+      />
       <p>{`filters: ${JSON.stringify(columnFilters)}`}</p>
     </LocalizationProvider>
   );
@@ -352,6 +359,54 @@ describe('FilterPanel — clearing', () => {
     // An active filter is not enough on its own: with no handler the button has nothing
     // to call, so it must not invite the click.
     const panel = await openPanel({columns: [nameColumn], initialFilters: [{id: 'name', value: 'Det'}]});
+
+    expect(within(panel).getByText(DEFAULT_LABELS.clearAll)).toHaveStyle({visibility: 'hidden'});
+  });
+});
+
+describe('FilterPanel — where the close button sits', () => {
+  /** The header's title, clear-all and close, in document order. */
+  function headerOrder(panel: HTMLElement): string[] {
+    const parts = [
+      within(panel).getByText(DEFAULT_LABELS.filters, {selector: 'h6'}),
+      within(panel).getByText(DEFAULT_LABELS.clearAll),
+      within(panel).getByRole('button', {name: DEFAULT_LABELS.close}),
+    ];
+    const names = new Map([
+      [parts[0], 'title'],
+      [parts[1], 'clear'],
+      [parts[2], 'close'],
+    ]);
+    // None of the three holds another, so `b` either follows `a` or precedes it.
+    return parts
+      .toSorted((a, b) => (a.compareDocumentPosition(b) === Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+      .map((part) => names.get(part) ?? '');
+  }
+
+  const active = {columns: [nameColumn], onReset: vi.fn(), initialFilters: [{id: 'name', value: 'Det'}]};
+
+  it('puts close before the title by default', async () => {
+    const panel = await openPanel(active);
+
+    expect(headerOrder(panel)).toEqual(['close', 'title', 'clear']);
+  });
+
+  it("reads title, clear-all, close with closeSide 'end'", async () => {
+    const panel = await openPanel({...active, closeSide: 'end'});
+
+    expect(headerOrder(panel)).toEqual(['title', 'clear', 'close']);
+  });
+
+  it('still closes the drawer from the button at the end', async () => {
+    const panel = await openPanel({...active, closeSide: 'end'});
+
+    await userEvent.click(within(panel).getByRole('button', {name: DEFAULT_LABELS.close}));
+
+    await waitFor(() => expect(screen.queryByRole('presentation')).not.toBeInTheDocument());
+  });
+
+  it('keeps clear-all hidden at the end while nothing is filtered', async () => {
+    const panel = await openPanel({columns: [nameColumn], onReset: vi.fn(), closeSide: 'end'});
 
     expect(within(panel).getByText(DEFAULT_LABELS.clearAll)).toHaveStyle({visibility: 'hidden'});
   });

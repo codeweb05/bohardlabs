@@ -352,3 +352,47 @@ describe('the date filter with a day-first value format', () => {
     expect(sections).toEqual(['25', '04', '2026', '03', '05', '2026']);
   });
 });
+
+describe('DataTable filterPanelCloseSide', () => {
+  /** Whether `a` comes before `b` in the document; neither holds the other. */
+  function precedes(a: Element, b: Element): boolean {
+    return a.compareDocumentPosition(b) === Node.DOCUMENT_POSITION_FOLLOWING;
+  }
+
+  it("puts a translated close button after the title with 'end'", async () => {
+    const user = userEvent.setup();
+    render(
+      <LocalizationProvider dateAdapter={AdapterDayjs}>
+        <DataTable
+          columns={columns}
+          data={orders}
+          enableFiltering
+          filterPanelCloseSide="end"
+          labels={{close: 'Schließen', filters: 'Filter'}}
+        />
+      </LocalizationProvider>,
+    );
+
+    await user.click(screen.getByRole('button', {name: /^Filter/}));
+    const dialog = await screen.findByRole('dialog');
+    const title = within(dialog).getByRole('heading', {name: 'Filter'});
+    const close = within(dialog).getByRole('button', {name: 'Schließen'});
+
+    expect(precedes(title, close)).toBe(true);
+  });
+
+  it('keeps the close button before the title when unset', async () => {
+    const user = userEvent.setup();
+    render(
+      <LocalizationProvider dateAdapter={AdapterDayjs}>
+        <DataTable columns={columns} data={orders} enableFiltering />
+      </LocalizationProvider>,
+    );
+
+    const dialog = await openFilters(user);
+    const title = within(dialog).getByRole('heading', {name: L.filters});
+    const close = within(dialog).getByRole('button', {name: L.close});
+
+    expect(precedes(close, title)).toBe(true);
+  });
+});

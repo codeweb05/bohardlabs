@@ -32,6 +32,8 @@ interface FilterPanelProps<TData extends RowData> {
   readonly columns: readonly DataTableColumnDef<TData>[];
   readonly onReset?: () => void;
   readonly columnFilters?: ColumnFiltersState;
+  /** Which end of the header holds the close button. */
+  readonly closeSide?: 'start' | 'end';
 }
 
 export function FilterPanel<TData extends RowData>({
@@ -39,6 +41,7 @@ export function FilterPanel<TData extends RowData>({
   columns,
   onReset,
   columnFilters = [],
+  closeSide = 'start',
 }: Readonly<FilterPanelProps<TData>>) {
   const labels = useLabels();
   const theme = useTheme();
@@ -114,35 +117,55 @@ export function FilterPanel<TData extends RowData>({
 
   const isClearButtonVisible = activeFilterCount > 0 && onReset;
 
+  const closeButton = (
+    <IconButton onClick={() => setOpen(false)} size="small" aria-label={labels.close}>
+      <CloseIcon fontSize="small" />
+    </IconButton>
+  );
+  const title = (
+    <Typography
+      id={titleId}
+      variant="subtitle1"
+      sx={{
+        fontWeight: 600,
+        // At the end, the title takes the free space and pushes "Clear all" and close right.
+        ...(closeSide === 'end' && {flex: '1 1 auto', minWidth: 0}),
+      }}
+    >
+      {labels.filters}
+    </Typography>
+  );
+  const clearButton = (
+    <Button size="small" onClick={onReset} sx={{visibility: isClearButtonVisible ? 'visible' : 'hidden'}}>
+      {labels.clearAll}
+    </Button>
+  );
+
   const filterContent = (
     <Box sx={{p: 2}}>
       {/* Header */}
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          mb: 2,
-        }}
-      >
-        <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
-          <IconButton onClick={() => setOpen(false)} size="small" aria-label={labels.close}>
-            <CloseIcon fontSize="small" />
-          </IconButton>
-          <Typography
-            id={titleId}
-            variant="subtitle1"
-            sx={{
-              fontWeight: 600,
-            }}
-          >
-            {labels.filters}
-          </Typography>
+      {closeSide === 'end' ? (
+        <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mb: 2}}>
+          {title}
+          {clearButton}
+          {closeButton}
         </Box>
-        <Button size="small" onClick={onReset} sx={{visibility: isClearButtonVisible ? 'visible' : 'hidden'}}>
-          {labels.clearAll}
-        </Button>
-      </Box>
+      ) : (
+        <Box
+          sx={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            mb: 2,
+          }}
+        >
+          <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
+            {closeButton}
+            {title}
+          </Box>
+          {clearButton}
+        </Box>
+      )}
 
       <Divider sx={{mb: 2}} />
 

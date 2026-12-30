@@ -1025,6 +1025,15 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
    * @defaultValue false
    */
   readonly enableFilterChips?: boolean;
+  /**
+   * Which end of the filter panel's header holds its close button. `'start'` puts it before
+   * the title, at the left in a left-to-right layout. `'end'` reads title, then "Clear all"
+   * while filters are active, then close at the right edge, the title taking the free space:
+   * the side most app drawers and dialogs close from.
+   *
+   * @defaultValue `'start'`
+   */
+  readonly filterPanelCloseSide?: 'start' | 'end';
   /** Placeholder for the search box. Also its accessible name, so make it say what it searches. */
   readonly globalFilterPlaceholder?: string;
   /**
