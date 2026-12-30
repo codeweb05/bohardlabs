@@ -112,6 +112,47 @@ describe('DataTable holding the whole dataset', () => {
     });
   });
 
+  describe('a search with the search box off', () => {
+    it('leaves the search unapplied and draws no chip for it', () => {
+      render(
+        <DataTable
+          columns={columns}
+          data={fruits(5)}
+          enableGlobalFilter={false}
+          initialGlobalFilter="Apple"
+          enableFilterChips
+        />,
+      );
+
+      expect(names()).toHaveLength(5);
+      expect(screen.queryByText(L.filterSearch('Apple'))).not.toBeInTheDocument();
+    });
+
+    it('applies the search again when the box comes back', () => {
+      const view = render(
+        <DataTable columns={columns} data={fruits(5)} enableGlobalFilter={false} initialGlobalFilter="Apple" />,
+      );
+      view.rerender(<DataTable columns={columns} data={fruits(5)} enableGlobalFilter initialGlobalFilter="Apple" />);
+
+      expect(names()).toEqual(['Apple']);
+    });
+
+    it('keeps the chip when the server does the filtering, since the request still carries the search', () => {
+      render(
+        <DataTable
+          columns={columns}
+          data={fruits(5)}
+          manualFiltering
+          enableGlobalFilter={false}
+          initialGlobalFilter="Apple"
+          enableFilterChips
+        />,
+      );
+
+      expect(screen.getByText(L.filterSearch('Apple'))).toBeInTheDocument();
+    });
+  });
+
   describe('the filter panel for a column with no accessor', () => {
     const summary: DataTableColumnDef<Fruit> = {
       id: 'summary',

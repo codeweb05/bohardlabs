@@ -77,7 +77,7 @@ The table. `columns` and `data` are the only required props. Everything below is
 | Prop                      | Type                   | Default                                        | What it does                                                                                          |
 | ------------------------- | ---------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `enableFiltering`         | `boolean`              | `true`                                         | Column filters for the table. Each column gets a text box, or what its `filterConfig` says.           |
-| `enableGlobalFilter`      | `boolean`              | `true`                                         | The toolbar search box. Debounced.                                                                    |
+| `enableGlobalFilter`      | `boolean`              | `true`                                         | The toolbar search box. Debounced. Off, a table filtering its own rows ignores a stored search.       |
 | `enableFilterChips`       | `boolean`              | `false`                                        | One removable chip per active filter, under the toolbar.                                              |
 | `filterPanelCloseSide`    | `'start' \| 'end'`     | `'start'`                                      | Which end of the filter panel's header holds the close button. `'end'` puts it last, after Clear all. |
 | `globalFilterPlaceholder` | `string`               | no default                                     | Search box placeholder and accessible name.                                                           |

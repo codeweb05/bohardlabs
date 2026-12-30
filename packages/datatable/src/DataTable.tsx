@@ -30,7 +30,7 @@ import type {DataTableColumnDef, DataTableProps, RowData} from './types';
 import {DEFAULT_HEADER_CASE, DEFAULT_PAGE_SIZE, DEFAULT_PAGE_SIZE_OPTIONS} from './types';
 import {useInitialUrl, useUrlState} from './url/useUrlState';
 import {useDataTableState, type TableSnapshot} from './useDataTableState';
-import {useTableInstance} from './useTableInstance';
+import {appliedSearch, useTableInstance} from './useTableInstance';
 import {SavedViewsBar} from './views/SavedViewsBar';
 import {useSavedViews, useViewPreferences} from './views/useSavedViews';
 import {useViewSync} from './views/useViewSync';
@@ -545,7 +545,7 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
                 <FilterChips
                   columns={columns}
                   columnFilters={state.columnFilters}
-                  globalFilter={state.globalFilter}
+                  globalFilter={appliedSearch(state.globalFilter, enableGlobalFilter, manualFiltering)}
                   onRemove={(id) =>
                     state.handleFiltersChange((filters) => filters.filter((filter) => filter.id !== id))
                   }

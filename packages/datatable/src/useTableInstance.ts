@@ -23,6 +23,15 @@ type DataTableState = ReturnType<typeof useDataTableState>;
 /** What the table filters by when column filters are off: stored ones stay unapplied. */
 const NO_FILTERS: ColumnFiltersState = [];
 
+/**
+ * The search the rows on screen reflect. With the search box off a stored one stays
+ * unapplied, except where a server filters: its rows already have the search in them, and
+ * an export asks it for the same rows.
+ */
+export function appliedSearch(search: string, enableGlobalFilter: boolean, manualFiltering: boolean): string {
+  return enableGlobalFilter || manualFiltering ? search : '';
+}
+
 export interface UseTableInstanceOptions<TData extends RowData> {
   readonly data: readonly TData[];
   readonly tableColumns: readonly DataTableColumnDef<TData>[];
@@ -111,7 +120,7 @@ export function useTableInstance<TData extends RowData>(options: UseTableInstanc
       state: {
         sorting: state.sorting,
         columnFilters: enableFiltering ? state.columnFilters : NO_FILTERS,
-        globalFilter: state.globalFilter,
+        globalFilter: appliedSearch(state.globalFilter, enableGlobalFilter, manualFiltering),
         pagination: state.pagination,
         columnOrder,
         columnPinning,
@@ -217,6 +226,7 @@ export function useTableInstance<TData extends RowData>(options: UseTableInstanc
       manualSorting,
       enableMultiSort,
       enableFiltering,
+      enableGlobalFilter,
       filters,
       manualFiltering,
       pagesItsOwnRows,

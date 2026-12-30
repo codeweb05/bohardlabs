@@ -1055,6 +1055,7 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
   readonly enableFiltering?: boolean;
   /**
    * The single search box in the toolbar. Debounced before it reaches `onServerStateChange`.
+   * With it off, a table that filters its own rows ignores a stored or initial search.
    *
    * @defaultValue `true`
    */
