@@ -14,7 +14,7 @@ pnpm validate    # lint + typecheck + test + build
 
 | Package                                | What it is                                                                                         | Status                                                         |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `packages/admin-ui`                    | MUI stat tiles that double as filters, and a day-grouped, paged timeline                           | 0.1.0 changeset written                                        |
+| `packages/admin-ui`                    | MUI stat tiles that double as filters, and a day-grouped, paged timeline                           | 0.1.0 versioned                                                |
 | `packages/datatable`                   | Server-driven React data table (TanStack Table + MUI)                                              | 0.1.0 on npm, 1.0.0 versioned                                  |
 | `packages/form`                        | MUI fields for TanStack Form, with pickers, phone and maps entries                                 | 0.1.0 on npm, 0.1.1 versioned                                  |
 | `packages/image-editor`                | MUI dialog that crops, rotates and adjusts an image into an upload-ready `File`                    | 0.1.0 on npm, 0.1.1 versioned                                  |
