@@ -1,3 +1,4 @@
+import {constructFilterFn, filterFn_inNumberRange} from '@tanstack/react-table';
 import type {FilterFn, Row} from '@tanstack/react-table';
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat.js';
@@ -6,6 +7,18 @@ import type {DataTableFeatures} from '../core/features';
 import type {ColumnFilterConfig, RowData} from '../types';
 
 dayjs.extend(customParseFormat);
+
+/**
+ * TanStack's `inNumberRange`, which is also its automatic choice for a number column, reads
+ * the filter value as `[min, max]` and throws on a lone number. One value here means
+ * "equals": it is what a number filter stores in single mode, what `?amount=5` in the URL
+ * decodes to, and what a text box over a number column types.
+ */
+export const inNumberRange = constructFilterFn({
+  ...filterFn_inNumberRange,
+  resolveFilterValue: (value: unknown) =>
+    filterFn_inNumberRange.resolveFilterValue?.(Array.isArray(value) ? value : [value, value]),
+});
 
 /**
  * A dropdown picks one of a known set, so the row has to hold that value, not merely

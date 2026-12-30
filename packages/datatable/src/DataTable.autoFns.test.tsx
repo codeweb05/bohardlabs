@@ -62,6 +62,57 @@ describe('DataTable with no filter or sort function on a column', () => {
     expect(column(1)).toEqual(['5']);
   });
 
+  // One number is what `filterConfig: {type: 'number'}` documents as "equals", and what a
+  // link like `?amount=5` decodes to.
+  describe('given one number for a number column', () => {
+    const amounts = items([
+      {name: 'one', amount: 1},
+      {name: 'five', amount: 5},
+      {name: 'fifteen', amount: 15},
+    ]);
+    const numberColumn: DataTableColumnDef<Item> = {...amountColumn, filterConfig: {type: 'number'}};
+
+    it('keeps the rows equal to it', () => {
+      render(
+        <DataTable columns={[nameColumn, numberColumn]} data={amounts} initialFilters={[{id: 'amount', value: 5}]} />,
+      );
+
+      expect(column(1)).toEqual(['5']);
+    });
+
+    it('keeps the rows equal to it when it comes from the URL', () => {
+      const url = {read: () => new URLSearchParams('amount=5'), write: vi.fn()};
+      render(<DataTable columns={[nameColumn, numberColumn]} data={amounts} urlState={url} />);
+
+      expect(column(1)).toEqual(['5']);
+    });
+
+    it('keeps the rows equal to it when a text control typed it', () => {
+      // No `filterConfig`, so the control is a text box and the value is a string.
+      render(
+        <DataTable
+          columns={[nameColumn, amountColumn]}
+          data={amounts}
+          initialFilters={[{id: 'amount', value: '15'}]}
+        />,
+      );
+
+      expect(column(1)).toEqual(['15']);
+    });
+  });
+
+  it('keeps a number range open at an end with no bound', () => {
+    render(
+      <DataTable
+        columns={[nameColumn, amountColumn]}
+        data={items([{amount: 1}, {amount: 5}, {amount: 10}])}
+        initialFilters={[{id: 'amount', value: [5, null]}]}
+      />,
+    );
+
+    expect(column(1)).toEqual(['5', '10']);
+  });
+
   it('sorts a short mixed string column alphanumerically, sampling the first 10 rows', () => {
     // react-table 8 sampled `flatRows.slice(10)`, rows 11 onwards, so a short table sorted plainly.
     render(

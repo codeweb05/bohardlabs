@@ -30,7 +30,6 @@ import {
   filterFn_inDateRange,
   filterFn_includesString,
   filterFn_includesStringSensitive,
-  filterFn_inNumberRange,
   filterFn_weakEquals,
   globalFilteringFeature,
   rowAggregationFeature,
@@ -46,6 +45,8 @@ import {
   sortFn_textCaseSensitive,
   tableFeatures,
 } from '@tanstack/react-table';
+
+import {inNumberRange} from '../filters/filterFns';
 
 /**
  * Everything the table is built with: the features it uses, the row models behind them, and
@@ -87,7 +88,7 @@ export const dataTableFeatures = tableFeatures({
     arrIncludesAll: filterFn_arrIncludesAll,
     equals: filterFn_equals,
     weakEquals: filterFn_weakEquals,
-    inNumberRange: filterFn_inNumberRange,
+    inNumberRange,
     inDateRange: filterFn_inDateRange,
   },
   sortFns: {
