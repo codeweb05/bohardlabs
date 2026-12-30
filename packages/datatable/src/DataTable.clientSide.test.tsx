@@ -112,6 +112,52 @@ describe('DataTable holding the whole dataset', () => {
     });
   });
 
+  describe('the filter panel for a column with no accessor', () => {
+    const summary: DataTableColumnDef<Fruit> = {
+      id: 'summary',
+      header: 'Summary',
+      cell: ({row}) => `${row.original.colour} ${row.original.name}`,
+    };
+
+    async function openPanel(column: DataTableColumnDef<Fruit>, manualFiltering = false): Promise<HTMLElement> {
+      const user = userEvent.setup();
+      render(<DataTable columns={[...columns, column]} data={fruits(5)} manualFiltering={manualFiltering} />);
+      await user.click(screen.getByRole('button', {name: L.filters}));
+      return screen.findByRole('presentation');
+    }
+
+    it('offers no control, since there is no value to match', async () => {
+      const panel = await openPanel(summary);
+
+      expect(within(panel).getByText('Colour')).toBeInTheDocument();
+      expect(within(panel).queryByText('Summary')).not.toBeInTheDocument();
+    });
+
+    it('offers no control for a dropdown either', async () => {
+      const panel = await openPanel({
+        ...summary,
+        filterConfig: {type: 'select', options: [{label: 'Red', value: 'red'}]},
+      });
+
+      expect(within(panel).queryByText('Summary')).not.toBeInTheDocument();
+    });
+
+    it('offers the control when the column brings its own filterFn', async () => {
+      const panel = await openPanel({
+        ...summary,
+        filterFn: (row, _columnId, value) => row.original.colour === value,
+      });
+
+      expect(within(panel).getByText('Summary')).toBeInTheDocument();
+    });
+
+    it('offers the control when the server does the filtering', async () => {
+      const panel = await openPanel(summary, true);
+
+      expect(within(panel).getByText('Summary')).toBeInTheDocument();
+    });
+  });
+
   describe('reporting state', () => {
     it('reports a search once', async () => {
       const user = userEvent.setup();

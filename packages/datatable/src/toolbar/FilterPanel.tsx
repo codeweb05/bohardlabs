@@ -60,7 +60,10 @@ export function FilterPanel<TData extends RowData>({
   // Get filterable columns
   const filterableColumns = table.getAllLeafColumns().filter((col) => {
     const columnDef = (columnDefById.get(col.id) ?? col.columnDef) as DataTableColumnDef<TData>;
-    return columnDef.enableFiltering !== false && col.id !== 'select' && col.id !== 'actions';
+    if (columnDef.enableFiltering === false || col.id === 'select' || col.id === 'actions') return false;
+    // With no accessor there is no value to match, so any filter would empty the table. The
+    // server, or the column's own `filterFn`, can still make sense of one.
+    return col.accessorFn !== undefined || columnDef.filterFn !== undefined || table.options.manualFiltering === true;
   });
 
   // Count active column filters (global filter is shown separately in toolbar)

@@ -76,7 +76,7 @@ The table. `columns` and `data` are the only required props. Everything below is
 
 | Prop                      | Type                   | Default                                        | What it does                                                                                          |
 | ------------------------- | ---------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `enableFiltering`         | `boolean`              | `true`                                         | Column filters for the table. A column also needs `enableFiltering` and `filterConfig`.               |
+| `enableFiltering`         | `boolean`              | `true`                                         | Column filters for the table. Each column gets a text box, or what its `filterConfig` says.           |
 | `enableGlobalFilter`      | `boolean`              | `true`                                         | The toolbar search box. Debounced.                                                                    |
 | `enableFilterChips`       | `boolean`              | `false`                                        | One removable chip per active filter, under the toolbar.                                              |
 | `filterPanelCloseSide`    | `'start' \| 'end'`     | `'start'`                                      | Which end of the filter panel's header holds the close button. `'end'` puts it last, after Clear all. |
@@ -243,7 +243,7 @@ react-table 9's `ColumnDef<DataTableFeatures, TData, TValue>` with `id` made req
 | `enableExport`               | `boolean`                                                           | `true`     | `false` keeps the column out of CSV and Excel files.                                    |
 | `enableSorting`              | `boolean`                                                           | no default | Per-column sorting switch.                                                              |
 | `sortDescFirst`              | `boolean`                                                           | no default | First click sorts descending.                                                           |
-| `enableFiltering`            | `boolean`                                                           | no default | Give the column a filter control.                                                       |
+| `enableFiltering`            | `boolean`                                                           | no default | `false` leaves the column out of the filter panel.                                      |
 | `filterConfig`               | `ColumnFilterConfig<TData>`                                         | no default | Which control, and what it offers.                                                      |
 | `enableResizing`             | `boolean`                                                           | no default | Per-column resizing switch.                                                             |
 | `size`, `minSize`, `maxSize` | `number`                                                            | no default | Width and its bounds.                                                                   |

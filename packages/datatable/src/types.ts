@@ -318,7 +318,7 @@ export interface DataTableColumnDef<TData extends RowData, TValue = unknown> ext
   readonly sortDescFirst?: boolean;
 
   // Filtering
-  /** Give this column a filter control. The table also needs `enableFiltering`. */
+  /** `false` leaves this column out of the filter panel. The table also needs `enableFiltering`. */
   readonly enableFiltering?: boolean;
   /**
    * Which control, and what it offers. `{type: 'select', options}` for a known set,
@@ -1046,8 +1046,9 @@ export interface DataTableProps<TData extends RowData> extends TableEventHandler
 
   // Filtering
   /**
-   * Per-column filters. A column also needs `enableFiltering` and a `filterConfig` to get a
-   * control; this prop only turns the feature on for the table.
+   * Per-column filters. Every column gets a control, a text box unless its `filterConfig`
+   * says otherwise, except one with `enableFiltering: false`. Where the table filters its
+   * own rows, a column with no accessor and no `filterFn` gets none either.
    *
    * @defaultValue `true`
    */

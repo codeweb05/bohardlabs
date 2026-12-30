@@ -4,7 +4,7 @@ import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat.js';
 
 import type {DataTableFeatures} from '../core/features';
-import type {ColumnFilterConfig, RowData} from '../types';
+import type {DataTableColumnDef, RowData} from '../types';
 
 dayjs.extend(customParseFormat);
 
@@ -61,12 +61,15 @@ function withinDates<TData extends RowData>(valueFormat: string): FilterFn<DataT
 
 /**
  * The client-side match for a column whose filter control stores something TanStack's
- * automatic choice gets wrong. `undefined` leaves the automatic choice in place.
+ * automatic choice gets wrong. `undefined` leaves the automatic choice in place, as it does
+ * for a column with no accessor, which has no value to match.
  */
 export function defaultFilterFn<TData extends RowData>(
-  type: ColumnFilterConfig['type'] | undefined,
+  column: DataTableColumnDef<TData>,
   valueFormat: string,
 ): FilterFn<DataTableFeatures, TData> | undefined {
+  if (column.accessorKey === undefined && column.accessorFn === undefined) return undefined;
+  const type = column.filterConfig?.type;
   if (type === 'select') return matchesOption;
   if (type === 'date') return withinDates<TData>(valueFormat);
   return undefined;

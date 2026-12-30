@@ -301,7 +301,7 @@ export function DataTable<TData extends RowData>(props: Readonly<DataTableProps<
       const col = readSortingFn(column);
       // Only where the column brought none of its own. Spread in rather than assigned,
       // because an explicit `filterFn: undefined` switches TanStack's automatic choice off.
-      const filterFn = col.filterFn ?? defaultFilterFn<TData>(col.filterConfig?.type, valueFormat);
+      const filterFn = col.filterFn ?? defaultFilterFn<TData>(col, valueFormat);
       return {
         ...col,
         ...(filterFn && {filterFn}),
