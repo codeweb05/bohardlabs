@@ -294,16 +294,17 @@ four keys from it at runtime and ignores any of the wrong type:
 
 ### `RowAction<TData>`
 
-| Field      | Type                                                               | What it does                                             |
-| ---------- | ------------------------------------------------------------------ | -------------------------------------------------------- |
-| `id`       | `string`                                                           | Stable identity. Required.                               |
-| `label`    | `string`                                                           | Menu text and accessible name. Required.                 |
-| `onClick`  | `(row: TData, context: RowActionContext) => void \| Promise<void>` | Required. Not awaited: an async handler owns its errors. |
-| `icon`     | `ReactNode`                                                        | Leading icon. Deep-path import.                          |
-| `disabled` | `boolean \| ((row: TData) => boolean)`                             | Greyed out, still visible.                               |
-| `hidden`   | `boolean \| ((row: TData) => boolean)`                             | Removed from the menu.                                   |
-| `color`    | MUI palette name or `'inherit'`                                    | `'error'` for destructive items.                         |
-| `divider`  | `boolean`                                                          | Divider above the item.                                  |
+| Field            | Type                                                               | What it does                                                                                                       |
+| ---------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `id`             | `string`                                                           | Stable identity. Required.                                                                                         |
+| `label`          | `string`                                                           | Menu text and accessible name. Required.                                                                           |
+| `onClick`        | `(row: TData, context: RowActionContext) => void \| Promise<void>` | Required. Not awaited: an async handler owns its errors.                                                           |
+| `icon`           | `ReactNode`                                                        | Leading icon. Deep-path import.                                                                                    |
+| `disabled`       | `boolean \| ((row: TData) => boolean)`                             | Greyed out, still visible.                                                                                         |
+| `disabledReason` | `string \| ((row: TData) => string \| undefined)`                  | Why it is disabled: shown under the label and read as its description. Keyboard focus then reaches disabled items. |
+| `hidden`         | `boolean \| ((row: TData) => boolean)`                             | Removed from the menu.                                                                                             |
+| `color`          | MUI palette name or `'inherit'`                                    | `'error'` for destructive items.                                                                                   |
+| `divider`        | `boolean`                                                          | Divider above the item.                                                                                            |
 
 `RowActionContext` is `{openRowDetail: () => void}`: it opens the detail panel on the action's
 row, and does nothing without `renderRowDetail`. A handler that takes only the row can ignore it.

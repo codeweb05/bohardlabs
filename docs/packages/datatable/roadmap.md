@@ -79,7 +79,7 @@ Their test suites are worth mining when porting anything: `DataTable.persistence
 | 44  | Host-held current page                   | UX        | app    | done (2026-12-01)                   |
 | 45  | Filter drawer header order               | UX        | app    | done (2026-12-30)                   |
 | 46  | Fill height in whole rows                | UX        | app    | proposed                            |
-| 47  | A reason on a disabled row action        | UX        | app    | proposed                            |
+| 47  | A reason on a disabled row action        | UX        | app    | done (2026-12-30)                   |
 
 ## Hardening pass (2026-08-28)
 
@@ -346,9 +346,7 @@ A row action greyed out for a row should be able to say why.
 
 **Why it matters:** `RowAction.disabled` greys the item, and its JSDoc says that tells the user "why it is unavailable", but nothing carries the why. A disabled MUI `MenuItem` takes no pointer events, so a host cannot hang a tooltip on it. A consuming admin app puts the reason into the label instead (`apps/admin-web/src/pages/roles/components/table/role-actions.tsx`): because `label` is a fixed string, it builds one disabled action per distinct reason, each hidden on the rows it does not fit, so a reason that carries a count (how many records still use this one) becomes one menu entry per count on the page.
 
-**What exists:** `label: string`, `disabled?: boolean | ((row) => boolean)` and `hidden` on `RowAction`, rendered by `RowActionsMenu.tsx` and by the card's menu.
-
-**What is missing:** `disabledReason?: string | ((row: TData) => string | undefined)` on `RowAction`. When the item is disabled and a reason is given, the menu shows it as a secondary line under the label (or in a tooltip on a wrapper that does take pointer events), and links it to the item with `aria-describedby` so a keyboard and a screen reader reach it too. A minor: nothing changes for an action without it.
+**What exists (2026-12-30):** `disabledReason?: string | ((row: TData) => string | undefined)` on `RowAction`. On a row where the action is disabled and the reason is not empty, `RowActionsMenu.tsx` (the desktop row menu and the card menu both) shows it as a secondary line under the label, at full contrast while the label and icon keep the disabled look, and links it to the item with `aria-describedby`. A menu holding a reasoned item turns on MUI's `disabledItemsFocusable`, so the arrow keys reach the disabled item and its reason is read; Enter on it still does nothing. Tests in `RowActionsMenu.test.tsx` and the **Disabled action reason** story.
 
 **Acceptance:** one action with `disabled: (row) => …` and `disabledReason: (row) => …` shows, on each row it disables, the label greyed with that row's reason readable beside it, in the desktop menu and the card menu alike; the reason is the item's accessible description; an enabled row shows no reason. The host replaces its per-reason actions with that one.
 ---

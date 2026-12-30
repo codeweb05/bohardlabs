@@ -709,6 +709,47 @@ export const RowActions: Story = {
   },
 };
 
+const reasonedActions: RowAction<Order>[] = [
+  {id: 'view', label: 'View order', onClick: fn()},
+  {
+    id: 'reschedule',
+    label: 'Reschedule',
+    onClick: fn(),
+    disabled: (row) => row.status === 'delivered' || row.status === 'cancelled',
+    disabledReason: (row) => `${STATUS_LABEL[row.status]} orders keep their date`,
+  },
+];
+
+/**
+ * A disabled action that says why. `disabledReason` takes the row, so one action covers
+ * every reason, and the reason is drawn under the greyed label and read out as the item's
+ * description. The arrow keys stop on the disabled item, so a keyboard user reaches the
+ * reason too. The third row is delivered, so its Reschedule is unavailable.
+ */
+export const DisabledActionReason: Story = {
+  parameters: showcase('rowActions'),
+  args: {rowActions: reasonedActions},
+  play: async ({canvasElement}) => {
+    const canvas = within(canvasElement);
+    const menus = canvas.getAllByRole('button', {name: /actions/i});
+    await userEvent.click(menus[2] as HTMLElement);
+    const reschedule = await screen.findByRole('menuitem', {name: 'Reschedule'});
+    await expect(reschedule).toHaveAttribute('aria-disabled', 'true');
+    await expect(reschedule).toHaveAccessibleDescription('Delivered orders keep their date');
+
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(reschedule).toHaveFocus());
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+
+    // A pending row can be rescheduled, and says nothing.
+    await userEvent.click(menus[0] as HTMLElement);
+    const open = await screen.findByRole('menuitem', {name: 'Reschedule'});
+    await expect(open).not.toHaveAttribute('aria-describedby');
+    await userEvent.keyboard('{Escape}');
+  },
+};
+
 /**
  * Expandable rows for detail that does not deserve a column. `renderExpandedRow` gets the
  * whole TanStack row, so it can reach the original record.

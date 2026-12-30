@@ -424,8 +424,20 @@ export interface RowAction<TData> {
    * await it: an async handler owns its own errors and its own toast.
    */
   readonly onClick: (row: TData, context: RowActionContext) => void | Promise<void>;
-  /** Greyed out but still visible, which tells the user the action exists and why it is unavailable. */
+  /**
+   * Greyed out but still visible, which tells the user the action exists. Give
+   * `disabledReason` to say why it is unavailable.
+   */
   readonly disabled?: boolean | ((row: TData) => boolean);
+  /**
+   * Why the action is unavailable on this row, shown under the label while `disabled` holds
+   * and linked to the item as its accessible description. A disabled menu item takes no
+   * pointer events, so a tooltip cannot carry this. A function gets the row, so the reason can
+   * name what blocks it ("Used by 3 people"); return `undefined` for no reason. Ignored on a
+   * row where the action is enabled. A menu holding a reason lets the arrow keys stop on its
+   * disabled items, so a keyboard user reaches the reason too.
+   */
+  readonly disabledReason?: string | ((row: TData) => string | undefined);
   /** Removed from the menu entirely. Use for actions that make no sense for this row. */
   readonly hidden?: boolean | ((row: TData) => boolean);
   /** Theme colour for the item. `'error'` for destructive ones. */

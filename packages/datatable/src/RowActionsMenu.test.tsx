@@ -80,4 +80,80 @@ describe('RowActionsMenu', () => {
     expect(onArchive).toHaveBeenCalledWith(row, expect.objectContaining({openRowDetail: expect.any(Function)}));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  describe('disabledReason', () => {
+    interface Role {
+      readonly id: string;
+      readonly name: string;
+      readonly users: number;
+      readonly [key: string]: unknown;
+    }
+
+    const remove: RowAction<Role> = {
+      id: 'delete',
+      label: 'Delete',
+      onClick: () => {},
+      disabled: (role) => role.users > 0,
+      disabledReason: (role) => `Used by ${role.users} people`,
+    };
+
+    function open(role: Role, actions: readonly RowAction<Role>[] = [remove]) {
+      render(
+        <RowActionsMenu<Role> actions={actions} row={role} rowId={role.id} anchorEl={anchor()} onClose={() => {}} />,
+      );
+    }
+
+    it("shows the row's reason under a disabled action, as its accessible description", () => {
+      open({id: 'r1', name: 'Editor', users: 3});
+
+      const item = screen.getByRole('menuitem', {name: 'Delete'});
+      expect(item).toHaveAttribute('aria-disabled', 'true');
+      expect(item).toHaveAccessibleDescription('Used by 3 people');
+      expect(screen.getByText('Used by 3 people')).toBeVisible();
+    });
+
+    it('shows no reason on a row where the action is enabled', () => {
+      open({id: 'r2', name: 'Viewer', users: 0});
+
+      const item = screen.getByRole('menuitem', {name: 'Delete'});
+      expect(item).not.toHaveAttribute('aria-disabled');
+      expect(item).not.toHaveAttribute('aria-describedby');
+      expect(screen.queryByText(/used by/i)).not.toBeInTheDocument();
+    });
+
+    it('takes a fixed string, and treats an empty one as no reason', () => {
+      open({id: 'r3', name: 'Owner', users: 1}, [
+        {id: 'a', label: 'Rename', onClick: () => {}, disabled: true, disabledReason: 'Built-in roles keep their name'},
+        {id: 'b', label: 'Archive', onClick: () => {}, disabled: true, disabledReason: ''},
+      ]);
+
+      expect(screen.getByRole('menuitem', {name: 'Rename'})).toHaveAccessibleDescription(
+        'Built-in roles keep their name',
+      );
+      expect(screen.getByRole('menuitem', {name: 'Archive'})).not.toHaveAttribute('aria-describedby');
+    });
+
+    it('lets the arrow keys reach a disabled item that carries a reason', async () => {
+      const user = userEvent.setup();
+      const edit: RowAction<Role> = {id: 'edit', label: 'Edit', onClick: () => {}};
+      open({id: 'r1', name: 'Editor', users: 3}, [edit, remove]);
+
+      await user.keyboard('{ArrowDown}');
+
+      expect(screen.getByRole('menuitem', {name: 'Delete'})).toHaveFocus();
+    });
+
+    it('does not run a disabled action from the keyboard', async () => {
+      const user = userEvent.setup();
+      const onClick = vi.fn();
+      open({id: 'r1', name: 'Editor', users: 3}, [
+        {id: 'edit', label: 'Edit', onClick: () => {}},
+        {...remove, onClick},
+      ]);
+
+      await user.keyboard('{ArrowDown}{Enter}');
+
+      expect(onClick).not.toHaveBeenCalled();
+    });
+  });
 });
