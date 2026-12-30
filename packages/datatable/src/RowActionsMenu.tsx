@@ -39,6 +39,9 @@ export function RowActionsMenu<TData extends RowData>({
       {actions.map((action, index) => {
         const reason = reasons[index];
         const describedBy = reason === undefined ? undefined : `${reasonId}-${index}`;
+        // The reason is text inside the item, so without a label of its own the item's name
+        // would be the label and the reason run together.
+        const labelledBy = reason === undefined ? undefined : `${reasonId}-${index}-label`;
         return (
           <Box key={action.id}>
             {action.divider && index > 0 && <Divider sx={{my: 0.5}} />}
@@ -52,6 +55,7 @@ export function RowActionsMenu<TData extends RowData>({
                 void action.onClick(row, {openRowDetail: () => open?.(rowId)});
               }}
               disabled={isRowActionDisabled(row, action)}
+              aria-labelledby={labelledBy}
               aria-describedby={describedBy}
               sx={(theme) => ({
                 color: action.color ? `${action.color}.main` : undefined,
@@ -74,7 +78,10 @@ export function RowActionsMenu<TData extends RowData>({
                   {action.icon}
                 </ListItemIcon>
               )}
-              <ListItemText secondary={reason} slotProps={{secondary: {id: describedBy, sx: {whiteSpace: 'normal'}}}}>
+              <ListItemText
+                secondary={reason}
+                slotProps={{primary: {id: labelledBy}, secondary: {id: describedBy, sx: {whiteSpace: 'normal'}}}}
+              >
                 {action.label}
               </ListItemText>
             </MenuItem>
