@@ -12,13 +12,13 @@ pnpm validate    # lint + typecheck + test + build
 
 ## Packages
 
-| Package                                | What it is                                                                                         | Status                                                         |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `packages/admin-ui`                    | MUI stat tiles that double as filters, and a day-grouped, paged timeline                           | 0.1.0 on npm                                                   |
-| `packages/datatable`                   | Server-driven React data table (TanStack Table + MUI)                                              | 0.1.0 on npm, 1.0.0 versioned                                  |
-| `packages/form`                        | MUI fields for TanStack Form, with pickers, phone and maps entries                                 | 0.1.0 on npm, 0.1.1 versioned                                  |
-| `packages/image-editor`                | MUI dialog that crops, rotates and adjusts an image into an upload-ready `File`                    | 0.1.0 on npm, 0.1.1 versioned                                  |
-| `packages/nestjs-notification-preview` | A NestJS module that serves a preview and test-send page for an app's email and push notifications | 0.1.0 versioned (renamed from `@vt-labs/notification-preview`) |
+| Package                                | What it is                                                                                         | Status                                                      |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `packages/admin-ui`                    | MUI stat tiles that double as filters, and a day-grouped, paged timeline                           | 0.1.0 on npm                                                |
+| `packages/datatable`                   | Server-driven React data table (TanStack Table + MUI)                                              | 3.3.0 on npm                                                |
+| `packages/form`                        | MUI fields for TanStack Form, with pickers, phone and maps entries                                 | 0.5.0 on npm                                                |
+| `packages/image-editor`                | MUI dialog that crops, rotates and adjusts an image into an upload-ready `File`                    | 0.2.1 on npm                                                |
+| `packages/nestjs-notification-preview` | A NestJS module that serves a preview and test-send page for an app's email and push notifications | 0.1.1 on npm (renamed from `@vt-labs/notification-preview`) |
 
 Packages are scoped `@vt-labs/*`. See the [roadmap](docs/roadmap.md#1-publishing).
 
