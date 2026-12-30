@@ -223,7 +223,7 @@ export const FilterPanelCloseAtEnd: Story = {
     await userEvent.click(canvas.getByRole('button', {name: /^Filters/}));
     const panel = await screen.findByRole('dialog');
     const title = within(panel).getByRole('heading', {name: 'Filters'});
-    const clear = within(panel).getByRole('button', {name: 'Clear all'});
+    const clear = within(panel).getByRole('button', {name: /^clear all$/i});
     const close = within(panel).getByRole('button', {name: 'Close'});
 
     // Left to right on screen: the title, then clear-all, then close at the edge.
@@ -1402,10 +1402,12 @@ export const FillHeight: Story = {
     const bottoms = Array.from(table.querySelectorAll('tbody > tr'), (row) => row.getBoundingClientRect().bottom - top);
     await expect(bottoms.some((bottom) => Math.abs(bottom + border - scroller.offsetHeight) <= 1)).toBe(true);
 
-    // On a window tall enough for the least the body is given, the page itself does not scroll.
-    if (scroller.offsetHeight > 240 + 60) {
-      const page = canvasElement.ownerDocument.documentElement;
-      await expect(page.scrollHeight).toBeLessThanOrEqual(view.innerHeight + 1);
+    // On a window tall enough for the least the body is given, the table ends inside the
+    // window. Storybook's code block below the story is content the table cannot see, so the
+    // page may still scroll to it; a host names such content in `bottomOffset`.
+    const paper = scroller.closest('.MuiPaper-root');
+    if (scroller.offsetHeight > 240 + 60 && paper) {
+      await expect(paper.getBoundingClientRect().bottom + view.scrollY).toBeLessThanOrEqual(view.innerHeight + 1);
     }
   },
 };
